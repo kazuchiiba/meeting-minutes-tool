@@ -2,6 +2,10 @@
 
 記録者が議事録作成の前に記入する（docs/issue/issue_md/ISSUE-001・008）。予定表とは連携しない。
 会議名は記録者が決める。既定値は入力ファイル名（音声ファイル名、テキスト入力ならテキストファイル名。拡張子なし）。
+記録者が会議名を書き換えていれば、議事録のタイトルにその名前を使う。既定値のままなら【会議要旨】からタイトルを付ける（REQ-F03）。
+日時の既定値は「2026年12月12日(土) 16:30-17:00(仮)」の形。録音ファイルに記録された開始日時と録音の長さから求める。
+求められなければ時刻を「XX:XX-XX:XX」にする（REQ-F04・F05）。
+会議の種類はパターン（src/patterns.py）。空欄なら汎用（AI は判定しない。REQ-P03）。
 話者対応表が空欄の場合は、議事録作成の前に Claude が文字起こしから推定して「（AI推定）」付きで書き込む。
 
 使い方:
@@ -12,17 +16,78 @@
 import argparse
 import json
 import re
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WEEKDAYS = "月火水木金土日"
 FIELDS = ["会議名", "日時", "場所", "会議の種類", "記録者", "参加者", "資料", "話者分離", "Whisperに用語集を渡す", "Whisperに渡す追加の語"]
-TYPES = ["チェックイン", "ヒアリング", "その他"]
+JST = timezone(timedelta(hours=9))
+UNKNOWN_TIME = "XX:XX-XX:XX"
 
 
 def info_path(audio: Path) -> Path:
     return audio.with_name(f"{audio.stem}.会議情報.txt")
+
+
+def format_day(d: date) -> str:
+    return f"{d.year}年{d.month:02}月{d.day:02}日({WEEKDAYS[d.weekday()]})"
+
+
+def audio_seconds(audio: Path) -> float | None:
+    """録音の長さ（秒）。読めなければ None。"""
+    if not audio or not audio.exists():
+        return None
+    try:
+        import av
+
+        with av.open(str(audio)) as c:
+            return (c.duration or 0) / 1_000_000 or None
+    except Exception:
+        return None
+
+
+def recording_time(audio: Path) -> tuple[datetime, float] | None:
+    """録音ファイルに記録された開始日時（日本時間）と録音の長さ（秒）。読めなければ None。"""
+    if not audio.exists():
+        return None
+    try:
+        import av
+
+        with av.open(str(audio)) as c:
+            created = c.metadata.get("creation_time") or next(
+                (s.metadata.get("creation_time") for s in c.streams if s.metadata.get("creation_time")), None)
+            seconds = (c.duration or 0) / 1_000_000
+    except Exception:  # 音声として読めない・PyAV がない
+        return None
+    if not created:
+        return None
+    try:
+        start = datetime.fromisoformat(created.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if start.tzinfo is None:
+        start = start.replace(tzinfo=timezone.utc)
+    if start.year < 2000:  # 1904年・1970年など、記録されていないときの値
+        return None
+    return start.astimezone(JST), seconds
+
+
+def default_datetime(audio: Path) -> str:
+    """日時の既定値：録音の開始日時と長さから「YYYY年MM月DD日(曜) HH:MM-HH:MM(仮)」。
+    求められなければ、ファイル名の日付と「XX:XX-XX:XX」。日付もなければ空欄。"""
+    rec = recording_time(audio)
+    if rec:
+        start, seconds = rec
+        end = start + timedelta(seconds=seconds)
+        return f"{format_day(start.date())} {start:%H:%M}-{end:%H:%M}(仮)"
+    m = re.match(r"(\d{4})(\d{2})(\d{2})", audio.stem)
+    if m:
+        try:
+            return f"{format_day(date(int(m.group(1)), int(m.group(2)), int(m.group(3))))} {UNKNOWN_TIME}"
+        except ValueError:
+            pass
+    return ""
 
 
 def template(audio: Path, participants: list[str], recorder: str, values: dict | None = None) -> str:
@@ -31,21 +96,21 @@ def template(audio: Path, participants: list[str], recorder: str, values: dict |
     values：既存のファイルから読んだ値（parse の結果）。指定すると記入済みの値と話者対応表を引き継ぐ。
     """
     v = values or {}
-    m = re.match(r"(\d{4})(\d{2})(\d{2})", audio.stem)
-    day = ""
-    if m:
-        d = date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
-        day = f"{d:%Y/%m/%d}({WEEKDAYS[d.weekday()]})"
+    from patterns import PATTERNS, label
+
+    day = default_datetime(audio)
     joined = lambda x: "、".join(x) if isinstance(x, list) else (x or "")
     lines = [
         "# 会議情報（議事録作成の前に記録者が記入する）",
         "# 「#」で始まる行は説明。値はコロン（:）の後ろに書く。空欄の項目は議事録でも空欄になる。",
         "",
-        "# 議事録の題名（既定は入力ファイル名）",
+        "# 議事録の題名（既定は入力ファイル名。書き換えるとその名前が題名になる。既定のままなら AI が会議の要旨から付ける）",
         f"会議名: {v.get('会議名') or audio.stem}",
+        "# 「(仮)」は録音ファイルの記録から求めた時刻。分からない時刻は XX:XX-XX:XX",
         f"日時: {v.get('日時') or day}",
         f"場所: {v.get('場所', '')}",
-        f"# {' / '.join(TYPES)} から1つ（Word の書式が変わる。空欄なら AI が冒頭のやり取りから判断）",
+        f"# {' / '.join(label(c) for c in PATTERNS)}（記号だけでもよい。空欄なら汎用）",
+        "# 1つの録音に会議が複数あるときは、前から順に「、」区切りで（例：F、A）。1つだけなら全部の会議に使う",
         f"会議の種類: {v.get('会議の種類', '')}",
         f"記録者: {v.get('記録者') or recorder}",
         "# 氏名を「、」区切りで（所属は用語集の「人名」シートから付く）",
@@ -128,10 +193,20 @@ def main() -> None:
     if not info["会議名"]:
         info["会議名"] = args.audio.stem  # 空欄なら入力ファイル名を使う
     print(json.dumps(info, ensure_ascii=False, indent=1))
-    missing = [k for k in ("会議の種類", "参加者") if not info[k]]
-    if missing:
-        print(f"未記入：{'、'.join(missing)}（記録者に確認する）")
+    if not info["参加者"]:
+        print("未記入：参加者（記録者に確認する）")
+    from patterns import label, parse_list
     from setting import diarize_enabled
+
+    try:
+        codes = parse_list(info["会議の種類"])
+    except ValueError as e:
+        raise SystemExit(f"会議情報ファイル：{e}（記録者に確認する）")
+    print(f"会議の種類（パターン）：{'、'.join(label(c) for c in codes)}{'' if info['会議の種類'] else '（空欄のため汎用）'}")
+    edited = info["会議名"] != args.audio.stem
+    print(f"タイトル：{'記録者が付けた会議名を使う' if edited else '会議名が既定のまま（【会議要旨】から付ける）'}")
+    if not re.search(r"\d{1,2}:\d{2}|XX:XX", info["日時"]):
+        print(f"日時に時刻がない：{default_datetime(args.audio) or UNKNOWN_TIME}（録音ファイルの記録から。議事録ではこの形で書く）")
 
     diarize, reason = diarize_enabled(path)
     print(f"話者分離（pyannote）：{'する' if diarize else 'しない'}（{reason}）")

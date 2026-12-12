@@ -18,6 +18,10 @@ pyannote が使えない（.venv-diar がない・失敗した）場合は、Sil
     .venv/Scripts/python src/run_pipeline.py INPUT/<名前>.m4a --no-diarize   # ②を飛ばす検証用（<名前>_話者分離なし に出力）
     .venv/Scripts/python src/run_pipeline.py INPUT/<名前>.vtt                # テキストのみ（同名の音声があれば テキスト＋音声）
     .venv/Scripts/python src/run_pipeline.py INPUT/<名前>.m4a --text INPUT/<別名>.docx   # テキストを明示する
+    .venv/Scripts/python src/run_pipeline.py INPUT/<名前>.m4a --estimate     # 見込みの処理時間だけを表示する（処理はしない）
+
+①を始める前に、全パターンの見込みの処理時間を表示する（REQ-P09）。見込みは過去の処理時間の記録
+（transcripts/*/*.timing.json）の「処理時間 ÷ 録音の長さ」の中央値から求める（src/setting.py の estimate）。
 
 出力:
     transcripts/<名前>/<名前>.*            各工程の出力
@@ -37,7 +41,7 @@ from datetime import datetime
 from pathlib import Path
 
 from paths import transcript_stem
-from setting import diarize_args, diarize_enabled, gap_fill_vad, whisper_hotwords
+from setting import DO, diarize_args, diarize_enabled, estimate, gap_fill_vad, load, time_ratios, whisper_hotwords
 
 ROOT = Path(__file__).resolve().parent.parent
 PY = ROOT / ".venv" / "Scripts" / "python.exe"
@@ -107,6 +111,43 @@ def fill_participants(info: Path, speakers: list[str]) -> None:
 DETECT = "区間検出（pyannote）"
 
 
+def print_estimate(audio: Path | None, info: Path, mode: str, current: bool) -> None:
+    """全パターンの見込みの処理時間を表示する（REQ-P09）。current：今回の設定で話者分離をするか。"""
+    from meeting_info import audio_seconds, parse
+    from patterns import DIARIZE_BY_DEFAULT, PATTERNS, label, parse_list
+
+    seconds = audio_seconds(audio) if audio else None
+    if not seconds:
+        print("見込みの処理時間：テキストのみのため①〜③はなし（④議事録の作成・⑤自己点検だけ）", flush=True)
+        return
+    values = load()
+    values_info = parse(info.read_text(encoding="utf-8")) if info.exists() else {}
+    field = (values_info.get("話者分離") or "").strip()
+    try:
+        chosen = parse_list(values_info.get("会議の種類"))
+    except ValueError:
+        chosen = []
+    ratios, counts = time_ratios()
+    print(f"見込みの処理時間（録音 {seconds / 60:.0f}分。過去の記録：①{counts['① 文字起こし']}件・②{counts['② 話者分離']}件・"
+          f"③{counts['③ 抜けの補完']}件の中央値。記録がない工程は既定の倍率）", flush=True)
+    for code in PATTERNS:
+        if mode != "音声のみ":
+            diar = False  # テキストの話者名を使うので②は不要
+        elif field:
+            diar = field == DO
+        else:
+            diar = code in DIARIZE_BY_DEFAULT or str(values["diar_enabled"]).strip() == DO
+        steps = estimate(seconds, diar, ratios)
+        detail = "・".join(f"{s.split(' ')[0].replace('区間検出（pyannote）', '区間検出')} {m:.0f}分" for s, m in steps)
+        mark = "  ← 今回" if code in chosen and len(chosen) == 1 else ""
+        print(f"  {label(code):<12} 話者分離{'する ' if diar else 'しない'}  合計 約{sum(m for _, m in steps):.0f}分（{detail}）{mark}",
+              flush=True)
+    if field and mode == "音声のみ":
+        print(f"  （会議情報ファイルの「話者分離」欄が「{field}」のため、どのパターンでも話者分離は{field}）", flush=True)
+    if len(chosen) > 1:
+        print(f"  今回：{'、'.join(label(c) for c in chosen)}（話者分離{'する' if current else 'しない'}）", flush=True)
+
+
 def detect_steps(audio: Path, name: str, timing: dict) -> list[tuple[str, list[str]]]:
     """話者分離なしの③抜けの補完と、その前の区間検出（setting.xlsx の gap_fill_vad が pyannote の場合）。ISSUE-026"""
     fill = [str(PY), "src/fill_gaps.py", str(audio), "--name", name, "--no-diarize"]
@@ -128,6 +169,7 @@ def main() -> None:
     parser.add_argument("--name", default=None, help="出力先の名前（既定：入力ファイル名）")
     parser.add_argument("--speakers", type=int, default=None, help="参加人数")
     parser.add_argument("--no-diarize", action="store_true", help="②話者分離（pyannote）を飛ばす")
+    parser.add_argument("--estimate", action="store_true", help="見込みの処理時間だけを表示して終わる")
     args = parser.parse_args()
 
     src = args.input.resolve()
@@ -155,6 +197,9 @@ def main() -> None:
     print(f"入力：{mode}（音声：{audio.name if audio else 'なし'}、テキスト：{text.name if text else 'なし'}）→ {name}", flush=True)
     if mode == "音声のみ":
         print(f"② 話者分離（pyannote）：{'する' if diarize else 'しない'}（{diarize_reason}）", flush=True)
+    print_estimate(audio, src.with_name(f"{base}.会議情報.txt"), mode, diarize)
+    if args.estimate:
+        return
 
     if mode == "テキストのみ":
         steps = [("テキストの取り込み", [str(PY), "src/import_text.py", "import", name, str(text), "--text-only"])]

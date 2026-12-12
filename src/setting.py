@@ -14,7 +14,7 @@ SETTING = ROOT / "setting" / "setting.xlsx"
 
 AUTO = "自動"
 DEFAULTS = {
-    "whisper_glossary": "渡す",  # 文字起こし：Whisper に用語集を渡すか（docs/issue/issue_md/ISSUE-025）
+    "whisper_glossary": "渡さない",  # 文字起こし：Whisper に用語集を渡すか（ISSUE-025。会議パターン対応 REQ-G02 で既定を「渡さない」に）
     "whisper_glossary_max_chars": 120,  # 文字起こし：渡す語の上限（文字数）。Whisper の上限はおよそ100〜150字
     "gap_fill_vad": "pyannote",  # 抜けの補完：話者分離なしのとき発話区間を何で求めるか（docs/issue/issue_md/ISSUE-026）
     "diar_enabled": "しない",  # 話者分離：②（pyannote）を行うか（docs/issue/issue_md/ISSUE-024）
@@ -22,6 +22,7 @@ DEFAULTS = {
     "diar_min_cluster_size": AUTO,  # 話者分離：1話者あたりの最低特徴量数
     "review_agent": "使う",  # 議事録作成：議事録を書いた後、レビュー Agent（.claude/agents/minutes-reviewer.md）に点検させるか
     "review_model": "sonnet",  # 議事録作成：レビュー Agent のモデル（「モデル一覧」シートの名前）
+    "split_chars": 20000,  # 議事録作成：文字起こしがこの文字数を超えたら区間に分けて書く（REQ-L01。話している時間で約60分）
 }
 # setting.xlsx に「モデル一覧」シートがない場合の既定の一覧：名前 → (提供元, 呼び出し名, 使える)
 DEFAULT_MODELS = {
@@ -73,8 +74,12 @@ DO, DONT = "する", "しない"
 def diarize_enabled(info_file: Path | None, values: dict | None = None) -> tuple[bool, str]:
     """②話者分離（pyannote）を行うかと、その理由を返す（ISSUE-024）。
 
-    優先順位：会議情報ファイルの「話者分離」欄 ＞ setting.xlsx の diar_enabled。
+    優先順位：会議情報ファイルの「話者分離」欄 ＞ 会議の種類（パターン）の既定 ＞ setting.xlsx の diar_enabled（REQ-S01）。
+    パターンの既定：B 議題討議型・D ヒアリング型は「する」。複数の会議を含む録音で、どれか1つでも B・D があれば「する」。
+    ほかのパターンと汎用は既定を持たず、setting.xlsx に従う。
     """
+    from patterns import diarize_by_default, label, parse_list
+
     values = values or load()
     info = {}
     if info_file and info_file.exists():
@@ -83,6 +88,13 @@ def diarize_enabled(info_file: Path | None, values: dict | None = None) -> tuple
         info = parse(info_file.read_text(encoding="utf-8"))
     choice = (info.get("話者分離") or "").strip()
     source = "会議情報ファイル" if choice else SETTING.name
+    if not choice:
+        try:
+            codes = parse_list(info.get("会議の種類"))
+        except ValueError as e:
+            raise SystemExit(f"会議情報ファイル：{e}")
+        if diarize_by_default(codes):
+            return True, f"会議の種類（{'、'.join(label(c) for c in codes)}）の既定でする"
     choice = choice or str(values["diar_enabled"]).strip()
     if choice not in (DO, DONT):
         raise SystemExit(f"{source}：「話者分離」は「{DO}」か「{DONT}」で指定してください（今の値 {choice}）")
@@ -192,6 +204,49 @@ def review_agent(values: dict | None = None) -> tuple[bool, str | None, str | No
     if provider == "OpenAI" and (not call or call.startswith("（")):
         raise SystemExit(f"{SETTING.name}：モデル「{name}」（OpenAI）の呼び出し名に、OpenAI のモデル名を書いてください")
     return True, provider, (call or None), f"{SETTING.name}の設定で使う（{name}：{provider} {call or '書き手と同じ'}）"
+
+
+def split_chars(values: dict | None = None) -> int:
+    """文字起こしを区間に分けて書く基準の文字数（REQ-L01）。"""
+    values = values or load()
+    n = values["split_chars"]
+    if not (isinstance(n, (int, float)) and 10000 <= n <= 200000):
+        raise SystemExit(f"{SETTING.name}：区間に分ける文字数は 10000〜200000 で指定してください（今の値 {n}）")
+    return int(n)
+
+
+# 見込みの処理時間（REQ-P09）：工程ごとの「処理時間 ÷ 録音の長さ」。過去の記録がない工程はこの値を使う
+DEFAULT_RATIOS = {"① 文字起こし": 0.8, "② 話者分離": 1.0, "区間検出（pyannote）": 0.07, "③ 抜けの補完": 0.25,
+                  "④ 議事録の作成": 0.06, "⑤ 自己点検": 0.02}
+
+
+def time_ratios() -> tuple[dict, dict]:
+    """transcripts/*/*.timing.json と .meta.json（録音の長さ）から、工程ごとの倍率の中央値と件数を求める。"""
+    import json
+    import statistics
+
+    found: dict[str, list[float]] = {}
+    for f in (ROOT / "transcripts").glob("*/*.timing.json"):
+        meta = f.with_name(f.name.replace(".timing.json", ".meta.json"))
+        try:
+            sec = json.loads(meta.read_text(encoding="utf-8")).get("audio_duration_sec")
+            steps = json.loads(f.read_text(encoding="utf-8")).get("steps", [])
+        except (OSError, ValueError):
+            continue
+        if not sec:
+            continue
+        for s in steps:
+            if s.get("step") in DEFAULT_RATIOS and "elapsed_min" in s and s.get("returncode", 0) == 0:
+                found.setdefault(s["step"], []).append(s["elapsed_min"] * 60 / sec)
+    ratios = {k: (statistics.median(found[k]) if found.get(k) else v) for k, v in DEFAULT_RATIOS.items()}
+    return ratios, {k: len(found.get(k, [])) for k in DEFAULT_RATIOS}
+
+
+def estimate(audio_sec: float, diarize: bool, ratios: dict | None = None) -> list[tuple[str, float]]:
+    """見込みの処理時間（分）：[(工程, 分), ...]。②を行わない場合は区間検出（pyannote）を入れる。"""
+    ratios = ratios or time_ratios()[0]
+    steps = ["① 文字起こし", "② 話者分離" if diarize else "区間検出（pyannote）", "③ 抜けの補完", "④ 議事録の作成", "⑤ 自己点検"]
+    return [(s, audio_sec * ratios[s] / 60) for s in steps]
 
 
 if __name__ == "__main__":

@@ -7,14 +7,17 @@
 ## 処理の流れ
 
 ```
-input/<名前>.m4a（録音）＋ input/<名前>.会議情報.txt（会議名・参加者など）
+input/<名前>.m4a（録音）＋ input/<名前>.会議情報.txt（会議名・会議パターン・参加者など）
+   │ ⓪ 会議パターンの確認・見込みの処理時間   src/meeting_info.py / src/run_pipeline.py --estimate
    │ ① 文字起こし        src/transcribe.py   faster-whisper large-v3-turbo（CPU）
    │ ② 話者分離（任意）  src/diarize.py      pyannote 3.1（CPU）。ON/OFF を設定で切り替える
    │ ③ 抜けの補完        src/fill_gaps.py    Whisper が取りこぼした発言を探し直す
    ▼                     （①〜③は src/run_pipeline.py でまとめて実行する）
 transcripts/<名前>/<名前>.speakers.txt
    │ ④ 議事録の作成      Claude Code の minutes スキル（書き方のルールは .claude/skills/minutes/references/）
-   │ ⑤ 自己点検          src/check_coverage.py   抜け・根拠のない語の候補を出し、④に戻って直す
+   │                     長い録音は src/split_transcript.py で区間に分け、区間ごとに Agent が並行で書く
+   │ ⑤ 自己点検          src/check_coverage.py   抜け・根拠のない語・書式の候補を出し、④に戻って直す
+   │ ⑤-2 レビュー        .claude/agents/minutes-reviewer.md   書き手とは別の Agent が点検する（設定で ON/OFF）
    │ ⑥ Word 出力         src/make_docx.py        固定テンプレート（.claude/skills/minutes/assets/）
    │ ⑦ 用語集の追加候補   src/glossary_tool.py
    ▼
@@ -68,11 +71,15 @@ py -3.12 -m venv .venv-diar
 
 | シート | 項目 | 既定値 | 内容 |
 |---|---|---|---|
-| 文字起こし | Whisper に用語集を渡す | 渡す | 参加者名と用語集の語を Whisper に渡し、誤変換を減らす |
+| 文字起こし | Whisper に用語集を渡す | **渡さない** | 渡すと参加者名と用語集の語を Whisper に渡す。既定では渡さず、用語集は④で全部使う |
 | 文字起こし | 渡す語の上限（文字数） | 120 | Whisper に渡せる長さには上限がある |
-| 話者分離 | 話者分離（pyannote）を行う | **しない** | ②を行うか（下の目安を参照） |
-| 話者分離 | 窓のずらし幅（秒） | 1.0 | 大きいほど速い。2.0 で約2倍速・精度の落ち約2%。3.0 以上は精度が大きく落ちる |
+| 文字起こし | 抜けの補完の発話区間の検出 | pyannote | 話者分離をしないときに③で使う（pyannote / Silero） |
+| 話者分離 | 話者分離（pyannote）を行う | **しない** | ②を行うか。会議パターン B・D では既定で「する」（下の目安を参照） |
+| 話者分離 | 窓のずらし幅（秒） | 2.0 | 大きいほど速い。2.0 で 1.0 の約2倍速・精度の落ち約2%。3.0 以上は精度が大きく落ちる |
 | 話者分離 | 1話者あたりの最低特徴量数 | 自動 | ずらし幅に合わせて自動で決まる |
+| 議事録作成 | レビュー Agent を使う | 使う | ⑤-2 を行うか |
+| 議事録作成 | レビュー Agent のモデル | sonnet | 「モデル一覧」シートの名前から選ぶ。行を足せば新しいモデルを選べる |
+| 議事録作成 | 区間に分ける文字数 | 20000 | 文字起こしがこの文字数（話している時間で約60分）を超えたら区間に分けて書く |
 
 ### 2. 会議ごとの情報：`input/<名前>.会議情報.txt`
 
@@ -84,9 +91,9 @@ py -3.12 -m venv .venv-diar
 ```
 
 ```
-会議名: 定例会
-日時: 2026/11/20(金)
-会議の種類: ヒアリング            ← チェックイン / ヒアリング / その他（Word のテンプレートが変わる）
+会議名: 定例会                    ← 既定は入力ファイル名。既定のままなら AI が【会議要旨】から題名を付ける
+日時: 2026年11月20日(金) 16:30-17:00(仮)   ← 録音ファイルの記録から自動で入る（(仮)）。分からなければ XX:XX-XX:XX
+会議の種類: D                     ← 会議パターン（A〜G・汎用。下の表）。空欄なら汎用。1本に会議が複数なら「F、A」
 記録者: 氏名
 参加者: 氏名、氏名、氏名
 話者分離: する                    ← 空欄なら setting.xlsx の設定。この会議だけ変えるときに「する / しない」
@@ -97,23 +104,47 @@ Whisperに渡す追加の語: 固有名詞、…
 SPEAKER_00: 氏名
 ```
 
-### 3. 話者分離（pyannote）を使うかの目安
+### 3. 会議パターン
+
+会議の進み方に合わせて、本文の区切り方と特に落とさないものを変えます。**パターンは記録者が決めます（AI は判定しません）。** Claude Code に「Aの会議種類で」「今回は報告会議型」などと伝えるか、会議情報ファイルの「会議の種類」欄に書きます（両方あれば指示が優先）。どちらもなければ汎用です。「定例」のようにどれとも読める言い方なら、Claude が聞き返します。
+
+| パターン | 会議の進み方 | 本文の区切り | 話者分離の既定 |
+|---|---|---|---|
+| A 定例会型 | 参加者が順番に担当業務の進捗・予定・相談を報告する | 報告者の報告内容 | しない |
+| B 議題討議型 | 複数人が議題に沿って自由に議論する | 議題・話題 | **する** |
+| C レビュー・壁打ち型 | 資料・仮説を見せ、相手からコメントをもらう | 資料の内容・論点 | しない |
+| D ヒアリング型 | 聞き手が質問し、相手から業務を引き出す（引継ぎを含む） | 業務・内容 | **する** |
+| E 説明・レクチャー型 | 説明者が資料に沿って説明し、聞き手が質問する | 説明の内容 | しない |
+| F 1on1・相談型 | 2〜3人で相談・情報交換・雑談 | 話題 | しない |
+| G 報告会議型 | 部署・チーム単位で成果を報告し、上位者が講評する | 部署・チームの報告内容 | しない |
+| 汎用 | 指定がないとき | 話題 | しない |
+
+- 旧名（チェックイン→A、ヒアリング→D、その他→汎用）もそのまま使えます。
+- 書式（Word のテンプレート、見出しの形 `話題名/区分：内容`、1ページ目の欄）は全パターン共通です。1ページ目に【会議要旨】【決定事項】【TODO】【残論点】【参考】をまとめ、【会議内容】（本文）の前で改ページします。
+- 1本の録音に会議が複数あるときは、同じ Word の中で会議ごとに表〜本文を作り、会議の間で改ページします。
+- 要件の詳細は `docs/design/会議パターン対応_要件定義書.md`。
+
+### 4. 話者分離（pyannote）を使うかの目安
 
 社内の会議で、同じ文字起こしから議事録を作り、人手版と発言者を照合した結果です。
 
 | 会議の性質 | pyannote なし（Claude が内容から推定） | pyannote あり＋人が確かめた話者対応表 | 目安 |
 |---|---|---|---|
-| ヒアリングのように自由に発言し、質問する人が複数いる会議 | 話者誤り 約21% | 話者誤り 約2% | **「する」にする**。話者対応表は人が確かめる |
-| 司会が順に指名する会議（チェックインなど） | 話者誤り 0件 | 話者誤り 0件 | 「しない」でよい |
+| ヒアリング（D）・議題討議（B）のように自由に発言し、質問する人が複数いる会議 | 話者誤り 約21% | 話者誤り 約2% | **「する」にする**。話者対応表は人が確かめる |
+| 司会が順に指名する会議（定例会型 A など） | 話者誤り 0件 | 話者誤り 0件 | 「しない」でよい |
 
 - 話者対応表を AI の推定だけで作ると、1か所の取り違えで1人分の発言がすべて誤ります（約20%）。pyannote を使うときは、冒頭を聞いて対応表を確かめてください。
 - 話者分離は CPU で音声の約1.9倍の時間がかかります（「しない」なら①③だけで、音声の約1倍）。
+- ②を行うかは、会議情報ファイルの「話者分離」欄 ＞ 会議パターンの既定（B・D は「する」）＞ `setting.xlsx` の順で決まります。Teams・Notion の文字起こしがあれば②は行いません。
 
 ## 実行のしかた
 
 ### ①〜③ 文字起こし・話者分離・抜けの補完
 
 ```powershell
+# 見込みの処理時間（全パターン分。処理はしない）。過去の処理時間の記録から求める
+.venv\Scripts\python src\run_pipeline.py input\<名前>.m4a --estimate
+# 実行
 .venv\Scripts\python src\run_pipeline.py input\<名前>.m4a --speakers <参加人数> > logs\run_<名前>.log
 ```
 
@@ -123,19 +154,32 @@ SPEAKER_00: 氏名
 
 ### ④〜⑦ 議事録の作成〜Word 出力
 
-このフォルダで Claude Code を起動し、「`input/<名前>.m4a` から議事録を作って」と頼みます（`minutes` スキルが手順どおりに進めます）。手で実行する場合は次のとおりです。
+このフォルダで Claude Code を起動し、「`input/<名前>.m4a` から議事録を作って。Dの会議種類で」のように頼みます（`minutes` スキルが手順どおりに進めます）。手で実行する場合は次のとおりです。
 
 ```powershell
-# ⑤ 自己点検（④で書いた md に対して）
+# ④ 長い録音を区間に分ける（基準の文字数以下なら「分けない」と表示される）
+.venv\Scripts\python src\split_transcript.py <名前>
+# ⑤ 自己点検（④で書いた md に対して。抜け・根拠のない語・書式）
 .venv\Scripts\python src\check_coverage.py transcripts\<名前>\<名前>.json output_MeetingMinutes\<名前>\evidence_log\<名前>_議事録.md
-# ⑥ Word 出力
-.venv\Scripts\python src\make_docx.py output_MeetingMinutes\<名前>\evidence_log\<名前>_議事録.md --type ヒアリング
+.venv\Scripts\python src\check_coverage.py --format-only output_MeetingMinutes\<名前>\evidence_log\<名前>_議事録.md   # 書式の点検だけ
+# ⑥ Word 出力（--type は会議パターン。複数の会議なら "F、A"）
+.venv\Scripts\python src\make_docx.py output_MeetingMinutes\<名前>\evidence_log\<名前>_議事録.md --type D
 # ⑦ 用語集の追加候補
 .venv\Scripts\python src\glossary_tool.py candidates transcripts\<名前>\<名前>.json output_MeetingMinutes\<名前>\evidence_log\<名前>_議事録.md
 ```
 
 - Word は上書きしません。同じ名前があれば `_Ver2.0`、`_Ver3.0` … と版を上げて保存し、古い版は `old/` へ移します。
 - 【推定】【聞き取り不明】【要確認】は黄色の蛍光ペンで示します。記録者が確認・修正して最終版にしてください。
+
+## テスト
+
+会議パターン対応の自動テスト（テスト項目は `docs/design/会議パターン対応_テスト項目.md`）：
+
+```powershell
+$env:PYTHONUTF8=1; .venv\Scripts\python tests\meeting_patterns\run_tests.py
+```
+
+結果は `logs/test_reports/` に出ます。Agent が判定する項目は、Claude Code で `minutes-test-checker` Agent（`.claude/agents/minutes-test-checker.md`）に「会議パターンのテストをして」と頼みます。
 
 ## フォルダ構成
 
@@ -148,8 +192,10 @@ output_MeetingMinutes/<名前>/  議事録（リポジトリには入れない�
   evidence_log/                議事録の md・自己点検の結果など
 logs/                          実行ログ（リポジトリには入れない）
 setting/setting.xlsx           処理のパラメータ
-src/                           ツールのコード
+src/                           ツールのコード（会議パターンの定義は src/patterns.py）
+tests/meeting_patterns/        会議パターン対応の自動テスト
 .claude/skills/                Claude Code のスキル（minutes：議事録作成、dev-cycle・issue・verification など：開発用）
+.claude/agents/                Agent（minutes-reviewer：議事録のレビュー、minutes-test-checker：テストの判定）
 docs/                          設計書・Issue・検証結果
 tools/export_public.py         このリポジトリに上げる公開用コピーを作るスクリプト
 ```
