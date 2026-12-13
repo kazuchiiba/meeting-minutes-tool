@@ -24,8 +24,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/13 14:35 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>38</b></div><div class="card">Issue（未完了）<b>16</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.1（2026/12/13。2章に 2.6 会議体の種類と置き方の決まりを追加し、REQ-M03・M04・M05 を変更。未決事項 10 を決定）</li>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/13 14:38 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>38</b></div><div class="card">Issue（未完了）<b>16</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.1（2026/12/13。2章に 2.6 会議の種類と置き方の決まりを追加し、表 M-1・REQ-M04・M05 を変更。未決事項 10 を決定）</li>
 <li>前の版：Ver1.0（2026/12/13。4章・7章を追加。6章に REQ-V11〜V16 を追加し、REQ-V06 を変更）</li>
 <li>位置づけ：ツール全体の要件を1本にまとめる正本（AI が読み書きする。人は HTML で読む）。機能ごとに章を分け、要件には REQ-ID を振る。</li>
 <li>移行中：既存の要件（<code>議事録作成ツール設計書.md</code>、<code>会議パターン対応_要件定義書.md</code>）は、GitHub Issue #18 でこのファイルに移す。それまでは、1章〜7章以外の要件は元のファイルを正とする。</li>
@@ -100,8 +100,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>続けて開く会議の枠。目的・メンバー・頻度などの属性をあらかじめ定義する（例：「週次の定例」「月次の報告会」）</td>
 </tr>
 <tr>
-<td>会議体の種類</td>
-<td>会議体をまとめる大きな分け方（社内の定例、社外との定例、1on1 など）。2.6 の表 M-2 で定義する</td>
+<td>会議の種類</td>
+<td>会議ごとに付ける属性（社内の定例、社外との定例、1on1 など）。フォルダは分けない。2.6 の表 M-2 で定義する</td>
 </tr>
 <tr>
 <td>正規版</td>
@@ -147,8 +147,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-M03</td>
-<td>保管場所の下を会議体の種類ごとのフォルダに分け、その下に会議体ごとのフォルダ、さらにその下に会議ごとのフォルダ <code>&lt;日付&gt;_&lt;会議名&gt;/</code> を作る（下の図。種類は 2.6 の表 M-2）</td>
-<td>2026/12/13（変更）</td>
+<td>保管場所の下を会議体ごとのフォルダに分け、その下に会議ごとのフォルダ <code>&lt;日付&gt;_&lt;会議名&gt;/</code> を作る（下の図）</td>
+<td>2026/12/13</td>
 </tr>
 <tr>
 <td>REQ-M04</td>
@@ -157,7 +157,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-M05</td>
-<td>どの種類にも当てはまらない会議は、種類「その他」に入れる。「その他」には会議体のフォルダを作らず、直下に会議のフォルダを置く。「その他」の中で続く会議が増えたら、記録者がフォルダの分け方を見直す（見直しの候補を出す仕組みは GitHub Issue #35・#36 で、この版の後に検討する）</td>
+<td>どの会議体にも属さない会議は、会議体「その他」に入れる。「その他」の中で続く会議が増えたら、記録者がフォルダの分け方を見直す（見直しの候補を出す仕組みは GitHub Issue #35・#36 で、この版の後に検討する）</td>
 <td>2026/12/13（変更）</td>
 </tr>
 <tr>
@@ -180,20 +180,18 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <pre><code>&lt;保管場所&gt;/
 ├─ 全体の決定一覧
 ├─ 管理台帳
-├─ 会議体の種類（表 M-2 の定義表）
-├─ 01_社内定例/                    ← 会議体の種類
-│   └─ &lt;会議体&gt;/                   ← 会議体
-│       ├─ 会議体の定義（表 M-3）
-│       ├─ 会議体の決定台帳
-│       └─ &lt;日付&gt;_&lt;会議名&gt;/         ← 会議（中身は 2.6 の表 M-4）
-│           ├─ &lt;日付&gt;_&lt;会議名&gt;_議事録.docx（正規版）
-│           ├─ 会議情報（音声の場所もここに書く）
-│           ├─ その会議の決定台帳
-│           ├─ evidence_log/（原稿の md・文字起こし・自己点検の結果）
-│           └─ old/（前の正規版）
-├─ 02_社外定例/ … 03_1on1/ … 04_ヒアリング/ … 05_社内打ち合わせ/ …
-└─ 99_その他/
-    └─ &lt;日付&gt;_&lt;会議名&gt;/ …          ← 会議体の階層を持たない
+├─ 会議の種類（表 M-2 の定義表）
+├─ &lt;会議体&gt;/                       ← いちばん上は会議体
+│   ├─ 会議体の定義（表 M-3）
+│   ├─ 会議体の決定台帳
+│   └─ &lt;日付&gt;_&lt;会議名&gt;/             ← 会議（中身は 2.6 の表 M-4）
+│       ├─ &lt;日付&gt;_&lt;会議名&gt;_議事録.docx（正規版）
+│       ├─ 会議情報（会議の種類・会議パターンもここに書く）
+│       ├─ その会議の決定台帳
+│       ├─ evidence_log/（原稿の md・文字起こし・自己点検の結果）
+│       └─ old/（前の正規版）
+└─ その他/
+    └─ &lt;日付&gt;_&lt;会議名&gt;/ …
 </code></pre>
 <h3>2.2 決定台帳</h3>
 <table>
@@ -286,7 +284,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tbody>
 <tr>
 <td>会議</td>
-<td>会議体、会議パターン、日時、所要時間、場所・ツール（対面・オンライン会議など）</td>
+<td>会議体、会議の種類（2.6 の表 M-2）、会議パターン、日時、所要時間、場所・ツール（対面・オンライン会議など）</td>
 </tr>
 <tr>
 <td>人</td>
@@ -344,8 +342,14 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>「配布資料」は場所を記録するだけにする。資料の読み取りは GitHub Issue #6 で扱う。</li>
 <li><code>output_MeetingMinutes/</code> の置き方（最新の Word だけを直下に置くなど）は変えない。</li>
 </ul>
-<h3>2.6 会議体の種類と置き方の決まり（GitHub Issue #35）</h3>
-<p>会議体のフォルダの分け方と、議事録の正規版を保管場所のどこに・どう置くかの決まり。会議体の見直しの候補を出す仕組み（#35 の残り、#36）は、この決まりを確定させた後に検討する。</p>
+<h3>2.6 会議の種類と置き方の決まり（GitHub Issue #35）</h3>
+<p>会議体のフォルダの分け方と、議事録の正規版を保管場所のどこに・どう置くかの決まり。フォルダは「会議体 → 会議」の2階層とし、会議の種類はフォルダを分けずに、会議ごとの属性として会議情報に持つ。</p>
+<p>この形にする理由（2026/12/13 記録者）：</p>
+<ul>
+<li>議事録の中身と決定事項は、会議体ごとに回を重ねて積み上がっていく。会議体をいちばん上に置けば、決定台帳も会議体ごとにまとめて管理しやすい（REQ-M12）。</li>
+<li>会議の種類は、処理のしかたには関わるが、その回の中身を見て決まるもので、同じ会議体でも回によって変わりうる。そのため、フォルダの階層にせず、会議ごとの属性にする。</li>
+<li>まず会議体の定義（表 M-3）があり、その下に定例会などのそれぞれの会議がある、という形にする。会議体の見直しの候補を出す仕組み（#35 の残り、#36）は、この決まりを確定させた後に検討する。</li>
+</ul>
 <table>
 <thead>
 <tr>
@@ -357,22 +361,22 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tbody>
 <tr>
 <td>REQ-M41</td>
-<td>会議体の種類は、表 M-2 の定義表で決める。定義表は保管場所の直下に置き、ひな形（表 M-2 の初期値）をリポジトリに置く。種類を足す・名前を変えるのは記録者だけが行い、変えたら定義表に変更日を書く</td>
+<td>会議の種類は、表 M-2 の定義表から選ぶ。定義表は保管場所の直下に置き、ひな形（表 M-2 の初期値）をリポジトリに置く。種類を足す・名前を変えるのは記録者だけが行い、変えたら定義表に変更日を書く</td>
 <td>2026/12/13</td>
 </tr>
 <tr>
 <td>REQ-M42</td>
-<td>すべての会議体は、表 M-2 のどれか1つの種類に属する。1つの会議体を2つの種類に置かない</td>
+<td>会議の種類は、フォルダを分けずに、会議ごとの属性として会議情報に1つ書く。同じ会議体の中でも、回によって種類が違ってよい。管理台帳では種類で絞り込めるようにする</td>
 <td>2026/12/13</td>
 </tr>
 <tr>
 <td>REQ-M43</td>
-<td>種類のフォルダ名は、表 M-2 の「フォルダ名」とする（並び順を保つため番号を付ける）。会議体のフォルダ名は会議体の名前とし、会議のフォルダ名は <code>&lt;日付&gt;_&lt;会議名&gt;</code>（日付は <code>YYYYMMDD</code>）とする。Windows のフォルダ名に使えない文字（<code>\ / : * ? " &lt; &gt; \|</code>）は使わない。同じ会議体で同じ日に2回あれば、2回目から <code>_2</code>・<code>_3</code> を付ける</td>
+<td>会議体のフォルダ名は会議体の名前とし、会議のフォルダ名は <code>&lt;日付&gt;_&lt;会議名&gt;</code>（日付は <code>YYYYMMDD</code>）とする。Windows のフォルダ名に使えない文字（<code>\ / : * ? " &lt; &gt; \|</code>）は使わない。同じ会議体で同じ日に2回あれば、2回目から <code>_2</code>・<code>_3</code> を付ける</td>
 <td>2026/12/13</td>
 </tr>
 <tr>
 <td>REQ-M44</td>
-<td>1回限りの会議で、種類は決まるが続く会議体がないもの（単発のヒアリングなど）は、その種類の下の会議体「単発」に入れる</td>
+<td>会議の種類が空欄のときは「その他」とする。会議体の指定がないときは、種類に関係なく会議体「その他」に入れる（REQ-M05）</td>
 <td>2026/12/13</td>
 </tr>
 <tr>
@@ -417,58 +421,44 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 </tbody>
 </table>
-<p><strong>表 M-2 会議体の種類（定義表の初期値）</strong></p>
+<p><strong>表 M-2 会議の種類（定義表の初期値）</strong></p>
 <table>
 <thead>
 <tr>
-<th>フォルダ名</th>
 <th>種類</th>
 <th>どんな会議か</th>
-<th>会議体の分け方</th>
 <th>例</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>01_社内定例</td>
-<td>社内の定例</td>
+<td>社内定例</td>
 <td>社内で、決まった間隔で続けて開く会議</td>
-<td>定例ごとに1つ</td>
 <td>週次のチーム定例、月次の報告会</td>
 </tr>
 <tr>
-<td>02_社外定例</td>
-<td>社外との定例</td>
+<td>社外定例</td>
 <td>顧客や協力会社など社外の相手と、続けて開く会議</td>
-<td>相手と案件の組ごとに1つ</td>
 <td>顧客との週次の進捗会議</td>
 </tr>
 <tr>
-<td>03_1on1</td>
 <td>1on1</td>
-<td>2人で続けて話す面談</td>
-<td>相手ごとに1つ</td>
+<td>2人で話す面談</td>
 <td>上司と部下の面談</td>
 </tr>
 <tr>
-<td>04_ヒアリング</td>
 <td>ヒアリング</td>
 <td>業務や要望を聞き取る会議</td>
-<td>案件・テーマごとに1つ。1回限りなら「単発」（REQ-M44）</td>
 <td>業務の聞き取り、要望の聞き取り</td>
 </tr>
 <tr>
-<td>05_社内打ち合わせ</td>
-<td>社内の打ち合わせ</td>
+<td>社内打ち合わせ</td>
 <td>定例ではない社内の会議</td>
-<td>部署・グループ・プロジェクトごとに1つ。1回限りなら「単発」</td>
 <td>グループの会議、企画の打ち合わせ</td>
 </tr>
 <tr>
-<td>99_その他</td>
 <td>その他</td>
 <td>どの種類にも当てはまらない会議</td>
-<td>会議体を作らない（REQ-M05）</td>
 <td>—</td>
 </tr>
 </tbody>
@@ -482,10 +472,6 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 </thead>
 <tbody>
-<tr>
-<td>種類</td>
-<td>表 M-2 のフォルダ名</td>
-</tr>
 <tr>
 <td>名前</td>
 <td>会議体の名前（フォルダ名と同じ）</td>
@@ -529,7 +515,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>直下</td>
-<td>会議情報（表 M-1。音声の場所と、REQ-M56 のときは時間の範囲も書く）</td>
+<td>会議情報（表 M-1。会議の種類・音声の場所と、REQ-M56 のときは時間の範囲も書く）</td>
 <td>必須</td>
 </tr>
 <tr>
@@ -550,7 +536,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tbody>
 </table>
 <h3>2.7 未決事項（記録者に決めてもらう）</h3>
-<p>1（ISSUE-029）・3・10 は決定済み。残りは ISSUE-030 で管理する。会議体の種類と置き方の決まり（2.6）は ISSUE-038 で管理する。</p>
+<p>1（ISSUE-029）・3・10 は決定済み。残りは ISSUE-030 で管理する。会議の種類と置き方の決まり（2.6）は ISSUE-038 で管理する。</p>
 <table>
 <thead>
 <tr>
@@ -1261,7 +1247,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>状態：<strong>下書き・未実装</strong>（2026/12/13）。★の所は要件定義書 2.7 の未決事項で決まる</li>
 <li>満たす要件：REQ-M01〜M08、M11〜M18、M21〜M23、M31〜M34、M41〜M44、M51〜M58（<a href="#requirements">要件定義書</a> 2章）</li>
 <li>テスト項目：T-M01〜T-M33、T-M41〜T-M54（<a href="#tests">テスト指示書</a> 2章）</li>
-<li>会議体の種類（表 M-2）・会議体の定義の項目（表 M-3）・会議のフォルダの中身（表 M-4）は要件定義書 2.6 にある。ここには書き写さない</li>
+<li>会議の種類（表 M-2）・会議体の定義の項目（表 M-3）・会議のフォルダの中身（表 M-4）は要件定義書 2.6 にある。ここには書き写さない</li>
 </ul>
 <h2>入力と出力</h2>
 <table>
@@ -1284,9 +1270,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </table>
 <h2>処理の流れ</h2>
 <ol>
-<li>会議情報から会議体の種類と会議体を読む。種類が空欄なら <code>99_その他</code>、種類だけあって会議体が空欄なら、その種類の <code>単発</code> とする（★9）。種類が定義表にない、または同じ会議体が2つの種類にあれば止める。</li>
+<li>会議情報から会議体と会議の種類を読む。会議体が空欄なら「その他」、種類が空欄なら「その他」とする（★9）。種類が定義表にない名前なら止める。種類はフォルダの置き先には使わない。</li>
 <li>記録者の確認が済んでいるかを確かめる。済んでいなければ写さない。</li>
-<li>置き先 <code>&lt;種類のフォルダ名&gt;/&lt;会議体&gt;/&lt;日付&gt;_&lt;会議名&gt;/</code> を決める（<code>99_その他</code> は会議体を挟まない）。名前に使えない文字があれば理由を出して止める。同じ名前の会議が別の録音ならば <code>_2</code>・<code>_3</code> を付ける。同じ会議の確定し直しならば、前の正規版を <code>old/</code> へ移す。</li>
+<li>置き先 <code>&lt;会議体&gt;/&lt;日付&gt;_&lt;会議名&gt;/</code> を決める。名前に使えない文字があれば理由を出して止める。同じ名前の会議が別の録音ならば <code>_2</code>・<code>_3</code> を付ける。同じ会議の確定し直しならば、前の正規版を <code>old/</code> へ移す。</li>
 <li>作業の置き場の <code>output_MeetingMinutes/&lt;名前&gt;/</code> から、最新の Word を正規版の名前で直下に、原稿の md・文字起こし・自己点検の結果を <code>evidence_log/</code> に写す。作業の置き場のファイルは動かさない。音声は写さず、会議情報に場所（1つの録音に複数の会議があるときは時間の範囲も）を書く。</li>
 <li>議事録の原稿の【決定事項】【TODO】【残論点】を1項目1行にして、会議ごとの決定台帳に書く。</li>
 <li>過去の決定台帳と照らし、食い違いの候補を示す（範囲は★5）。新しい決定を正の候補にし、前の決定だけが決定権のある人のものなら、それも示す。状態は変えない。</li>
@@ -1302,7 +1288,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>管理台帳と決定台帳を作り直す（REQ-M33）。</li>
 </ol>
 <h2>今までの議事録の移し方</h2>
-<p>作業の置き場の会議のフォルダは、そのまま残す。記録者が会議ごとに「種類・会議体・採用した版」を指定した一覧を作り、その一覧にある会議だけを、上の流れの 3〜4 で写す。試しの版（同じ録音から別のやり方で作ったもの）は、採用した1つだけを写す。</p>
+<p>作業の置き場の会議のフォルダは、そのまま残す。記録者が会議ごとに「会議体・会議の種類・採用した版」を指定した一覧を作り、その一覧にある会議だけを、上の流れの 3〜4 で写す。試しの版（同じ録音から別のやり方で作ったもの）は、採用した1つだけを写す。</p>
 <h2>設定と既定値</h2>
 <table>
 <thead>
@@ -1317,12 +1303,12 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>なし（★2）。未設定、またはリポジトリの中を指していれば、処理を止める</td>
 </tr>
 <tr>
-<td>会議体の種類</td>
-<td>99_その他（★9）</td>
+<td>会議体</td>
+<td>その他（★9）</td>
 </tr>
 <tr>
-<td>種類だけ決まっていて会議体がないとき</td>
-<td>単発</td>
+<td>会議の種類</td>
+<td>その他</td>
 </tr>
 <tr>
 <td>新しい行の状態</td>
@@ -2296,7 +2282,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.1（2026/12/13。2章に会議体の種類と置き方の決まりの T-M41〜T-M54 を追加し、T-M03・T-M04・T-M05 を変更（GitHub Issue #35））</li>
+<li>版数：Ver1.1（2026/12/13。2章に会議の種類と置き方の決まりの T-M41〜T-M54 を追加し、T-M04・T-M21 を変更（GitHub Issue #35））</li>
 <li>前の版：Ver1.0（2026/12/13。4章・7章を追加。6章に T-V13〜T-V18 を追加。1章の T-E01 に PR のひな形の書き出しを追加（GitHub Issue #50））</li>
 <li>位置づけ：<a href="#requirements">要件定義書</a> の要件を満たすかを確かめるテスト項目の正本（AI が読み書きする。人は HTML で読む）。どの要件も1つ以上のテスト項目で確かめる。</li>
 <li>移行中：既存のテスト項目（<code>会議パターン対応_テスト項目.md</code>）は、GitHub Issue #18 でこのファイルに移す。</li>
@@ -2426,8 +2412,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>T-M03</td>
 <td>REQ-M03</td>
 <td>自動</td>
-<td>架空の会議を、2つの種類の会議体に2件ずつ保管する</td>
-<td><code>&lt;種類&gt;/&lt;会議体&gt;/&lt;日付&gt;_&lt;会議名&gt;/</code> に分かれ、表 M-4 の必須のファイルがそろっている</td>
+<td>架空の会議を、2つの会議体に2件ずつ保管する</td>
+<td><code>&lt;会議体&gt;/&lt;日付&gt;_&lt;会議名&gt;/</code> に分かれ、表 M-4 の必須のファイルがそろっている。種類のフォルダはできない</td>
 </tr>
 <tr>
 <td>T-M04</td>
@@ -2440,8 +2426,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>T-M05</td>
 <td>REQ-M05</td>
 <td>自動</td>
-<td>どの種類にも当てはまらない会議を保管する</td>
-<td><code>99_その他/&lt;日付&gt;_&lt;会議名&gt;/</code> に入り、会議体のフォルダができない</td>
+<td>どの会議体にも属さない会議を保管する</td>
+<td>「その他」に入る</td>
 </tr>
 <tr>
 <td>T-M06</td>
@@ -2532,7 +2518,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>REQ-M21</td>
 <td>自動</td>
 <td>拡張した会議情報を書いて読み直す</td>
-<td>表 M-1 の項目がすべてあり、値が変わらない</td>
+<td>表 M-1 の項目（会議の種類を含む）がすべてあり、値が変わらない</td>
 </tr>
 <tr>
 <td>T-M22</td>
@@ -2573,8 +2559,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>T-M41</td>
 <td>REQ-M41</td>
 <td>自動</td>
-<td>リポジトリのひな形と、架空の保管場所の直下にある種類の定義表を読む</td>
-<td>表 M-2 の6つの種類とフォルダ名がある。変更日の欄がある</td>
+<td>リポジトリのひな形と、架空の保管場所の直下にある種類の定義表を読む。定義表にない種類を書いた会議を保管する</td>
+<td>表 M-2 の6つの種類がある。変更日の欄がある。定義表にない種類は理由を出して止まる</td>
 </tr>
 <tr>
 <td>T-M42</td>
@@ -2587,8 +2573,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>T-M43</td>
 <td>REQ-M42</td>
 <td>自動</td>
-<td>1つの会議体を2つの種類に置いた架空の保管場所を調べる</td>
-<td>重なりとして見つかり、処理が止まる</td>
+<td>同じ会議体で、種類が「社内定例」の回と「ヒアリング」の回を保管し、管理台帳を作る</td>
+<td>2つとも同じ会議体のフォルダに入り、それぞれの会議情報に種類が1つ書かれている。管理台帳を種類で絞ると、その回だけが出る</td>
 </tr>
 <tr>
 <td>T-M44</td>
@@ -2601,8 +2587,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>T-M45</td>
 <td>REQ-M44</td>
 <td>自動</td>
-<td>種類「ヒアリング」で会議体の指定がない1回限りの会議を保管する</td>
-<td><code>04_ヒアリング/単発/&lt;日付&gt;_&lt;会議名&gt;/</code> に入る</td>
+<td>種類が空欄の会議と、種類が「ヒアリング」で会議体の指定がない会議を保管する</td>
+<td>1つ目の種類が「その他」になる。2つ目は会議体「その他」に入り、種類は「ヒアリング」のまま</td>
 </tr>
 <tr>
 <td>T-M46</td>
@@ -8445,7 +8431,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 3. 抜けをなくす自己点検の段を設ける：ISSUE-015
 4. 会議の種類ごとの書式：ISSUE-003、ISSUE-013
 5. 処理時間と実行環境：ISSUE-012、ISSUE-002</p>
-<p><strong>次の検証</strong>：用語集を確認したうえで、用語集＋話者対応表を渡す追加試行を行い、上の表がどこまで改善するかを測る。</p></div></details></section><section id="issue"><h2>Issue</h2><ul class="legend"><li><span class="st st-未着手">未着手</span> 起票しただけ</li><li><span class="st st-検討中">検討中</span> 選択肢を出して議論している</li><li><span class="st st-決定">決定</span> 方針は決まったが、対応が残っている</li><li><span class="st st-済">済</span> 対応まで終わった</li><li><span class="st st-保留">保留</span> 今は決めない</li></ul><div class="filters"><button data-filter="">すべて（38）</button><button data-filter="未着手">未着手（3）</button><button data-filter="検討中">検討中（10）</button><button data-filter="決定">決定（3）</button><button data-filter="済">済（21）</button><button data-filter="保留">保留（1）</button></div><table class="issues"><thead><tr><th>ID</th><th>題名</th><th>区分</th><th>状態</th></tr></thead><tbody><tr data-status="済"><td><a href="#issue-001">ISSUE-001</a></td><td>話者分離をどう行うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-002">ISSUE-002</a></td><td>文字起こしの入力元（Whisper / Teams）</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-003">ISSUE-003</a></td><td>議事録の書式（見出し・発言者表記・文体）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-004">ISSUE-004</a></td><td>何を書き、何を省くか（取捨選択の基準）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-005">ISSUE-005</a></td><td>社内用語・略称の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-006">ISSUE-006</a></td><td>人名の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-007">ISSUE-007</a></td><td>不確かさの印（【推定】【要確認】など）をどう扱うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-008">ISSUE-008</a></td><td>会議情報（日時・場所・所属・資料）の入手元</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-009">ISSUE-009</a></td><td>決定事項・宿題の欄を設けるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-010">ISSUE-010</a></td><td>人手版（R）を正解とみなせるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-011">ISSUE-011</a></td><td>文字起こしの取りこぼし（長い発言が数文字に潰れる）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-012">ISSUE-012</a></td><td>処理時間（CPU だけでは会議の数倍かかる）</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-013">ISSUE-013</a></td><td>画面共有された資料をどう議事録に入れるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-014">ISSUE-014</a></td><td>Claude が印を付けずに誤った語に言い換えた（無断推定）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-015">ISSUE-015</a></td><td>聞き取りにくい箇所・短い発言の拾い漏れ</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-016">ISSUE-016</a></td><td>Bさんヒアリングの人手版（R）で確認したい箇所</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-017">ISSUE-017</a></td><td>議事録作成（Claude）をどこで動かすか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-018">ISSUE-018</a></td><td>処理の高速化</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="保留"><td><a href="#issue-019">ISSUE-019</a></td><td>ノイズの多い音声・テキストへの対応</td><td>論点</td><td><span class="st st-保留">保留</span></td></tr><tr data-status="未着手"><td><a href="#issue-020">ISSUE-020</a></td><td>議事録作成（④）を Claude 以外で代替できるか</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="検討中"><td><a href="#issue-021">ISSUE-021</a></td><td>無音・雑音の区間に Whisper が文を作り出す（幻覚）</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-022">ISSUE-022</a></td><td>2名の会議で話者分離がほぼ機能しない</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-023">ISSUE-023</a></td><td>やり取りの字下げ・画像の枠の位置・話者の【推定】の付け方</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-024">ISSUE-024</a></td><td>話者分離（pyannote）は議事録の精度にどこまで貢献しているか</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-025">ISSUE-025</a></td><td>Whisper に用語集を渡すか（文字起こしの段階で誤変換を減らす）</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-026">ISSUE-026</a></td><td>話者分離をしない会議で、抜けの補完が働かない・補完でまた潰れる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-027">ISSUE-027</a></td><td>議事録のレビュー Agent（書き手と独立した点検）と Agent の設定</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-028">ISSUE-028</a></td><td>推測の言い方が議事録で言い切りに変わる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-029">ISSUE-029</a></td><td>会議音声の保管場所</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="検討中"><td><a href="#issue-030">ISSUE-030</a></td><td>決定台帳の運用ルール</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-031">ISSUE-031</a></td><td>声の照合の基準と運用ルール</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="決定"><td><a href="#issue-032">ISSUE-032</a></td><td>話者分離のモデルの選択</td><td>要件</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-033">ISSUE-033</a></td><td>設定値の外出し</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-034">ISSUE-034</a></td><td>議事録の各行を根拠の発言と結び付けて採点する</td><td>要件</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="未着手"><td><a href="#issue-035">ISSUE-035</a></td><td>複数の発言をまとめた行が「根拠の見つからない行」になりやすい</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="未着手"><td><a href="#issue-036">ISSUE-036</a></td><td>議事録 md の欄と見出しの読み方が2か所にある</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="済"><td><a href="#issue-037">ISSUE-037</a></td><td>残した固定値の外出し</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-038">ISSUE-038</a></td><td>会議体の種類と置き方の決まり</td><td>要件</td><td><span class="st st-検討中">検討中</span></td></tr></tbody></table><h3>Issue の内容</h3><details id="issue-001" class="doc"><summary>ISSUE-001　話者分離をどう行うか（済）</summary><div class="doc-body"><table>
+<p><strong>次の検証</strong>：用語集を確認したうえで、用語集＋話者対応表を渡す追加試行を行い、上の表がどこまで改善するかを測る。</p></div></details></section><section id="issue"><h2>Issue</h2><ul class="legend"><li><span class="st st-未着手">未着手</span> 起票しただけ</li><li><span class="st st-検討中">検討中</span> 選択肢を出して議論している</li><li><span class="st st-決定">決定</span> 方針は決まったが、対応が残っている</li><li><span class="st st-済">済</span> 対応まで終わった</li><li><span class="st st-保留">保留</span> 今は決めない</li></ul><div class="filters"><button data-filter="">すべて（38）</button><button data-filter="未着手">未着手（3）</button><button data-filter="検討中">検討中（10）</button><button data-filter="決定">決定（3）</button><button data-filter="済">済（21）</button><button data-filter="保留">保留（1）</button></div><table class="issues"><thead><tr><th>ID</th><th>題名</th><th>区分</th><th>状態</th></tr></thead><tbody><tr data-status="済"><td><a href="#issue-001">ISSUE-001</a></td><td>話者分離をどう行うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-002">ISSUE-002</a></td><td>文字起こしの入力元（Whisper / Teams）</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-003">ISSUE-003</a></td><td>議事録の書式（見出し・発言者表記・文体）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-004">ISSUE-004</a></td><td>何を書き、何を省くか（取捨選択の基準）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-005">ISSUE-005</a></td><td>社内用語・略称の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-006">ISSUE-006</a></td><td>人名の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-007">ISSUE-007</a></td><td>不確かさの印（【推定】【要確認】など）をどう扱うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-008">ISSUE-008</a></td><td>会議情報（日時・場所・所属・資料）の入手元</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-009">ISSUE-009</a></td><td>決定事項・宿題の欄を設けるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-010">ISSUE-010</a></td><td>人手版（R）を正解とみなせるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-011">ISSUE-011</a></td><td>文字起こしの取りこぼし（長い発言が数文字に潰れる）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-012">ISSUE-012</a></td><td>処理時間（CPU だけでは会議の数倍かかる）</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-013">ISSUE-013</a></td><td>画面共有された資料をどう議事録に入れるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-014">ISSUE-014</a></td><td>Claude が印を付けずに誤った語に言い換えた（無断推定）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-015">ISSUE-015</a></td><td>聞き取りにくい箇所・短い発言の拾い漏れ</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-016">ISSUE-016</a></td><td>Bさんヒアリングの人手版（R）で確認したい箇所</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-017">ISSUE-017</a></td><td>議事録作成（Claude）をどこで動かすか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-018">ISSUE-018</a></td><td>処理の高速化</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="保留"><td><a href="#issue-019">ISSUE-019</a></td><td>ノイズの多い音声・テキストへの対応</td><td>論点</td><td><span class="st st-保留">保留</span></td></tr><tr data-status="未着手"><td><a href="#issue-020">ISSUE-020</a></td><td>議事録作成（④）を Claude 以外で代替できるか</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="検討中"><td><a href="#issue-021">ISSUE-021</a></td><td>無音・雑音の区間に Whisper が文を作り出す（幻覚）</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-022">ISSUE-022</a></td><td>2名の会議で話者分離がほぼ機能しない</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-023">ISSUE-023</a></td><td>やり取りの字下げ・画像の枠の位置・話者の【推定】の付け方</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-024">ISSUE-024</a></td><td>話者分離（pyannote）は議事録の精度にどこまで貢献しているか</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-025">ISSUE-025</a></td><td>Whisper に用語集を渡すか（文字起こしの段階で誤変換を減らす）</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-026">ISSUE-026</a></td><td>話者分離をしない会議で、抜けの補完が働かない・補完でまた潰れる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-027">ISSUE-027</a></td><td>議事録のレビュー Agent（書き手と独立した点検）と Agent の設定</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-028">ISSUE-028</a></td><td>推測の言い方が議事録で言い切りに変わる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-029">ISSUE-029</a></td><td>会議音声の保管場所</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="検討中"><td><a href="#issue-030">ISSUE-030</a></td><td>決定台帳の運用ルール</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-031">ISSUE-031</a></td><td>声の照合の基準と運用ルール</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="決定"><td><a href="#issue-032">ISSUE-032</a></td><td>話者分離のモデルの選択</td><td>要件</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-033">ISSUE-033</a></td><td>設定値の外出し</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-034">ISSUE-034</a></td><td>議事録の各行を根拠の発言と結び付けて採点する</td><td>要件</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="未着手"><td><a href="#issue-035">ISSUE-035</a></td><td>複数の発言をまとめた行が「根拠の見つからない行」になりやすい</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="未着手"><td><a href="#issue-036">ISSUE-036</a></td><td>議事録 md の欄と見出しの読み方が2か所にある</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="済"><td><a href="#issue-037">ISSUE-037</a></td><td>残した固定値の外出し</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-038">ISSUE-038</a></td><td>会議の種類と置き方の決まり</td><td>要件</td><td><span class="st st-検討中">検討中</span></td></tr></tbody></table><h3>Issue の内容</h3><details id="issue-001" class="doc"><summary>ISSUE-001　話者分離をどう行うか（済）</summary><div class="doc-body"><table>
 <thead>
 <tr>
 <th>項目</th>
@@ -12272,7 +12258,7 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 </ul>
 <h2>決定内容</h2>
 <p>2026/12/13 記録者：設定値は基本的に外に出す方針とする。時差も外に出す。案 A で進める。要件定義書 6章（REQ-V06 変更、REQ-V11〜V16 追加、表 V-2・表 V-3）、仕様書「処理の設定」、テスト指示書 6章（T-V13〜T-V18）に反映。GitHub Issue #48 の PR で対応中。</p>
-<p>2026/12/13 済：GitHub Issue #48 の PR 52 で対応し、記録者の OK を得て main にマージした。要件定義書 6章（REQ-V06・V11〜V16、表 V-2・表 V-3）、仕様書「処理の設定」、テスト指示書 6章（T-V13〜T-V18）に反映済み。T-V11（記録者が Excel の説明を読んで判定）は、記録者の確認待ち。声の照合（GitHub Issue #33）を取り込んだときに、照合を動かす環境も「話者分離モデル一覧」の pyannote 3 の行から決めるようにした。</p></div></details><details id="issue-038" class="doc"><summary>ISSUE-038　会議体の種類と置き方の決まり（検討中）</summary><div class="doc-body"><table>
+<p>2026/12/13 済：GitHub Issue #48 の PR 52 で対応し、記録者の OK を得て main にマージした。要件定義書 6章（REQ-V06・V11〜V16、表 V-2・表 V-3）、仕様書「処理の設定」、テスト指示書 6章（T-V13〜T-V18）に反映済み。T-V11（記録者が Excel の説明を読んで判定）は、記録者の確認待ち。声の照合（GitHub Issue #33）を取り込んだときに、照合を動かす環境も「話者分離モデル一覧」の pyannote 3 の行から決めるようにした。</p></div></details><details id="issue-038" class="doc"><summary>ISSUE-038　会議の種類と置き方の決まり（検討中）</summary><div class="doc-body"><table>
 <thead>
 <tr>
 <th>項目</th>
@@ -12298,12 +12284,12 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 </tr>
 <tr>
 <td>関連</td>
-<td>GitHub Issue #35・#36・#4、ISSUE-030、REQ-M03〜M05・M41〜M44・M51〜M58、T-M03〜T-M05・T-M41〜T-M54</td>
+<td>GitHub Issue #35・#36・#4、ISSUE-030、REQ-M03〜M05・M21・M41〜M44・M51〜M58、T-M03〜T-M05・T-M21・T-M41〜T-M54</td>
 </tr>
 </tbody>
 </table>
 <h2>何が起きているか・何が分からないか</h2>
-<p>保管場所は「会議体ごとのフォルダの下に会議ごとのフォルダ」と決めていたが、会議体をどうまとめるか、議事録の正規版をどこに・どの名前で置くか、試しの版や1つの録音に2つの会議があるときをどう扱うかが決まっていなかった。会議体の見直しの候補を出す仕組み（#35・#36）は、この決まりがないと作れない。</p>
+<p>保管場所は「会議体ごとのフォルダの下に会議ごとのフォルダ」と決めていたが、会議の種類（社内定例・1on1 など）をどう扱うか、議事録の正規版をどこに・どの名前で置くか、試しの版や1つの録音に2つの会議があるときをどう扱うかが決まっていなかった。会議体の見直しの候補を出す仕組み（#35・#36）は、この決まりがないと作れない。</p>
 <h2>根拠</h2>
 <p>2026/12/13 の検討。作業の置き場には、同じ録音を別のやり方で作り直した試しの版のフォルダや、1つの録音に2つの会議が入ったフォルダがある。</p>
 <h2>選択肢</h2>
@@ -12319,23 +12305,23 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 <tbody>
 <tr>
 <td>A</td>
-<td>会議体の下に会議を置く（今までの決定のまま）</td>
-<td>階層が浅い</td>
-<td>会議体が増えると直下が散らかる。同じ種類の会議体をまとめて見られない</td>
+<td>会議体 → 会議の2階層にし、会議の種類は会議ごとの属性として会議情報に持つ</td>
+<td>会議体がいちばん上で、続く会議を1か所で追える。回によって種類が違っても置き場所が変わらない</td>
+<td>種類ごとに見るには管理台帳で絞り込む</td>
 </tr>
 <tr>
 <td>B</td>
-<td>会議体の種類 → 会議体 → 会議の3階層にし、種類は定義表で決める</td>
-<td>種類ごとにまとまり、見直しの候補も種類の中で探せる</td>
-<td>階層が1つ深くなる</td>
+<td>会議の種類 → 会議体 → 会議の3階層にする</td>
+<td>フォルダを開くだけで種類ごとにまとまって見える</td>
+<td>1つの会議体の回で種類が違うと置けない。種類を直すとフォルダの移動が要る</td>
 </tr>
 </tbody>
 </table>
-<p>推奨：B</p>
+<p>推奨：A</p>
 <h2>ソフトへの影響</h2>
-<p>保管の処理の置き先の決め方、会議体の定義の項目、フォルダの移動の手順が決まる。</p>
+<p>保管の処理の置き先の決め方、会議情報の項目（会議の種類を足す）、フォルダの移動の手順が決まる。</p>
 <h2>決定内容</h2>
-<p>2026/12/13 記録者：B の方向で、要件（REQ-M41〜M44・M51〜M58）とテスト項目（T-M41〜T-M54）を書く。種類の定義表（表 M-2）の中身と置き方の決まりは、PR のレビューで確定する。確定したら、会議体の見直しの候補を出す仕組み（#35 の残り、#36）を検討する。</p>
+<p>2026/12/13 記録者：最初の案は B だったが、「いちばん上は会議体で、その下に会議があり、会議の種類は会議にひも付く属性」との指摘で A にした。理由：中身と決定事項は会議体ごとに積み上がるので、会議体ごとの方が決定台帳を管理しやすい。種類は処理には関わるが、その回の中身を見て決まり、回ごとに変わりうる。要件（REQ-M41〜M44・M51〜M58）とテスト項目（T-M41〜T-M54）に書き、PR のレビューで確定する。確定したら、会議体の見直しの候補を出す仕組み（#35 の残り、#36）を検討する。</p>
 <p>残り：保管場所の置き場所（要件定義書 2.7 の 2）は未決。</p></div></details></section></main><script>
 document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.filters button').forEach(x=>x.classList.toggle('on',x===b));
