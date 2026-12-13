@@ -19,7 +19,7 @@ DEFAULTS = {
     "whisper_glossary_max_chars": 120,  # 文字起こし：渡す語の上限（文字数）。Whisper の上限はおよそ100〜150字
     "gap_fill_vad": "pyannote",  # 抜けの補完：話者分離なしのとき発話区間を何で求めるか（docs/issue/issue_md/ISSUE-026）
     "diar_enabled": "しない",  # 話者分離：②（pyannote）を行うか（docs/issue/issue_md/ISSUE-024）
-    "diar_model": "4.x",  # 話者分離：モデル（DIAR_VENVS のどれか。REQ-D01）
+    "diar_model": "4.x",  # 話者分離：モデル（「話者分離モデル一覧」の名前。REQ-D01）
     "diar_shift_sec": 2.0,  # 話者分離：10秒の窓をずらす幅（秒）。精度をほぼ保ち約2倍速（ISSUE-018。pyannote 本来は 1.0）
     "diar_min_cluster_size": AUTO,  # 話者分離：1話者あたりの最低特徴量数（3.1 だけ。REQ-D06）
     "voice_match": "使う",  # 声の照合：登録済みの声と照合し、確認画面の候補を作るか（GitHub Issue #33。REQ-A10）
@@ -49,6 +49,30 @@ DEFAULTS = {
     "evidence_min_ratio": 0.5,  # 自己点検：共通する内容語の割合（行と発言の語の数の少ない方に対する）の下限
     "evidence_max_links": 5,  # 自己点検：1行に結び付ける発言の上限
     "evidence_target_min_tokens": 3,  # 自己点検：内容語がこの数以上ある発言を「拾うべき発言」とする（REQ-B03）
+    # ここから下は GitHub Issue #48 でコードから移した値（REQ-V11。既定値は今までコードに書いていた値）
+    "whisper_language": "ja",  # 文字起こし：言語（言語の自動判定を省く）
+    "whisper_vad_filter": "使う",  # 文字起こし：無音区間を飛ばすか（速くなる）
+    "whisper_previous_text": "引き継がない",  # 文字起こし：前の文脈を引き継ぐか（引き継ぐと長い音声で同じ文の繰り返し＝幻覚が起きやすい）
+    "format_heading_max": 40,  # 自己点検：見出しの字数の目安（REQ-H04）
+    "format_topic_max": 15,  # 自己点検：見出しの話題の字数の目安（REQ-H05）
+    "format_item_max": 70,  # 自己点検：欄の1項目の字数（目安 40〜60字。REQ-W06）
+    "format_summary_max": 300,  # 自己点検：会議要旨の全体の字数（目安 200字。REQ-W01）
+    "format_page_lines": 38,  # 自己点検：1ページ目の行数の目安（テンプレートの A4 縦）
+    "format_line_chars": 42,  # 自己点検：1行の字数（テンプレートの本文の幅）
+    "estimate_transcribe": 0.8,  # 処理時間の見込み：① 文字起こし（処理時間 ÷ 録音の長さ。過去の記録がないときだけ）
+    "estimate_diarize": 1.0,  # 処理時間の見込み：② 話者分離
+    "estimate_detect": 0.07,  # 処理時間の見込み：区間検出（pyannote）
+    "estimate_gap_fill": 0.25,  # 処理時間の見込み：③ 抜けの補完
+    "estimate_minutes": 0.06,  # 処理時間の見込み：④ 議事録の作成
+    "estimate_check": 0.02,  # 処理時間の見込み：⑤ 自己点検
+    "gap_min_chunk_sec": 0.3,  # 抜けの補完：これより短い区切りは文字起こしし直さない（秒）
+    "detect_model": "pyannote/segmentation-3.0",  # 抜けの補完：区間検出のモデル
+    "detect_venv": ".venv-diar",  # 抜けの補完：区間検出を動かす環境（pyannote 3 の環境）
+    "detect_min_on_sec": 0.0,  # 抜けの補完：これより短い発話は区間にしない（pyannote の推奨値 0）
+    "detect_min_off_sec": 0.0,  # 抜けの補完：これより短い無音は区間を分けない（pyannote の推奨値 0）
+    "timezone_hours": 9.0,  # 共通：録音の開始日時を表す時差（日本時間）
+    "keep_awake": "する",  # 共通：処理中に PC のスリープを止めるか
+    "publish_max_mb": 5.0,  # 共通：公開前の検査のファイルの大きさの上限（MB。5 より大きくはできない。REQ-V13）
 }
 # 数値の項目の入力できる値（下限, 上限）。既定値が整数の項目は整数だけ（REQ-V03・V04）
 RANGES = {
@@ -73,6 +97,23 @@ RANGES = {
     "evidence_min_ratio": (0.1, 1.0),
     "evidence_max_links": (1, 20),
     "evidence_target_min_tokens": (1, 10),
+    "format_heading_max": (20, 80),
+    "format_topic_max": (5, 40),
+    "format_item_max": (30, 200),
+    "format_summary_max": (100, 1000),
+    "format_page_lines": (20, 60),
+    "format_line_chars": (20, 80),
+    "estimate_transcribe": (0.001, 10.0),
+    "estimate_diarize": (0.001, 10.0),
+    "estimate_detect": (0.001, 10.0),
+    "estimate_gap_fill": (0.001, 10.0),
+    "estimate_minutes": (0.001, 10.0),
+    "estimate_check": (0.001, 10.0),
+    "gap_min_chunk_sec": (0.0, 3.0),
+    "detect_min_on_sec": (0.0, 5.0),
+    "detect_min_off_sec": (0.0, 5.0),
+    "timezone_hours": (-12.0, 14.0),
+    "publish_max_mb": (0.1, 5.0),  # 上限の 5 を超える値は止める。大きくするときは PR で記録者の OK を取る（REQ-V13）
 }
 # 選ぶ項目の選べる値
 DO, DONT = "する", "しない"
@@ -85,6 +126,9 @@ CHOICES = {
     "gap_fill_vad": ("pyannote", "Silero"),
     "whisper_device": ("cpu", "cuda", "auto"),
     "whisper_compute_type": ("int8", "int8_float16", "float16", "float32", "auto"),
+    "keep_awake": (DO, DONT),
+    "whisper_vad_filter": ("使う", "使わない"),
+    "whisper_previous_text": ("引き継ぐ", "引き継がない"),
 }
 # setting.xlsx に「モデル一覧」シートがない場合の既定の一覧：名前 → (提供元, 呼び出し名, 使える)
 DEFAULT_MODELS = {
@@ -94,6 +138,8 @@ DEFAULT_MODELS = {
     "書き手と同じ": ("Claude", "", True),
 }
 WINDOW_SEC = 10.0  # pyannote/segmentation-3.0 の窓の長さ
+# 範囲から外れたときに、メッセージに足す説明
+RANGE_NOTES = {"publish_max_mb": "5MB より大きくできません。上限を大きくするときは、PR で記録者の OK を取ってからコードの範囲を変えてください"}
 
 
 def load(path: Path = SETTING) -> dict:
@@ -126,7 +172,8 @@ def number(key: str, values: dict | None = None) -> int | float:
     whole = isinstance(DEFAULTS[key], int)
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not lo <= v <= hi or (whole and not float(v).is_integer()):
         kind = "整数" if whole else "数"
-        raise SystemExit(f"{SETTING.name}：{key} は {lo:g}〜{hi:g} の{kind}で指定してください（今の値 {v}）")
+        note = f"。{RANGE_NOTES[key]}" if key in RANGE_NOTES else ""
+        raise SystemExit(f"{SETTING.name}：{key} は {lo:g}〜{hi:g} の{kind}で指定してください（今の値 {v}）{note}")
     return int(v) if whole else float(v)
 
 
@@ -139,45 +186,119 @@ def choice(key: str, values: dict | None = None) -> str:
     return v
 
 
+def text(key: str, values: dict | None = None) -> str:
+    """自由に書く項目（モデル名・環境の名前など）を返す。空なら止める。"""
+    values = values or load()
+    v = str(values[key]).strip()
+    if not v:
+        raise SystemExit(f"{SETTING.name}：{key} が空です")
+    return v
+
+
 def whisper_options(values: dict | None = None) -> dict:
-    """Whisper のモデル・装置・計算の精度・探索の幅（REQ-V05）。"""
+    """Whisper のモデル・装置・計算の精度・探索の幅（REQ-V05）と、言語・無音を飛ばすか・前の文脈を引き継ぐか（REQ-V11）。"""
     values = values or load()
     return {
-        "model": str(values["whisper_model"]).strip(),
+        "model": text("whisper_model", values),
         "device": choice("whisper_device", values),
         "compute_type": choice("whisper_compute_type", values),
         "beam_size": number("whisper_beam_size", values),
+        "language": text("whisper_language", values),
+        "vad_filter": choice("whisper_vad_filter", values) == "使う",
+        "condition_on_previous_text": choice("whisper_previous_text", values) == "引き継ぐ",
     }
 
 
-# 話者分離のモデル → 実行環境のフォルダ。pyannote.audio の 3 と 4 は1つの環境に同居できない（REQ-D01・D03）
-DIAR_VENVS = {"4.x": ".venv-diar4", "3.1": ".venv-diar"}
+# 「話者分離モデル一覧」シートがない場合の既定の一覧：名前 → (呼び出し名, 実行環境, pyannote の版)（REQ-V12）
+# pyannote.audio の 3 と 4 は1つの環境に同居できないので、モデルごとに環境を分ける（REQ-D01・D03）
+DEFAULT_DIAR_MODELS = {
+    "4.x": ("pyannote/speaker-diarization-community-1", ".venv-diar4", 4),
+    "3.1": ("pyannote/speaker-diarization-3.1", ".venv-diar", 3),
+}
+PYANNOTE_VERSIONS = (3, 4)
 
 
-def diar_model(values: dict | None = None) -> str:
-    """話者分離のモデル（DIAR_VENVS のどれか）を返す。"""
+def _sheet_rows(path: Path, sheet: str) -> list[tuple] | None:
+    """一覧のシートの2行目からの行（1列目が空の行は除く）。ファイルかシートがなければ None。"""
+    if not path.exists():
+        return None
+    wb = load_workbook(path, read_only=True, data_only=True)
+    try:
+        if sheet not in wb.sheetnames:
+            return None
+        return [row for row in wb[sheet].iter_rows(min_row=2, values_only=True) if row and str(row[0] or "").strip()]
+    finally:
+        wb.close()
+
+
+def diar_models(path: Path = SETTING) -> dict:
+    """「話者分離モデル一覧」シート：名前 → (呼び出し名, 実行環境, pyannote の版)。行を足せば選べる（REQ-V12）。"""
+    rows = _sheet_rows(path, "話者分離モデル一覧")
+    if rows is None:
+        return dict(DEFAULT_DIAR_MODELS)
+    models = {}
+    for row in rows:
+        row = (*row, None, None, None)[:4]
+        name, call, venv = (str(c or "").strip() for c in row[:3])
+        try:
+            version = float(row[3])
+        except (TypeError, ValueError):
+            version = None
+        if not call or not venv or version not in PYANNOTE_VERSIONS:  # 3.5 などは版にない
+            raise SystemExit(f"{SETTING.name}：「話者分離モデル一覧」の「{name}」は、呼び出し名・実行環境と、"
+                             f"pyannote の版（{' / '.join(map(str, PYANNOTE_VERSIONS))}）を書いてください")
+        if name in models:
+            raise SystemExit(f"{SETTING.name}：「話者分離モデル一覧」に「{name}」が2行あります")
+        models[name] = (call, venv, int(version))
+    if not models:
+        raise SystemExit(f"{SETTING.name}：「話者分離モデル一覧」にモデルが1つもありません")
+    return models
+
+
+def venv_for_version(version: int, models: dict | None = None) -> str:
+    """「話者分離モデル一覧」で、その pyannote の版の最初のモデルの実行環境（声の照合などで使う）。"""
+    models = models or diar_models()
+    for _, venv, v in models.values():
+        if v == version:
+            return venv
+    raise SystemExit(f"{SETTING.name}：「話者分離モデル一覧」に pyannote {version} のモデルがありません")
+
+
+def diar_model(values: dict | None = None, models: dict | None = None) -> str:
+    """話者分離のモデル（「話者分離モデル一覧」の名前）を返す。models は diar_models() の結果（なければ読む）。"""
     values = values or load()
-    choice = str(values["diar_model"]).strip()  # Excel では 3.1 が数値になることがある
-    if choice not in DIAR_VENVS:
-        raise SystemExit(f"{SETTING.name}：「話者分離のモデル」は {' / '.join(DIAR_VENVS)} で指定してください（今の値 {choice}）")
-    return choice
+    models = models or diar_models()
+    name = str(values["diar_model"]).strip()  # Excel では 3.1 が数値になることがある
+    if name not in models:
+        raise SystemExit(f"{SETTING.name}：「話者分離のモデル」は {' / '.join(models)} で指定してください（今の値 {name}）")
+    return name
 
 
-def diarize_args(values: dict | None = None) -> list[str]:
-    """diarize.py に渡す --model / --step / --min-cluster-size。値がおかしければ理由を示して止める。"""
+def diarize_args(values: dict | None = None, models: dict | None = None) -> list[str]:
+    """diarize.py に渡す --model / --pipeline / --pyannote / --step / --min-cluster-size。値がおかしければ理由を示して止める。"""
     values = values or load()
-    model = diar_model(values)
+    models = models or diar_models()
+    model = diar_model(values, models)
+    call, _, version = models[model]
     shift = number("diar_shift_sec", values)
-    args = ["--model", model, "--step", f"{shift / WINDOW_SEC:g}"]
+    args = ["--model", model, "--pipeline", call, "--pyannote", str(version), "--step", f"{shift / WINDOW_SEC:g}"]
     mcs = values["diar_min_cluster_size"]
     if str(mcs).strip() != AUTO:
         if not (isinstance(mcs, (int, float)) and float(mcs).is_integer() and mcs >= 2):
             raise SystemExit(f"{SETTING.name}：最低特徴量数は「{AUTO}」か 2 以上の整数で指定してください（今の値 {mcs}）")
-        if model == "3.1":
+        if version == 3:
             args += ["--min-cluster-size", str(int(mcs))]
         else:
-            print(f"{SETTING.name}：最低特徴量数（{int(mcs)}）は 3.1 だけの設定なので、{model} では使いません", flush=True)
+            print(f"{SETTING.name}：最低特徴量数（{int(mcs)}）は pyannote 3（3.1）だけの設定なので、{model} では使いません", flush=True)
     return args
+
+
+def detect_args(values: dict | None = None) -> tuple[str, list[str]]:
+    """区間検出（detect_speech.py）の実行環境と、渡す --model / --min-on / --min-off（REQ-V12）。"""
+    values = values or load()
+    return text("detect_venv", values), ["--model", text("detect_model", values),
+                                         "--min-on", f"{number('detect_min_on_sec', values):g}",
+                                         "--min-off", f"{number('detect_min_off_sec', values):g}"]
 
 
 def diarize_enabled(info_file: Path | None, values: dict | None = None) -> tuple[bool, str]:
@@ -222,7 +343,7 @@ def voice_match_enabled(values: dict | None = None) -> bool:
 
 def voice_match_command(audio, values: dict | None = None) -> list[str]:
     """声の照合のコマンド。pyannote 3.1 の環境で動かす。"""
-    python = ROOT / DIAR_VENVS["3.1"] / "Scripts" / "python.exe"
+    python = ROOT / venv_for_version(3) / "Scripts" / "python.exe"
     return [str(python), "src/voice_match.py", str(audio), "--threshold", f"{number('voice_threshold', values):g}"]
 
 
@@ -276,18 +397,11 @@ def whisper_hotwords(info_file: Path | None, values: dict | None = None) -> tupl
 
 def model_list(path: Path = SETTING) -> dict:
     """「モデル一覧」シート：名前 → (提供元, 呼び出し名, 使える)。新しいモデルはシートに行を足せば選べる。"""
-    if not path.exists():
+    rows = _sheet_rows(path, "モデル一覧")
+    if rows is None:
         return dict(DEFAULT_MODELS)
-    wb = load_workbook(path, read_only=True, data_only=True)
-    if "モデル一覧" not in wb.sheetnames:
-        wb.close()
-        return dict(DEFAULT_MODELS)
-    models = {}
-    for row in wb["モデル一覧"].iter_rows(min_row=2, values_only=True):
-        if row and row[0]:
-            models[str(row[0]).strip()] = (str(row[1] or "").strip(), str(row[2] or "").strip(), str(row[3] or "").strip() == "使える")
-    wb.close()
-    return models
+    return {str(row[0]).strip(): (str(row[1] or "").strip(), str(row[2] or "").strip(), str(row[3] or "").strip() == "使える")
+            for row in rows}
 
 
 def pick_model(key: str, name: str, path: Path = SETTING) -> tuple[str, str]:
@@ -319,6 +433,11 @@ def review_agent(values: dict | None = None) -> tuple[bool, str | None, str | No
     return True, provider, (call or None), f"{SETTING.name}の設定で使う（{name}：{provider} {call or '書き手と同じ'}）"
 
 
+def publish_max_bytes(values: dict | None = None) -> int:
+    """公開前の検査のファイルの大きさの上限（バイト）。5MB を超える値は止める（REQ-V13）。"""
+    return int(number("publish_max_mb", values) * 1024 * 1024)
+
+
 def split_chars(values: dict | None = None) -> int:
     """文字起こしを区間に分けて書く基準の文字数（REQ-L01）。"""
     return number("split_chars", values)
@@ -336,16 +455,23 @@ def section_writer(path: Path = SETTING) -> str | None:
     return call or None
 
 
-# 見込みの処理時間（REQ-P09）：工程ごとの「処理時間 ÷ 録音の長さ」。過去の記録がない工程はこの値を使う
-DEFAULT_RATIOS = {"① 文字起こし": 0.8, "② 話者分離": 1.0, "区間検出（pyannote）": 0.07, "③ 抜けの補完": 0.25,
-                  "④ 議事録の作成": 0.06, "⑤ 自己点検": 0.02}
+# 見込みの処理時間（REQ-P09）：工程 → 「処理時間 ÷ 録音の長さ」の初期値の項目。過去の記録がない工程はこの値を使う
+RATIO_KEYS = {"① 文字起こし": "estimate_transcribe", "② 話者分離": "estimate_diarize", "区間検出（pyannote）": "estimate_detect",
+              "③ 抜けの補完": "estimate_gap_fill", "④ 議事録の作成": "estimate_minutes", "⑤ 自己点検": "estimate_check"}
 
 
-def time_ratios() -> tuple[dict, dict]:
+def default_ratios(values: dict | None = None) -> dict:
+    """工程ごとの倍率の初期値（setting.xlsx の「処理時間の見込み」シート。REQ-V11）。"""
+    values = values or load()
+    return {step: number(key, values) for step, key in RATIO_KEYS.items()}
+
+
+def time_ratios(values: dict | None = None) -> tuple[dict, dict]:
     """transcripts/*/*.timing.json と .meta.json（録音の長さ）から、工程ごとの倍率の中央値と件数を求める。"""
     import json
     import statistics
 
+    defaults = default_ratios(values)
     found: dict[str, list[float]] = {}
     for f in (ROOT / "transcripts").glob("*/*.timing.json"):
         meta = f.with_name(f.name.replace(".timing.json", ".meta.json"))
@@ -357,10 +483,10 @@ def time_ratios() -> tuple[dict, dict]:
         if not sec:
             continue
         for s in steps:
-            if s.get("step") in DEFAULT_RATIOS and "elapsed_min" in s and s.get("returncode", 0) == 0:
+            if s.get("step") in defaults and "elapsed_min" in s and s.get("returncode", 0) == 0:
                 found.setdefault(s["step"], []).append(s["elapsed_min"] * 60 / sec)
-    ratios = {k: (statistics.median(found[k]) if found.get(k) else v) for k, v in DEFAULT_RATIOS.items()}
-    return ratios, {k: len(found.get(k, [])) for k in DEFAULT_RATIOS}
+    ratios = {k: (statistics.median(found[k]) if found.get(k) else v) for k, v in defaults.items()}
+    return ratios, {k: len(found.get(k, [])) for k in defaults}
 
 
 def estimate(audio_sec: float, diarize: bool, ratios: dict | None = None) -> list[tuple[str, float]]:

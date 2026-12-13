@@ -4,7 +4,7 @@ pyannote は 10秒の窓を既定で 1秒（step=0.1）ずつずらす。幅を�
 精度が落ちる可能性がある。正解の話者ラベルはないので、既定の step=0.1 の結果を基準として、どれだけずれるかを見る。
 
 使い方（プロジェクトルートで。重い処理なので他の処理と同時に動かさない。出力は logs/diar_step_eval_<名前>.log に残す）:
-    .venv-diar/Scripts/python src/diar_step_eval.py INPUT/xxx.m4a --speakers N [--steps 0.1 0.2 0.3 0.5]
+    .venv-diar/Scripts/python src/diar_step_eval.py INPUT/xxx.m4a --pipeline pyannote/speaker-diarization-3.1 --speakers N [--steps 0.1 0.2 0.3 0.5]
         [--start 22:45 --duration 5:00]   一部の区間だけで比べる（※5分では話者のまとめ方が全体と変わり、比較にならなかった）
         [--ref transcripts/<名前>/<名前>.diarization.json --ref-ratio 1.9]
                                           既存の step=0.1 の結果を基準に使い、0.1 の再計算を省く（処理時間は音声比で与える）
@@ -36,7 +36,6 @@ from scipy.optimize import linear_sum_assignment
 
 from audio_io import SAMPLE_RATE, load_audio
 from diar_timing import DEFAULT_MIN_CLUSTER_SIZE, StageTimer, auto_min_cluster_size, configure
-from diarize import PIPELINES
 from merge_speakers import assign_speaker
 from paths import transcript_stem
 
@@ -102,6 +101,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("audio", type=Path)
     parser.add_argument("--speakers", type=int, default=None, help="参加人数")
+    parser.add_argument("--pipeline", required=True,
+                        help="比べる話者分離のモデル（pyannote 3 のもの。setting.xlsx の「話者分離モデル一覧」の呼び出し名）")
     parser.add_argument("--steps", type=float, nargs="+", default=[0.1, 0.2, 0.3, 0.5])
     parser.add_argument("--start", default=None, help="比べる区間の開始（例 22:45）。省略時は音声全体")
     parser.add_argument("--duration", default="5:00", help="比べる区間の長さ（--start と一緒に使う）")
@@ -131,7 +132,7 @@ def main() -> None:
 
     todo = [(s, m) for s, m in variants if not (out / f"{variant_key(s, m)}.diarization.json").exists()]
     if todo:
-        pipeline = Pipeline.from_pretrained(PIPELINES["3.1"], use_auth_token=True)
+        pipeline = Pipeline.from_pretrained(args.pipeline, use_auth_token=True)
         pipeline.to(torch.device("cpu"))
         audio = load_audio(args.audio)
         if clip:

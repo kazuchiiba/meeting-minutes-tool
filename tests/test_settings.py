@@ -1,4 +1,4 @@
-"""処理の設定のテスト（テスト指示書 T-V01〜T-V09。GitHub Issue #37）。
+"""処理の設定のテスト（テスト指示書 T-V01〜T-V09・T-V13〜T-V18。GitHub Issue #37・#48）。
 
 設定を変えて確かめる項目は、一時フォルダに作った setting.xlsx を使い、リポジトリの setting/setting.xlsx は変えない。
 T-V06・T-V07 は「設定値の直書き」の検査。新しい定数で不合格になったら、setting.xlsx に移すか、
@@ -7,6 +7,8 @@ T-V06・T-V07 は「設定値の直書き」の検査。新しい定数で不合
 
 import ast
 import re
+import types
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -27,28 +29,32 @@ TABLE_V1 = {
     "coverage_threshold": 0.5, "coverage_min_tokens": 2,
 }
 
-# 固定値の一覧（REQ-V06）：コードに残す定数と、残す理由
+# 表 V-2（要件定義書 6章。GitHub Issue #48）：設定に移した値と、今までコードに書いていた値
+TABLE_V2 = {
+    "whisper_language": "ja", "whisper_vad_filter": "使う", "whisper_previous_text": "引き継がない",
+    "format_heading_max": 40, "format_topic_max": 15, "format_item_max": 70, "format_summary_max": 300,
+    "format_page_lines": 38, "format_line_chars": 42,
+    "estimate_transcribe": 0.8, "estimate_diarize": 1.0, "estimate_detect": 0.07, "estimate_gap_fill": 0.25,
+    "estimate_minutes": 0.06, "estimate_check": 0.02,
+    "gap_min_chunk_sec": 0.3, "detect_model": "pyannote/segmentation-3.0", "detect_venv": ".venv-diar", "detect_min_on_sec": 0.0, "detect_min_off_sec": 0.0,
+    "timezone_hours": 9.0, "keep_awake": "する", "publish_max_mb": 5.0,
+}
+OLD_DIAR_MODELS = {"4.x": ("pyannote/speaker-diarization-community-1", ".venv-diar4", 4),
+                   "3.1": ("pyannote/speaker-diarization-3.1", ".venv-diar", 3)}
+
+# 固定値の一覧（REQ-V06・表 V-3）：コードに残す定数と、残す理由
 FIXED = {
-    "audio_io.SAMPLE_RATE": "Whisper・pyannote が受け取る音声の形式（16kHz）",
-    "check_coverage.HEADING_MAX": "要件（REQ-H04）で決めた見出しの字数",
-    "check_coverage.TOPIC_MAX": "要件（REQ-H05）で決めた話題の字数",
-    "check_coverage.ITEM_MAX": "要件（REQ-W06）で決めた欄の1項目の字数",
-    "check_coverage.SUMMARY_MAX": "要件（REQ-W01）で決めた会議要旨の字数",
-    "check_coverage.PAGE_LINES": "Word のテンプレート（A4 縦）の1ページの行数",
-    "check_coverage.LINE_CHARS": "Word のテンプレートの本文の幅",
-    "detect_speech.SEGMENTATION": "区間検出のモデル名（モデルの決まり）",
-    "detect_speech.PARAMS": "区間検出のモデル（segmentation-3.0）の推奨値",
-    "diarize.PIPELINES": "話者分離のモデルごとの呼び出し名。どれを使うかは setting.xlsx の diar_model で選ぶ（GitHub Issue #31）",
-    "diar_timing.DEFAULT_STEP": "pyannote 本来の既定値（実際の値は setting.xlsx の diar_shift_sec から渡す）",
-    "diar_timing.DEFAULT_MIN_CLUSTER_SIZE": "pyannote 本来の既定値（実際の値は setting.xlsx の diar_min_cluster_size から渡す）",
-    "meeting_info.JST": "日本の時差",
-    "run_pipeline.ES_CONTINUOUS": "Windows のスリープ抑止の決まった値",
-    "run_pipeline.ES_SYSTEM_REQUIRED": "Windows のスリープ抑止の決まった値",
+    "audio_io.SAMPLE_RATE": "Whisper・pyannote が受け取る音声の形式（16kHz）。変えると文字起こし・話者分離が誤る",
+    "diar_timing.DEFAULT_STEP": "pyannote 本来の既定値。比べる基準と「自動」の計算にだけ使う（実際の値は diar_shift_sec から渡す）",
+    "diar_timing.DEFAULT_MIN_CLUSTER_SIZE": "pyannote 本来の既定値。「自動」の計算にだけ使う（実際の値は diar_min_cluster_size から渡す）",
+    "run_pipeline.ES_CONTINUOUS": "Windows が決めたスリープを止める合図の番号。止めるかどうかは keep_awake で選ぶ",
+    "run_pipeline.ES_SYSTEM_REQUIRED": "Windows が決めたスリープを止める合図の番号。止めるかどうかは keep_awake で選ぶ",
     "setting.DEFAULTS": "設定の既定値そのもの（REQ-V04）",
     "setting.RANGES": "設定の入力できる値そのもの（REQ-V04）",
     "setting.DEFAULT_MODELS": "「モデル一覧」シートがないときの既定の一覧",
-    "setting.WINDOW_SEC": "pyannote のモデル（segmentation-3.0）の窓の長さ",
-    "setting.DEFAULT_RATIOS": "処理時間の見込みの初期値。過去の記録がない工程だけで使う",
+    "setting.DEFAULT_DIAR_MODELS": "「話者分離モデル一覧」シートがないときの既定の一覧",
+    "setting.PYANNOTE_VERSIONS": "このツールが読み込み方を知っている pyannote の版。版を足すにはコードの対応が要る",
+    "setting.WINDOW_SEC": "話者分離のモデルが一度に聞く長さ（10秒）。モデルの作りそのもので、変えると精度が落ちるか動かない",
     "voice_match.MODEL": "声の特徴を出すモデル名（モデルの決まり）。登録済みの声の特徴の控えとも対応する",
     "voice_match.MIN_SEC": "照合の条件。基準 0.55（setting.xlsx の voice_threshold）はこの条件で決めたので、変えると基準の意味が変わる",
     "voice_match.WINDOW_SEC": "照合の条件。基準 0.55（setting.xlsx の voice_threshold）はこの条件で決めたので、変えると基準の意味が変わる",
@@ -60,7 +66,6 @@ FIXED = {
     "voice_match.CLIP_GAP": "確認画面に同じ発言ばかり並べないための間隔",
     "voice_review.MAX_BODY": "確認画面が受け取るデータの大きさの上限（安全のための決まり）",
     "voice_store.MARGIN": "「迷う」とみなす差。照合の条件。基準 0.55（setting.xlsx の voice_threshold）はこの条件で決めたので、変えると基準の意味が変わる",
-    "export_public.MAX_BYTES": "公開用の検査の決まり。弱めるときは記録者の OK が要る",
 }
 
 MODEL_LIKE = re.compile(r"^[\w-]+/[\w.-]*\d[\w.-]*$|large-v|turbo|sonnet|opus|haiku|fable|gpt-|claude-", re.IGNORECASE)
@@ -192,10 +197,12 @@ def test_T_V04_excel_matches_code():
             assert allowed == " / ".join(setting.CHOICES[key]), key
     # 範囲・選べる値の表にない項目は、入力できる値の書き方を個別に確かめる
     free = {k: a for k, (_, a) in rows.items() if k not in setting.RANGES and k not in setting.CHOICES}
-    assert free == {"diar_min_cluster_size": "「自動」または 2 以上の整数", "diar_model": " / ".join(setting.DIAR_VENVS),
-                    "review_model": free.get("review_model"), "section_writer_model": free.get("section_writer_model"),
-                    "whisper_model": free.get("whisper_model")}
+    assert set(free) == {"diar_min_cluster_size", "diar_model", "review_model", "section_writer_model", "whisper_model",
+                         "detect_model", "detect_venv", "whisper_language"}
+    assert free["diar_min_cluster_size"] == "「自動」または 2 以上の整数"
+    assert free["diar_model"] == "「話者分離モデル一覧」シートの「名前」から1つ"
     assert "モデル一覧" in free["review_model"] and "モデル一覧" in free["section_writer_model"]
+    assert "pyannote 3" in free["detect_model"] and "pyannote 3" in free["detect_venv"]
     assert free["whisper_model"].startswith("faster-whisper のモデル名")
 
 
@@ -260,3 +267,94 @@ def test_T_V09_glossary_path_in_one_place():
         found += [f.name for n in ast.walk(tree)
                   if isinstance(n, ast.Constant) and isinstance(n.value, str) and "用語集.xlsx" in n.value and id(n) not in docs]
     assert found == ["paths.py"]
+
+
+def test_T_V13_more_values_keep_old_defaults():
+    import check_coverage
+
+    for key, old in TABLE_V2.items():
+        assert setting.DEFAULTS[key] == old, key
+    assert (check_coverage.HEADING_MAX, check_coverage.TOPIC_MAX, check_coverage.ITEM_MAX, check_coverage.SUMMARY_MAX,
+            check_coverage.PAGE_LINES, check_coverage.LINE_CHARS) == tuple(TABLE_V2[k] for k in (
+                "format_heading_max", "format_topic_max", "format_item_max", "format_summary_max",
+                "format_page_lines", "format_line_chars"))
+    assert setting.default_ratios() == {step: TABLE_V2[key] for step, key in setting.RATIO_KEYS.items()}
+    import fill_gaps
+
+    assert fill_gaps.MIN_CHUNK == TABLE_V2["gap_min_chunk_sec"]
+    assert setting.diar_models() == OLD_DIAR_MODELS == setting.DEFAULT_DIAR_MODELS
+
+
+def make_diar_models(path: Path, rows: list[tuple]) -> Path:
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "話者分離モデル一覧"
+    ws.append(["名前", "呼び出し名", "実行環境", "pyannote の版", "説明"])
+    for row in rows:
+        ws.append([*row, ""])
+    wb.save(path)
+    return path
+
+
+def test_T_V14_diar_model_list(tmp_path):
+    rows = [*[(n, *v) for n, v in OLD_DIAR_MODELS.items()], ("新しいモデル", "org/new-diarization-9", ".venv-new", 3)]
+    path = make_diar_models(tmp_path / "setting.xlsx", rows)
+    assert setting.diar_models(path)["新しいモデル"] == ("org/new-diarization-9", ".venv-new", 3)
+    bad = make_diar_models(tmp_path / "bad.xlsx", [("壊れた行", "org/x", ".venv-x", 5)])
+    with pytest.raises(SystemExit, match="壊れた行"):
+        setting.diar_models(bad)
+    for name, rows_bad, msg in (("half.xlsx", [("半端な版", "org/x", ".venv-x", 3.5)], "半端な版"),
+                                ("dup.xlsx", [("同じ名前", "org/x", ".venv-x", 3), ("同じ名前", "org/y", ".venv-y", 4)], "2行"),
+                                ("empty.xlsx", [], "1つもありません")):
+        with pytest.raises(SystemExit, match=msg):
+            setting.diar_models(make_diar_models(tmp_path / name, rows_bad))
+    models = setting.DEFAULT_DIAR_MODELS | {"新しいモデル": ("org/new-diarization-9", ".venv-new", 3)}
+    args = setting.diarize_args({**setting.DEFAULTS, "diar_model": "新しいモデル", "diar_min_cluster_size": 5}, models)
+    assert args[:6] == ["--model", "新しいモデル", "--pipeline", "org/new-diarization-9", "--pyannote", "3"]
+    assert args[-2:] == ["--min-cluster-size", "5"]  # 使える設定は名前ではなく版で決まる
+
+
+def test_T_V15_publish_limit_only_stricter():
+    assert setting.publish_max_bytes() == 5 * 1024 * 1024
+    assert setting.publish_max_bytes({"publish_max_mb": 1}) == 1024 * 1024
+    with pytest.raises(SystemExit, match="大きくできません.*記録者の OK"):
+        setting.publish_max_bytes({"publish_max_mb": 6})
+    assert setting.RANGES["publish_max_mb"][1] == 5.0
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("export_public", ROOT / "tools" / "export_public.py")
+    ep = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ep)
+    assert ep.MAX_BYTES == setting.publish_max_bytes()
+
+
+def test_T_V16_keep_awake_switch(monkeypatch):
+    import run_pipeline
+
+    calls = []
+    fake = types.SimpleNamespace(kernel32=types.SimpleNamespace(SetThreadExecutionState=calls.append))
+    monkeypatch.setattr(run_pipeline.os, "name", "nt")
+    monkeypatch.setattr(run_pipeline.ctypes, "windll", fake, raising=False)
+    for choice, called in (("する", True), ("しない", False)):
+        calls.clear()
+        run_pipeline.keep_awake(True, {**setting.DEFAULTS, "keep_awake": choice})
+        assert bool(calls) is called, choice
+
+
+def test_T_V17_timezone():
+    import meeting_info
+
+    utc = datetime(2026, 12, 13, 1, 30, tzinfo=UTC)
+    assert meeting_info.local_time(utc).strftime("%H:%M") == "10:30"  # 既定は +9
+    for hours, want in ((9.0, "10:30"), (-5.0, "20:30"), (0.0, "01:30")):
+        assert meeting_info.local_time(utc, {**setting.DEFAULTS, "timezone_hours": hours}).strftime("%H:%M") == want
+    src = (ROOT / "src" / "meeting_info.py").read_text(encoding="utf-8")
+    assert "hours=9" not in src and "local_time(start)" in src  # 録音の開始日時はこの関数で直す
+
+
+def test_T_V18_format_limits_follow_setting(tmp_path, monkeypatch):
+    path = make_setting(tmp_path / "setting.xlsx", {"format_heading_max": 25})
+    assert setting.number("format_heading_max", setting.load(path)) == 25
+    doc = (ROOT / "docs" / "design" / "要件定義書.md").read_text(encoding="utf-8")
+    for key in ("format_heading_max", "format_topic_max", "format_item_max", "format_summary_max"):
+        assert f"`{key}`" in doc  # 要件定義書の表 V-2 に、要件の値を既定値として載せている

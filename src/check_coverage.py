@@ -93,9 +93,13 @@ KINDS = ("説明", "確認", "コメント", "論点", "依頼")  # 見出しの
 HEADING = re.compile(rf"^(?P<topic>[^/／]+)[/／](?P<kind>{'|'.join(KINDS)})[：:](?P<content>.+)$")
 FIELDS = ("【会議要旨】", "【決定事項】", "【TODO】", "【残論点】", "【参考】")  # 1ページ目の欄（REQ-F01）
 CONTENT = "【会議内容】"
-HEADING_MAX, TOPIC_MAX = 40, 15  # 見出しの字数の目安（REQ-H04・H05）
-ITEM_MAX, SUMMARY_MAX = 70, 300  # 欄の1項目（目安 40〜60字。REQ-W06）・会議要旨の全体（目安 200字。REQ-W01）
-PAGE_LINES, LINE_CHARS = 38, 42  # 1ページ目の行数の目安（テンプレートの A4 縦・本文の幅）
+# 書式の目安は setting.xlsx の「自己点検」シート（既定値は要件の値。REQ-V16）
+HEADING_MAX = number("format_heading_max", _SETTING)  # 見出しの字数の目安（REQ-H04）
+TOPIC_MAX = number("format_topic_max", _SETTING)  # 見出しの話題の字数の目安（REQ-H05）
+ITEM_MAX = number("format_item_max", _SETTING)  # 欄の1項目（目安 40〜60字。REQ-W06）
+SUMMARY_MAX = number("format_summary_max", _SETTING)  # 会議要旨の全体（目安 200字。REQ-W01）
+PAGE_LINES = number("format_page_lines", _SETTING)  # 1ページ目の行数の目安（テンプレートの A4 縦）
+LINE_CHARS = number("format_line_chars", _SETTING)  # 1行の字数（テンプレートの本文の幅）
 SPEAKER = re.compile(r"[(（][^()（）]+[)）]$")  # 末尾の (氏名)
 WORD = re.compile(r"[一-鿿々]{2,}|[ァ-ヺー]{2,}|[A-Za-z][A-Za-z0-9]+|\d+")
 

@@ -24,8 +24,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/13 23:18 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>36</b></div><div class="card">Issue（未完了）<b>15</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver0.9（2026/12/13。4章・7章を追加）</li>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/13 14:24 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>37</b></div><div class="card">Issue（未完了）<b>16</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.0（2026/12/13。4章・7章を追加。6章に REQ-V11〜V16 を追加し、REQ-V06 を変更）</li>
 <li>位置づけ：ツール全体の要件を1本にまとめる正本（AI が読み書きする。人は HTML で読む）。機能ごとに章を分け、要件には REQ-ID を振る。</li>
 <li>移行中：既存の要件（<code>議事録作成ツール設計書.md</code>、<code>会議パターン対応_要件定義書.md</code>）は、GitHub Issue #18 でこのファイルに移す。それまでは、1章〜7章以外の要件は元のファイルを正とする。</li>
 <li>対応する文書：機能ごとの仕様書 <code>仕様書/&lt;機能&gt;.md</code>、テスト指示書 <code>テスト指示書.md</code></li>
@@ -624,8 +624,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 </tbody>
 </table>
-<h2>6. 処理の設定（GitHub Issue #37）</h2>
-<p>しきい値・モデル名・処理の動かし方など、記録者が運用中に変えたくなる値を、コードに直接書かずに <code>setting/setting.xlsx</code> から読む。コードを直さずに値を変えられるようにし、どの値で動いたかを後から追えるようにする。仕様書：<a href="#spec-処理の設定">処理の設定</a></p>
+<h2>6. 処理の設定（GitHub Issue #37・#48）</h2>
+<p><strong>方針：設定値は基本的に外に出す</strong>（2026/12/13 記録者）。しきい値・モデル名・書式の目安・処理の動かし方など、要件が変わったときに変えうる値は、コードに直接書かずに <code>setting/setting.xlsx</code> から読む。コードを直さずに値を変えられるようにし、どの値で動いたかを後から追えるようにする。仕様書：<a href="#spec-処理の設定">処理の設定</a></p>
 <table>
 <thead>
 <tr>
@@ -662,8 +662,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-V06</td>
-<td>変えると壊れる値（モデルや音声の形式の決まり、要件で決めた書式の字数、公開用の検査の決まり、ほかの Issue で設定にする値、選んだモデルに対応する呼び出し名）はコードに残す。残す値は、理由と一緒に「固定値の一覧」に載せる</td>
-<td>2026/12/13</td>
+<td>コードに残すのは、変えると壊れる値（表 V-3）と、設定の既定値・入力できる値の表だけにする。残す値は、理由と一緒に「固定値の一覧」に載せる</td>
+<td>2026/12/13（#48 で変更）</td>
 </tr>
 <tr>
 <td>REQ-V07</td>
@@ -683,6 +683,36 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>REQ-V10</td>
 <td>文字起こし・抜けの補完・自己点検・区間分けで使った値は、今までどおり処理の記録（<code>.meta.json</code>・<code>.check.json</code>・<code>.split.json</code>）に残す。区間ごとに議事録を書くモデルも <code>.split.json</code> に残す</td>
+<td>2026/12/13</td>
+</tr>
+<tr>
+<td>REQ-V11</td>
+<td>表 V-2 の値も設定に移す（GitHub Issue #48）。既定値のままなら今までと同じ値で動く</td>
+<td>2026/12/13</td>
+</tr>
+<tr>
+<td>REQ-V12</td>
+<td>話者分離のモデルは「話者分離モデル一覧」シートに、名前・呼び出し名（正式な名前）・実行環境・pyannote の版・説明を並べる。<code>diar_model</code> はこの一覧の名前から選ぶ。行を足せば、コードを直さずに新しいモデルを選べる。読み込み方や使える設定（最低特徴量数など）は、名前ではなく pyannote の版で決める。版が 3・4 以外の行、同じ名前の行、空の一覧は理由を示して止める</td>
+<td>2026/12/13</td>
+</tr>
+<tr>
+<td>REQ-V13</td>
+<td>公開前の検査のファイルの大きさの上限は設定に出すが、5MB より小さく（厳しく）する方向だけを認める。5MB を超える値なら、PR で記録者の OK を取るよう示して止まる</td>
+<td>2026/12/13</td>
+</tr>
+<tr>
+<td>REQ-V14</td>
+<td>処理中に PC のスリープを止めるかを、設定（する / しない）で選べる。既定は「する」</td>
+<td>2026/12/13</td>
+</tr>
+<tr>
+<td>REQ-V15</td>
+<td>録音の開始日時を表す時差を設定に出す。既定は日本時間（+9時間）</td>
+<td>2026/12/13</td>
+</tr>
+<tr>
+<td>REQ-V16</td>
+<td>自己点検の書式の目安（見出し・話題・欄の1項目・会議要旨の字数、1ページ目の行数と1行の字数）は、要件（REQ-H04・H05・W01・W06）の値を既定値として設定に出す。要件の値を変えるときは、要件定義書と設定の既定値を一緒に直す</td>
 <td>2026/12/13</td>
 </tr>
 </tbody>
@@ -802,11 +832,127 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 </tbody>
 </table>
+<p>表 V-2 GitHub Issue #48 で設定に移す値</p>
+<table>
+<thead>
+<tr>
+<th>シート</th>
+<th>キー</th>
+<th>何の値か</th>
+<th>既定値</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>文字起こし</td>
+<td><code>whisper_language</code>・<code>whisper_vad_filter</code>・<code>whisper_previous_text</code></td>
+<td>Whisper の言語・無音区間を飛ばすか・前の文脈を引き継ぐか</td>
+<td>ja・使う・引き継がない</td>
+</tr>
+<tr>
+<td>自己点検</td>
+<td><code>format_heading_max</code>・<code>format_topic_max</code></td>
+<td>見出し・話題の字数の目安（REQ-H04・H05）</td>
+<td>40・15</td>
+</tr>
+<tr>
+<td>自己点検</td>
+<td><code>format_item_max</code>・<code>format_summary_max</code></td>
+<td>欄の1項目・会議要旨の字数の目安（REQ-W06・W01）</td>
+<td>70・300</td>
+</tr>
+<tr>
+<td>自己点検</td>
+<td><code>format_page_lines</code>・<code>format_line_chars</code></td>
+<td>1ページ目の行数・1行の字数の目安（Word のひな形に合わせる）</td>
+<td>38・42</td>
+</tr>
+<tr>
+<td>処理時間の見込み</td>
+<td><code>estimate_transcribe</code> ほか5つ</td>
+<td>過去の記録がない工程で使う「処理時間 ÷ 録音の長さ」</td>
+<td>0.8・1.0・0.07・0.25・0.06・0.02</td>
+</tr>
+<tr>
+<td>抜けの補完</td>
+<td><code>gap_min_chunk_sec</code></td>
+<td>これより短い区切りは文字起こしし直さない（秒）</td>
+<td>0.3</td>
+</tr>
+<tr>
+<td>抜けの補完</td>
+<td><code>detect_model</code>・<code>detect_venv</code></td>
+<td>区間検出のモデルの正式な名前と、動かす環境</td>
+<td>pyannote/segmentation-3.0・.venv-diar</td>
+</tr>
+<tr>
+<td>抜けの補完</td>
+<td><code>detect_min_on_sec</code>・<code>detect_min_off_sec</code></td>
+<td>区間検出で、これより短い発話・無音を無視する長さ（秒）</td>
+<td>0・0</td>
+</tr>
+<tr>
+<td>話者分離モデル一覧</td>
+<td>（一覧のシート）</td>
+<td>話者分離のモデルの名前・正式な名前・環境・版</td>
+<td>4.x・3.1 の2行</td>
+</tr>
+<tr>
+<td>共通</td>
+<td><code>timezone_hours</code></td>
+<td>時差（時間）</td>
+<td>9</td>
+</tr>
+<tr>
+<td>共通</td>
+<td><code>keep_awake</code></td>
+<td>処理中にスリープを止めるか</td>
+<td>する</td>
+</tr>
+<tr>
+<td>共通</td>
+<td><code>publish_max_mb</code></td>
+<td>公開前の検査のファイルの大きさの上限（MB。5 まで）</td>
+<td>5</td>
+</tr>
+</tbody>
+</table>
+<p>表 V-3 コードに残す値（変えると壊れるため）</p>
+<table>
+<thead>
+<tr>
+<th>値</th>
+<th>変えると何が壊れるか</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>話者分離が一度に聞く長さ（10秒）</td>
+<td>話者分離のモデルが10秒の音声で学習してあり、モデルの作りそのもの。変えると精度が大きく落ちるか動かない。速さと精度の調整は <code>diar_shift_sec</code>（ずらし幅）で行う</td>
+</tr>
+<tr>
+<td>話者分離モデル本来の初期値（ずらし幅 1秒、最低特徴量数 12）</td>
+<td>モデルを作った側が決めた値で、比べる基準と「自動」の計算にだけ使う。実際に使う値は設定から渡す</td>
+</tr>
+<tr>
+<td>Windows のスリープを止める合図の番号</td>
+<td>Windows が決めた番号で、調整する値ではない。違う番号にするとスリープが止まらない。止めるかどうかは <code>keep_awake</code> で選ぶ</td>
+</tr>
+<tr>
+<td>音声の形式（16kHz・モノラル）</td>
+<td>Whisper と pyannote が受け取る形式の決まり。変えると文字起こし・話者分離が誤る</td>
+</tr>
+<tr>
+<td>設定の既定値・入力できる値の表、Excel がないときの既定の一覧</td>
+<td>設定そのもの（REQ-V04）</td>
+</tr>
+</tbody>
+</table>
 <h3>6.1 ほかの Issue との関係</h3>
 <ul>
-<li>話者分離のモデルは、GitHub Issue #31 で <code>setting.xlsx</code> の <code>diar_model</code>（4.x / 3.1）から選べるようになった。モデルごとの呼び出し名と区間検出のモデル名は、モデルの決まりなので固定値の一覧に載せる。</li>
+<li>話者分離のモデルは、GitHub Issue #31 で <code>diar_model</code> から選べるようになり、#48 でモデルの一覧もシートに出した（REQ-V12）。</li>
 <li>GitHub Issue #1（文字起こしの信頼度の基準）、#33（声の照合の「一致」の基準）で足す基準値も、この章と同じ書き方（キー・既定値・入力できる値・説明、範囲のチェック）で <code>setting/setting.xlsx</code> に足す。モデルを選ぶ項目は「モデル一覧」のような一覧のシートから選ぶ形にそろえる。</li>
-<li>処理時間の見込みの初期値（過去の記録がない工程だけで使う）は、記録がたまると使われなくなるので、コードに残す。</li>
+<li>処理時間の見込みの初期値は、#48 で設定に移した（記録がたまると、記録から求めた値が優先される）。</li>
 </ul>
 <h2>7. 議事録の根拠の結び付けと採点（GitHub Issue #45）</h2>
 <p>状態：REQ-B01〜B09 は実装済み。AI に結び付けを任せるかは、正解データで比べてから決める（7.1）。仕様書：<a href="#spec-議事録の根拠の結び付けと採点">議事録の根拠の結び付けと採点</a></p>
@@ -1107,9 +1253,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </table>
 <p>公開用コピーの場所や作業フォルダの場所を変えたときは、<code>--install-hook</code> をやり直す（フックに場所を書き込んでいるため）。</p>
 <p>許可リストや検査を変える・弱めるときは、記録者の OK を得てから PR で行う（CLAUDE.md）。</p></div></details><details id="spec-処理の設定" class="doc"><summary>仕様書：処理の設定</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-V01〜V10（<a href="#requirements">要件定義書</a> 6章）</li>
-<li>対象のコード：<code>src/setting.py</code>（読み出しと値のチェック）、<code>src/transcribe.py</code>・<code>src/fill_gaps.py</code>・<code>src/split_transcript.py</code>・<code>src/check_coverage.py</code>・<code>src/glossary_tool.py</code>（値を使う側）、<code>src/paths.py</code>（用語集の場所）、<code>setting/setting.xlsx</code></li>
-<li>テスト：T-V01〜T-V12（<a href="#tests">テスト指示書</a> 6章）、<code>tests/test_settings.py</code></li>
+<li>満たす要件：REQ-V01〜V16（<a href="#requirements">要件定義書</a> 6章）</li>
+<li>対象のコード：<code>src/setting.py</code>（読み出しと値のチェック）、<code>src/transcribe.py</code>・<code>src/fill_gaps.py</code>・<code>src/split_transcript.py</code>・<code>src/check_coverage.py</code>・<code>src/glossary_tool.py</code>・<code>src/run_pipeline.py</code>・<code>src/diarize.py</code>・<code>src/detect_speech.py</code>・<code>src/meeting_info.py</code>・<code>tools/export_public.py</code>（値を使う側）、<code>src/paths.py</code>（用語集の場所）、<code>setting/setting.xlsx</code></li>
+<li>テスト：T-V01〜T-V18（<a href="#tests">テスト指示書</a> 6章）、<code>tests/test_settings.py</code></li>
 </ul>
 <h2>設定ファイル</h2>
 <p><code>setting/setting.xlsx</code>。シートごとに工程をまとめ、どのシートも1行目が「キー / 項目 / 設定値 / 既定値 / 入力できる値 / 説明」。プログラムは「キー」列で項目を見分け、「設定値」列の値を使う。記録者が変えるのは黄色の「設定値」列だけ。</p>
@@ -1117,17 +1263,17 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <thead>
 <tr>
 <th>シート</th>
-<th>キー（今回足したものは太字）</th>
+<th>キー（#48 で足したものは太字）</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>文字起こし</td>
-<td><code>whisper_glossary</code>、<code>whisper_glossary_max_chars</code>、<code>gap_fill_vad</code>、<strong><code>whisper_model</code>、<code>whisper_device</code>、<code>whisper_compute_type</code>、<code>whisper_beam_size</code></strong></td>
+<td><code>whisper_glossary</code>、<code>whisper_glossary_max_chars</code>、<code>gap_fill_vad</code>、<code>whisper_model</code>、<code>whisper_device</code>、<code>whisper_compute_type</code>、<code>whisper_beam_size</code>、<strong><code>whisper_language</code>、<code>whisper_vad_filter</code>、<code>whisper_previous_text</code></strong></td>
 </tr>
 <tr>
-<td>抜けの補完（新規）</td>
-<td><strong><code>gap_merge_sec</code>、<code>gap_min_span_sec</code>、<code>gap_max_coverage</code>、<code>gap_pad_sec</code>、<code>gap_sparse_min_sec</code>、<code>gap_sparse_max_cps</code>、<code>gap_chunk_sec</code></strong></td>
+<td>抜けの補完</td>
+<td><code>gap_merge_sec</code>、<code>gap_min_span_sec</code>、<code>gap_max_coverage</code>、<code>gap_pad_sec</code>、<code>gap_sparse_min_sec</code>、<code>gap_sparse_max_cps</code>、<code>gap_chunk_sec</code>、<strong><code>gap_min_chunk_sec</code>、<code>detect_model</code>、<code>detect_venv</code>、<code>detect_min_on_sec</code>、<code>detect_min_off_sec</code></strong></td>
 </tr>
 <tr>
 <td>話者分離</td>
@@ -1135,15 +1281,27 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>議事録作成</td>
-<td><code>review_agent</code>、<code>review_model</code>、<code>split_chars</code>、<strong><code>section_writer_model</code>、<code>split_overlap_sec</code>、<code>split_window</code>、<code>glossary_frequent_min</code></strong></td>
+<td><code>review_agent</code>、<code>review_model</code>、<code>split_chars</code>、<code>section_writer_model</code>、<code>split_overlap_sec</code>、<code>split_window</code>、<code>glossary_frequent_min</code></td>
 </tr>
 <tr>
-<td>自己点検（新規）</td>
-<td><strong><code>coverage_threshold</code>、<code>coverage_min_tokens</code></strong>、<code>evidence_min_shared</code>、<code>evidence_min_ratio</code>、<code>evidence_max_links</code>、<code>evidence_target_min_tokens</code>（GitHub Issue #45 で追加。仕様書「議事録の根拠の結び付けと採点」）</td>
+<td>自己点検</td>
+<td><code>coverage_threshold</code>、<code>coverage_min_tokens</code>、<code>evidence_min_shared</code>、<code>evidence_min_ratio</code>、<code>evidence_max_links</code>、<code>evidence_target_min_tokens</code>（GitHub Issue #45。仕様書「議事録の根拠の結び付けと採点」）、<strong><code>format_heading_max</code>、<code>format_topic_max</code>、<code>format_item_max</code>、<code>format_summary_max</code>、<code>format_page_lines</code>、<code>format_line_chars</code></strong></td>
+</tr>
+<tr>
+<td><strong>処理時間の見込み</strong>（新規）</td>
+<td><strong><code>estimate_transcribe</code>、<code>estimate_diarize</code>、<code>estimate_detect</code>、<code>estimate_gap_fill</code>、<code>estimate_minutes</code>、<code>estimate_check</code></strong></td>
+</tr>
+<tr>
+<td><strong>共通</strong>（新規）</td>
+<td><strong><code>timezone_hours</code>、<code>keep_awake</code>、<code>publish_max_mb</code></strong></td>
 </tr>
 <tr>
 <td>モデル一覧</td>
 <td>名前 / 提供元 / 呼び出し名 / 使える / 説明（<code>review_model</code>・<code>section_writer_model</code> はここの「名前」から選ぶ）</td>
+</tr>
+<tr>
+<td><strong>話者分離モデル一覧</strong>（新規）</td>
+<td>名前 / 呼び出し名 / 実行環境 / pyannote の版 / 説明（<code>diar_model</code> はここの「名前」から選ぶ。REQ-V12）</td>
 </tr>
 <tr>
 <td>使い方</td>
@@ -1197,8 +1355,36 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td><code>CHOICES</code> に入っているかを確かめた文字</td>
 </tr>
 <tr>
+<td><code>text(key, values)</code></td>
+<td>自由に書く項目（モデル名・環境の名前・言語）。空なら止める</td>
+</tr>
+<tr>
 <td><code>whisper_options(values)</code></td>
-<td>Whisper のモデル・装置・計算の精度・探索の幅</td>
+<td>Whisper のモデル・装置・計算の精度・探索の幅・言語・無音を飛ばすか・前の文脈を引き継ぐか</td>
+</tr>
+<tr>
+<td><code>diar_models(path)</code></td>
+<td>「話者分離モデル一覧」：名前 → (呼び出し名, 実行環境, pyannote の版)。シートがなければ <code>DEFAULT_DIAR_MODELS</code>。版が 3・4 でない行、呼び出し名・環境が空の行、同じ名前の行、空の一覧は止める。「モデル一覧」と同じ読み方（<code>_sheet_rows()</code>）で読む</td>
+</tr>
+<tr>
+<td><code>diar_model(values, models)</code>・<code>diarize_args(values, models)</code></td>
+<td>選んだモデルの名前と、<code>diarize.py</code> に渡す引数。一括実行では一覧を1回だけ読んで渡す</td>
+</tr>
+<tr>
+<td><code>venv_for_version(version, models)</code></td>
+<td>「話者分離モデル一覧」で、その pyannote の版の最初のモデルの実行環境。声の照合は pyannote 3 の環境で動かす</td>
+</tr>
+<tr>
+<td><code>detect_args(values)</code></td>
+<td>区間検出の実行環境（<code>detect_venv</code>）と、<code>detect_speech.py</code> に渡す引数。発話区間に pyannote を使うときだけ読む</td>
+</tr>
+<tr>
+<td><code>default_ratios(values)</code></td>
+<td>処理時間の見込みの初期値（工程 → 倍率）。<code>RATIO_KEYS</code> で工程とキーを対応させる</td>
+</tr>
+<tr>
+<td><code>publish_max_bytes(values)</code></td>
+<td>公開前の検査の上限（バイト）。5MB を超える値は、<code>number()</code> が範囲外として止め、<code>RANGE_NOTES</code> の説明（PR で記録者の OK を取る）を添える（REQ-V13）</td>
 </tr>
 <tr>
 <td><code>section_writer(path)</code></td>
@@ -1221,14 +1407,14 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>① 文字起こし・③ 抜けの補完</td>
 <td><code>transcribe.py</code></td>
-<td><code>SETTINGS</code> に、<code>whisper_options()</code> と固定の値（言語 ja、VAD を使う、前の文脈を引き継がない）を入れる。③も同じ <code>SETTINGS</code> を使う</td>
+<td><code>SETTINGS</code> は <code>whisper_options()</code>（モデル・装置・精度・探索の幅・言語・無音を飛ばすか・前の文脈を引き継ぐか）。③も同じ <code>SETTINGS</code> を使う（③は区切りが発話区間なので、無音を飛ばさない）</td>
 <td><code>.meta.json</code> の <code>settings</code></td>
 </tr>
 <tr>
 <td>③ 抜けの補完</td>
 <td><code>fill_gaps.py</code></td>
-<td>読み込むときに <code>number()</code> で7つの値を受け取る</td>
-<td><code>.meta.json</code> の <code>gap_fill.settings</code>（7つの値）と <code>gap_fill.rule</code></td>
+<td>読み込むときに <code>number()</code> で8つの値を受け取る</td>
+<td><code>.meta.json</code> の <code>gap_fill.settings</code>（8つの値）と <code>gap_fill.rule</code></td>
 </tr>
 <tr>
 <td>④ 区間分け</td>
@@ -1254,13 +1440,49 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td><code>glossary_frequent_min</code></td>
 <td>—</td>
 </tr>
+<tr>
+<td>② 話者分離</td>
+<td><code>run_pipeline.py</code>・<code>diarize.py</code></td>
+<td><code>diarize_args()</code> が <code>--model</code>（名前）・<code>--pipeline</code>（呼び出し名）・<code>--pyannote</code>（版）を渡す。<code>diarize.py</code> は版で読み込み方と最低特徴量数の扱いを決める</td>
+<td><code>.meta.json</code> の <code>diarization.model</code>・<code>tool</code></td>
+</tr>
+<tr>
+<td>区間検出</td>
+<td><code>run_pipeline.py</code>・<code>detect_speech.py</code></td>
+<td><code>detect_venv</code> の環境で、<code>--model</code>・<code>--min-on</code>・<code>--min-off</code> を渡す</td>
+<td><code>.meta.json</code> の <code>speech_detection</code></td>
+</tr>
+<tr>
+<td>一括実行</td>
+<td><code>run_pipeline.py</code></td>
+<td><code>keep_awake</code> が「しない」ならスリープを止めない（始めと終わりで同じ値を使う）。話者分離の比較実験（<code>diar_step_eval.py</code>）は Excel を読めない環境で動くので、この設定を使わない</td>
+<td>—</td>
+</tr>
+<tr>
+<td>会議情報</td>
+<td><code>meeting_info.py</code></td>
+<td><code>local_time()</code> が、録音の開始日時を <code>timezone_hours</code> の時差で直す</td>
+<td>会議情報の日時</td>
+</tr>
+<tr>
+<td>公開前の検査</td>
+<td><code>tools/export_public.py</code></td>
+<td><code>publish_max_bytes()</code> を上限に使う</td>
+<td>検査の結果</td>
+</tr>
+<tr>
+<td>処理時間の見込み</td>
+<td><code>setting.py</code></td>
+<td>過去の記録がない工程は <code>default_ratios()</code></td>
+<td>画面の見込み</td>
+</tr>
 </tbody>
 </table>
 <p>議事録作成スキルの手順4-1は、<code>split_transcript.py</code> が表示したモデルを Agent ツールの <code>model</code> に指定する（手順書にモデル名を書かない）。</p>
 <h2>用語集の場所（REQ-V09）</h2>
 <p><code>src/paths.py</code> の <code>GLOSSARY</code> だけに書く（環境変数 <code>GLOSSARY_PATH</code> があればそちら。テスト用）。<code>setting.py</code>・<code>check_coverage.py</code>・<code>glossary_tool.py</code>、検証スキルの <code>record_result.py</code> はここから読む。</p>
-<h2>コードに残す値（固定値の一覧。REQ-V06）</h2>
-<p><code>tests/test_settings.py</code> の <code>FIXED</code> に、<code>ファイル名.名前</code> と残す理由を書く。主なもの：</p>
+<h2>コードに残す値（固定値の一覧。REQ-V06・表 V-3）</h2>
+<p><code>tests/test_settings.py</code> の <code>FIXED</code> に、<code>ファイル名.名前</code> と残す理由を書く。残すのは、変えると壊れる値と、設定そのものの表だけ。</p>
 <table>
 <thead>
 <tr>
@@ -1270,32 +1492,32 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </thead>
 <tbody>
 <tr>
-<td>音声の 16kHz、pyannote の窓 10秒と本来の既定値、Windows のスリープ抑止の値、日本の時差</td>
-<td>モデル・OS の決まり</td>
+<td>話者分離のモデルが一度に聞く長さ（10秒）</td>
+<td>モデルの作りそのもの。速さと精度の調整は <code>diar_shift_sec</code></td>
 </tr>
 <tr>
-<td>議事録の書式の字数（見出し・欄の字数、1ページ目の行数）</td>
-<td>要件（REQ-H04・H05・W01・W06）で決めた値。変えるなら要件から変える</td>
+<td>pyannote 本来の既定値（ずらし幅 1秒・最低特徴量数 12）</td>
+<td>比べる基準と「自動」の計算にだけ使う</td>
 </tr>
 <tr>
-<td>話者分離のモデルごとの呼び出し名、区間検出のモデル名と値</td>
-<td>モデルの決まり。どのモデルを使うかは <code>diar_model</code>（GitHub Issue #31）で選ぶ</td>
+<td>Windows のスリープを止める合図の番号</td>
+<td>Windows の決まり。止めるかどうかは <code>keep_awake</code></td>
+</tr>
+<tr>
+<td>音声の 16kHz</td>
+<td>Whisper・pyannote が受け取る形式の決まり</td>
+</tr>
+<tr>
+<td>対応している pyannote の版（3・4）</td>
+<td>版ごとの読み込み方はコードに書いてあるので、版を足すにはコードの対応が要る</td>
+</tr>
+<tr>
+<td>設定の表（<code>DEFAULTS</code>・<code>RANGES</code>・<code>DEFAULT_MODELS</code>・<code>DEFAULT_DIAR_MODELS</code>）</td>
+<td>設定の既定値そのもの</td>
 </tr>
 <tr>
 <td>声の照合の条件（区間の長さ、まとめる距離、「迷う」とみなす差、声の特徴のモデル名、確認画面に出す音声の数など）</td>
 <td>基準 <code>voice_threshold</code> をこの条件で決めたので、条件だけを変えると基準の意味が変わる。音声の数は要件（REQ-A03）で決めた値</td>
-</tr>
-<tr>
-<td>処理時間の見込みの初期値</td>
-<td>過去の記録がない工程だけで使い、記録がたまると使われない</td>
-</tr>
-<tr>
-<td>公開用の検査の大きさの上限・許可リスト</td>
-<td>公開用コピーの検査の決まり。弱めるときは記録者の OK が要る</td>
-</tr>
-<tr>
-<td>範囲・既定値の表（<code>setting.py</code> の <code>DEFAULTS</code>・<code>RANGES</code> など）</td>
-<td>設定の既定値そのもの</td>
 </tr>
 </tbody>
 </table>
@@ -1575,7 +1797,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <ol>
 <li><code>run_pipeline.py</code> が <code>setting.diar_model()</code> でモデルを決める。</li>
 <li>そのモデルの環境がなければ、①文字起こしの前に止める。</li>
-<li>②で、そのモデルの環境の Python から <code>diarize.py --model &lt;設定値&gt;</code> を呼ぶ。</li>
+<li>②で、そのモデルの環境の Python から <code>diarize.py --model &lt;設定値&gt; --pipeline &lt;呼び出し名&gt; --pyannote &lt;版&gt;</code> を呼ぶ（呼び出し名・環境・版は <code>setting.xlsx</code> の「話者分離モデル一覧」。GitHub Issue #48）。</li>
 <li><code>diarize.py</code> は、pyannote を読み込む前に <code>PYANNOTE_METRICS_ENABLED=0</code> を上書きで入れ、利用状況の送信を止める。</li>
 <li>4.x の結果からは、3.1 と同じく発言の重なりを含む区間（<code>speaker_diarization</code>）を使う。③以降の処理は、どちらのモデルでも同じ。</li>
 </ol>
@@ -1839,7 +2061,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.0（2026/12/13。4章・7章を追加。1章の T-E01 に PR のひな形の書き出しを追加（GitHub Issue #50））</li>
+<li>版数：Ver1.0（2026/12/13。4章・7章を追加。6章に T-V13〜T-V18 を追加。1章の T-E01 に PR のひな形の書き出しを追加（GitHub Issue #50））</li>
 <li>位置づけ：<a href="#requirements">要件定義書</a> の要件を満たすかを確かめるテスト項目の正本（AI が読み書きする。人は HTML で読む）。どの要件も1つ以上のテスト項目で確かめる。</li>
 <li>移行中：既存のテスト項目（<code>会議パターン対応_テスト項目.md</code>）は、GitHub Issue #18 でこのファイルに移す。</li>
 <li>種類：自動（pytest。関数名に T-ID を入れる）／Agent（<code>minutes-test-checker</code> が判定）／人（記録者が判定）</li>
@@ -2375,7 +2597,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table>
-<h2>6. 処理の設定（GitHub Issue #37）</h2>
+<h2>6. 処理の設定（GitHub Issue #37・#48）</h2>
 <p>テストコード：<code>tests/test_settings.py</code>。設定を変えて確かめる項目は、一時フォルダに作った <code>setting.xlsx</code> を使い、リポジトリの <code>setting/setting.xlsx</code> は変えない。</p>
 <table>
 <thead>
@@ -2464,6 +2686,48 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>Agent</td>
 <td><code>CLAUDE.md</code> の「push 前の見直し」を読む</td>
 <td>確認の中に設定値の直書きの検査（<code>tests/test_settings.py</code>）があり、コードを変えたときの見直しで、関数の中や手順書に直接書いた値も確かめることになっている</td>
+</tr>
+<tr>
+<td>T-V13</td>
+<td>REQ-V11・V16</td>
+<td>自動</td>
+<td>表 V-2 のキーと既定値をコードの既定値と比べる。既定値のまま、自己点検の書式の目安・処理時間の見込みの初期値・話者分離モデルの一覧を読む</td>
+<td>表 V-2 のキーがすべてあり、既定値が表と同じ。読んだ値が今までコードに書いていた値と同じ</td>
+</tr>
+<tr>
+<td>T-V14</td>
+<td>REQ-V12</td>
+<td>自動</td>
+<td>「話者分離モデル一覧」に、pyannote 3 の新しいモデルの行を足した Excel で読む。足したモデルを選んで話者分離の引数を作る。版の欄が 3・4 以外（5、3.5）の行、同じ名前が2行ある、行が1つもない Excel も読む</td>
+<td>足したモデルの呼び出し名・環境・版が返り、引数に入る。最低特徴量数は版（3）で使われる。版の誤った行・同じ名前の行・空の一覧は、理由を示して止まる</td>
+</tr>
+<tr>
+<td>T-V15</td>
+<td>REQ-V13</td>
+<td>自動</td>
+<td>公開前の検査の上限を、既定・1MB・6MB にして読む。公開用の書き出しの検査が使う上限も読む</td>
+<td>既定は 5MB、1MB は 1MB。6MB は「大きくできない」「記録者の OK」と示して止まる。検査は設定の上限を使う</td>
+</tr>
+<tr>
+<td>T-V16</td>
+<td>REQ-V14</td>
+<td>自動</td>
+<td>スリープを止める設定を「する」「しない」にして、Windows の見立てで一括実行のスリープ止めを呼ぶ</td>
+<td>「する」ではスリープを止める合図を送り、「しない」では送らない</td>
+</tr>
+<tr>
+<td>T-V17</td>
+<td>REQ-V15</td>
+<td>自動</td>
+<td>時差を +9 と −5 にして、世界標準時の開始日時を直す。会議情報のコードを読む</td>
+<td>+9 では 10:30、−5 では 20:30 になる。コードに 9 時間を直接書いていない</td>
+</tr>
+<tr>
+<td>T-V18</td>
+<td>REQ-V16</td>
+<td>自動</td>
+<td>見出しの字数の目安を 25 にした Excel で読む。要件定義書の表 V-2 を読む</td>
+<td>25 が返る。表 V-2 に、書式の目安の4つのキーがある</td>
 </tr>
 <tr>
 <td>T-V11</td>
@@ -4270,7 +4534,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <h3>5.2 ① 文字起こし <code>src/transcribe.py</code></h3>
 <pre><code class="language-powershell">$env:PYTHONUTF8=1; .venv\Scripts\python src\transcribe.py INPUT\&lt;名前&gt;.m4a
 </code></pre>
-<p>model・device・compute_type・beam_size の既定値。<code>setting.xlsx</code> の「文字起こし」シートで変えられる（<code>whisper_model</code> など。GitHub Issue #37）。language・vad_filter・condition_on_previous_text はコードに固定。</p>
+<p>どれも既定値。<code>setting.xlsx</code> の「文字起こし」シートで変えられる（<code>whisper_model</code> など。GitHub Issue #37・#48）。</p>
 <table>
 <thead>
 <tr>
@@ -4317,10 +4581,15 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <li>出力：<code>.txt</code>（[時刻] テキスト）、<code>.json</code>（セグメント）、<code>.srt</code>、<code>.meta.json</code>（設定・処理時間）。</li>
 </ul>
 <h3>5.3 ② 話者分離 <code>src/diarize.py</code></h3>
-<pre><code class="language-powershell">$env:PYTHONUTF8=1; .venv-diar4\Scripts\python src\diarize.py INPUT\&lt;名前&gt;.m4a --model 4.x --speakers &lt;参加人数&gt;
+<pre><code class="language-powershell">$env:PYTHONUTF8=1; .venv-diar4\Scripts\python src\diarize.py INPUT\&lt;名前&gt;.m4a --model 4.x --pipeline pyannote/speaker-diarization-community-1 --pyannote 4 --speakers &lt;参加人数&gt;
 </code></pre>
 <ul>
-<li>pyannote（CPU）で話者区間を求め、<code>.diarization.json</code> に保存する。モデルは <code>setting.xlsx</code> で 4.x（既定）と 3.1 から選ぶ（<a href="#spec-話者分離のモデルの選択">仕様書</a>）。</li>
+<li>
+<p>通常は <code>run_pipeline.py</code> が <code>setting.xlsx</code> の「話者分離モデル一覧」から <code>--pipeline</code>（呼び出し名）と <code>--pyannote</code>（版）を渡すので、手で打つ必要はない（GitHub Issue #48）。</p>
+</li>
+<li>
+<p>pyannote（CPU）で話者区間を求め、<code>.diarization.json</code> に保存する。モデルは <code>setting.xlsx</code> で 4.x（既定）と 3.1 から選ぶ（<a href="#spec-話者分離のモデルの選択">仕様書</a>）。</p>
+</li>
 <li><code>--speakers</code> に参加人数を指定する（指定しないと自動推定）。</li>
 <li>Whisper の各セグメントに、時間の重なりが最も大きい話者を割り当てる（<code>src/merge_speakers.py</code>）。同じ話者が続く行はまとめて <code>.speakers.txt</code> に出力する。</li>
 <li>出力の話者は <code>SPEAKER_00</code> などの記号。<strong>氏名との対応表は人が作る</strong>（ヒアリング形式では AI の推定が誤った。docs/issue/issue_md/ISSUE-001）。</li>
@@ -4356,9 +4625,9 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <li>内容からの推定では、立場の似た聞き手どうし（質問する人が複数いる場合）や、名前で呼ばれない参加者を区別できない。pyannote は声で発言を分けるので、この弱点を補える。</li>
 <li>ただし、話者記号と氏名の対応表を AI の推定だけで作ると、1か所の取り違えで1人分の発言がすべて誤る（AI 推定の対応表では 20.3%）。pyannote を使うときは、対応表を人が確かめる。</li>
 <li>pyannote の発話区間は③抜けの補完にも使っている。CI では、pyannote なしだと補完で戻る文字が 1/10 になった（+388字 → +38字）。</li>
-<li>そのため②を行わない場合も、③の前に pyannote の<strong>区間検出だけ</strong>（<code>src/detect_speech.py</code>。segmentation-3.0 の VoiceActivityDetection。声の特徴量は計算しない）を行う（ISSUE-026）。子会社X定例会（36分）では、約2分で、文字起こしが 6,781字（Silero VAD）→ 8,473字になり、話者分離あり（8,442字・②に46分）とほぼ同じになった。</li>
+<li>そのため②を行わない場合も、③の前に pyannote の<strong>区間検出だけ</strong>（<code>src/detect_speech.py</code>。既定は segmentation-3.0 の VoiceActivityDetection。声の特徴量は計算しない）を行う（ISSUE-026）。子会社X定例会（36分）では、約2分で、文字起こしが 6,781字（Silero VAD）→ 8,473字になり、話者分離あり（8,442字・②に46分）とほぼ同じになった。</li>
 </ul>
-<pre><code class="language-powershell">$env:PYTHONUTF8=1; .venv-diar\Scripts\python src\detect_speech.py INPUT\&lt;名前&gt;.m4a [--name &lt;名前&gt;]
+<pre><code class="language-powershell">$env:PYTHONUTF8=1; .venv-diar\Scripts\python src\detect_speech.py INPUT\&lt;名前&gt;.m4a --model pyannote/segmentation-3.0 --min-on 0 --min-off 0 [--name &lt;名前&gt;]
 </code></pre>
 <ul>
 <li>出力は <code>transcripts/&lt;名前&gt;/&lt;名前&gt;.speech.json</code>（発話区間の一覧）。<code>.meta.json</code> の <code>speech_detection</code> に区間数・発話の長さ・処理時間を記録する。</li>
@@ -4789,6 +5058,15 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <td>なし</td>
 <td>GitHub Issue #37、5.6</td>
 </tr>
+<tr>
+<td>文字起こし・抜けの補完・自己点検・処理時間の見込み・共通・話者分離モデル一覧</td>
+<td>要件定義書 6章 表 V-2</td>
+<td>Whisper の言語など、区間検出、書式の目安、見込みの初期値、時差・スリープ・公開前の検査の上限、話者分離のモデル</td>
+<td>表 V-2</td>
+<td>仕様書「処理の設定」</td>
+<td>なし</td>
+<td>GitHub Issue #48</td>
+</tr>
 </tbody>
 </table>
 <p>キー・既定値・入力できる値の正本は <code>src/setting.py</code>（<code>DEFAULTS</code>・<code>RANGES</code>・<code>CHOICES</code>）。Excel の列がこれと一致しているかは <code>tests/test_settings.py</code> が確かめる。新しく数値やモデル名の定数をコードに書くと、同じテストが不合格になる（設定に移すか、理由を付けて固定値の一覧に載せる）。詳しくは仕様書「処理の設定」。</p>
@@ -4919,7 +5197,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 </tbody>
 </table>
 <h4>(4) コードの中の既定値（変えるにはコードの修正が必要）</h4>
-<p>Whisper のモデルなど、抜けの補完・自己点検の基準、用語集の候補にする回数は、GitHub Issue #37 で (1) の <code>setting.xlsx</code> に移した。コードに残す値と理由は、仕様書「処理の設定」の固定値の一覧にある。</p>
+<p>Whisper のモデルなど、抜けの補完・自己点検の基準、用語集の候補にする回数は GitHub Issue #37 で、Whisper の言語など・書式の目安・処理時間の見込みの初期値・区間検出と話者分離のモデル・時差・スリープの切り替え・公開前の検査の上限は #48 で、(1) の <code>setting.xlsx</code> に移した（方針：設定値は基本的に外に出す）。コードに残す値と理由は、仕様書「処理の設定」の固定値の一覧にある。</p>
 <table>
 <thead>
 <tr>
@@ -4930,18 +5208,6 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 </tr>
 </thead>
 <tbody>
-<tr>
-<td><code>src/transcribe.py</code></td>
-<td>language</td>
-<td>ja</td>
-<td>5.2</td>
-</tr>
-<tr>
-<td><code>src/transcribe.py</code></td>
-<td>vad_filter / condition_on_previous_text</td>
-<td>True / False</td>
-<td>無音を飛ばす・繰り返しの幻覚を防ぐ（5.2）</td>
-</tr>
 <tr>
 <td><code>src/make_docx.py</code></td>
 <td>版の付け方</td>
@@ -7845,7 +8111,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 3. 抜けをなくす自己点検の段を設ける：ISSUE-015
 4. 会議の種類ごとの書式：ISSUE-003、ISSUE-013
 5. 処理時間と実行環境：ISSUE-012、ISSUE-002</p>
-<p><strong>次の検証</strong>：用語集を確認したうえで、用語集＋話者対応表を渡す追加試行を行い、上の表がどこまで改善するかを測る。</p></div></details></section><section id="issue"><h2>Issue</h2><ul class="legend"><li><span class="st st-未着手">未着手</span> 起票しただけ</li><li><span class="st st-検討中">検討中</span> 選択肢を出して議論している</li><li><span class="st st-決定">決定</span> 方針は決まったが、対応が残っている</li><li><span class="st st-済">済</span> 対応まで終わった</li><li><span class="st st-保留">保留</span> 今は決めない</li></ul><div class="filters"><button data-filter="">すべて（36）</button><button data-filter="未着手">未着手（3）</button><button data-filter="検討中">検討中（9）</button><button data-filter="決定">決定（3）</button><button data-filter="済">済（20）</button><button data-filter="保留">保留（1）</button></div><table class="issues"><thead><tr><th>ID</th><th>題名</th><th>区分</th><th>状態</th></tr></thead><tbody><tr data-status="済"><td><a href="#issue-001">ISSUE-001</a></td><td>話者分離をどう行うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-002">ISSUE-002</a></td><td>文字起こしの入力元（Whisper / Teams）</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-003">ISSUE-003</a></td><td>議事録の書式（見出し・発言者表記・文体）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-004">ISSUE-004</a></td><td>何を書き、何を省くか（取捨選択の基準）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-005">ISSUE-005</a></td><td>社内用語・略称の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-006">ISSUE-006</a></td><td>人名の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-007">ISSUE-007</a></td><td>不確かさの印（【推定】【要確認】など）をどう扱うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-008">ISSUE-008</a></td><td>会議情報（日時・場所・所属・資料）の入手元</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-009">ISSUE-009</a></td><td>決定事項・宿題の欄を設けるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-010">ISSUE-010</a></td><td>人手版（R）を正解とみなせるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-011">ISSUE-011</a></td><td>文字起こしの取りこぼし（長い発言が数文字に潰れる）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-012">ISSUE-012</a></td><td>処理時間（CPU だけでは会議の数倍かかる）</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-013">ISSUE-013</a></td><td>画面共有された資料をどう議事録に入れるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-014">ISSUE-014</a></td><td>Claude が印を付けずに誤った語に言い換えた（無断推定）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-015">ISSUE-015</a></td><td>聞き取りにくい箇所・短い発言の拾い漏れ</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-016">ISSUE-016</a></td><td>Bさんヒアリングの人手版（R）で確認したい箇所</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-017">ISSUE-017</a></td><td>議事録作成（Claude）をどこで動かすか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-018">ISSUE-018</a></td><td>処理の高速化</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="保留"><td><a href="#issue-019">ISSUE-019</a></td><td>ノイズの多い音声・テキストへの対応</td><td>論点</td><td><span class="st st-保留">保留</span></td></tr><tr data-status="未着手"><td><a href="#issue-020">ISSUE-020</a></td><td>議事録作成（④）を Claude 以外で代替できるか</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="検討中"><td><a href="#issue-021">ISSUE-021</a></td><td>無音・雑音の区間に Whisper が文を作り出す（幻覚）</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-022">ISSUE-022</a></td><td>2名の会議で話者分離がほぼ機能しない</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-023">ISSUE-023</a></td><td>やり取りの字下げ・画像の枠の位置・話者の【推定】の付け方</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-024">ISSUE-024</a></td><td>話者分離（pyannote）は議事録の精度にどこまで貢献しているか</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-025">ISSUE-025</a></td><td>Whisper に用語集を渡すか（文字起こしの段階で誤変換を減らす）</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-026">ISSUE-026</a></td><td>話者分離をしない会議で、抜けの補完が働かない・補完でまた潰れる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-027">ISSUE-027</a></td><td>議事録のレビュー Agent（書き手と独立した点検）と Agent の設定</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-028">ISSUE-028</a></td><td>推測の言い方が議事録で言い切りに変わる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-029">ISSUE-029</a></td><td>会議音声の保管場所</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="検討中"><td><a href="#issue-030">ISSUE-030</a></td><td>決定台帳の運用ルール</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-031">ISSUE-031</a></td><td>声の照合の基準と運用ルール</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="決定"><td><a href="#issue-032">ISSUE-032</a></td><td>話者分離のモデルの選択</td><td>要件</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-033">ISSUE-033</a></td><td>設定値の外出し</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-034">ISSUE-034</a></td><td>議事録の各行を根拠の発言と結び付けて採点する</td><td>要件</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="未着手"><td><a href="#issue-035">ISSUE-035</a></td><td>複数の発言をまとめた行が「根拠の見つからない行」になりやすい</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="未着手"><td><a href="#issue-036">ISSUE-036</a></td><td>議事録 md の欄と見出しの読み方が2か所にある</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr></tbody></table><h3>Issue の内容</h3><details id="issue-001" class="doc"><summary>ISSUE-001　話者分離をどう行うか（済）</summary><div class="doc-body"><table>
+<p><strong>次の検証</strong>：用語集を確認したうえで、用語集＋話者対応表を渡す追加試行を行い、上の表がどこまで改善するかを測る。</p></div></details></section><section id="issue"><h2>Issue</h2><ul class="legend"><li><span class="st st-未着手">未着手</span> 起票しただけ</li><li><span class="st st-検討中">検討中</span> 選択肢を出して議論している</li><li><span class="st st-決定">決定</span> 方針は決まったが、対応が残っている</li><li><span class="st st-済">済</span> 対応まで終わった</li><li><span class="st st-保留">保留</span> 今は決めない</li></ul><div class="filters"><button data-filter="">すべて（37）</button><button data-filter="未着手">未着手（3）</button><button data-filter="検討中">検討中（9）</button><button data-filter="決定">決定（4）</button><button data-filter="済">済（20）</button><button data-filter="保留">保留（1）</button></div><table class="issues"><thead><tr><th>ID</th><th>題名</th><th>区分</th><th>状態</th></tr></thead><tbody><tr data-status="済"><td><a href="#issue-001">ISSUE-001</a></td><td>話者分離をどう行うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-002">ISSUE-002</a></td><td>文字起こしの入力元（Whisper / Teams）</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-003">ISSUE-003</a></td><td>議事録の書式（見出し・発言者表記・文体）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-004">ISSUE-004</a></td><td>何を書き、何を省くか（取捨選択の基準）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-005">ISSUE-005</a></td><td>社内用語・略称の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-006">ISSUE-006</a></td><td>人名の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-007">ISSUE-007</a></td><td>不確かさの印（【推定】【要確認】など）をどう扱うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-008">ISSUE-008</a></td><td>会議情報（日時・場所・所属・資料）の入手元</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-009">ISSUE-009</a></td><td>決定事項・宿題の欄を設けるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-010">ISSUE-010</a></td><td>人手版（R）を正解とみなせるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-011">ISSUE-011</a></td><td>文字起こしの取りこぼし（長い発言が数文字に潰れる）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-012">ISSUE-012</a></td><td>処理時間（CPU だけでは会議の数倍かかる）</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-013">ISSUE-013</a></td><td>画面共有された資料をどう議事録に入れるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-014">ISSUE-014</a></td><td>Claude が印を付けずに誤った語に言い換えた（無断推定）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-015">ISSUE-015</a></td><td>聞き取りにくい箇所・短い発言の拾い漏れ</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-016">ISSUE-016</a></td><td>Bさんヒアリングの人手版（R）で確認したい箇所</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-017">ISSUE-017</a></td><td>議事録作成（Claude）をどこで動かすか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-018">ISSUE-018</a></td><td>処理の高速化</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="保留"><td><a href="#issue-019">ISSUE-019</a></td><td>ノイズの多い音声・テキストへの対応</td><td>論点</td><td><span class="st st-保留">保留</span></td></tr><tr data-status="未着手"><td><a href="#issue-020">ISSUE-020</a></td><td>議事録作成（④）を Claude 以外で代替できるか</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="検討中"><td><a href="#issue-021">ISSUE-021</a></td><td>無音・雑音の区間に Whisper が文を作り出す（幻覚）</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-022">ISSUE-022</a></td><td>2名の会議で話者分離がほぼ機能しない</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-023">ISSUE-023</a></td><td>やり取りの字下げ・画像の枠の位置・話者の【推定】の付け方</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-024">ISSUE-024</a></td><td>話者分離（pyannote）は議事録の精度にどこまで貢献しているか</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-025">ISSUE-025</a></td><td>Whisper に用語集を渡すか（文字起こしの段階で誤変換を減らす）</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-026">ISSUE-026</a></td><td>話者分離をしない会議で、抜けの補完が働かない・補完でまた潰れる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-027">ISSUE-027</a></td><td>議事録のレビュー Agent（書き手と独立した点検）と Agent の設定</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-028">ISSUE-028</a></td><td>推測の言い方が議事録で言い切りに変わる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-029">ISSUE-029</a></td><td>会議音声の保管場所</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="検討中"><td><a href="#issue-030">ISSUE-030</a></td><td>決定台帳の運用ルール</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-031">ISSUE-031</a></td><td>声の照合の基準と運用ルール</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="決定"><td><a href="#issue-032">ISSUE-032</a></td><td>話者分離のモデルの選択</td><td>要件</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-033">ISSUE-033</a></td><td>設定値の外出し</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-034">ISSUE-034</a></td><td>議事録の各行を根拠の発言と結び付けて採点する</td><td>要件</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="未着手"><td><a href="#issue-035">ISSUE-035</a></td><td>複数の発言をまとめた行が「根拠の見つからない行」になりやすい</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="未着手"><td><a href="#issue-036">ISSUE-036</a></td><td>議事録 md の欄と見出しの読み方が2か所にある</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="決定"><td><a href="#issue-037">ISSUE-037</a></td><td>残した固定値の外出し</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr></tbody></table><h3>Issue の内容</h3><details id="issue-001" class="doc"><summary>ISSUE-001　話者分離をどう行うか（済）</summary><div class="doc-body"><table>
 <thead>
 <tr>
 <th>項目</th>
@@ -11596,7 +11862,82 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 </table>
 <h2>ソフトへの影響</h2>
 <p>案 A なら check_coverage.py と check_evidence.py の両方が変わる（動きは変えない）。GitHub Issue #37 の変更が入った後に、#19 の中で行う案。</p>
-<h2>決定内容</h2></div></details></section></main><script>
+<h2>決定内容</h2></div></details><details id="issue-037" class="doc"><summary>ISSUE-037　残した固定値の外出し（決定）</summary><div class="doc-body"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>区分</td>
+<td>論点</td>
+</tr>
+<tr>
+<td>状態</td>
+<td>決定</td>
+</tr>
+<tr>
+<td>起票日</td>
+<td>2026/12/13</td>
+</tr>
+<tr>
+<td>完了日</td>
+<td></td>
+</tr>
+<tr>
+<td>対象会議</td>
+<td></td>
+</tr>
+<tr>
+<td>関連</td>
+<td>GitHub Issue #48・#37、ISSUE-033、REQ-V06・V11〜V16、T-V13〜T-V18</td>
+</tr>
+</tbody>
+</table>
+<h2>何が起きているか・何が分からないか</h2>
+<p>ISSUE-033（GitHub Issue #37）で設定値の多くを <code>setting/setting.xlsx</code> に移したが、理由を付けて「固定値」としてコードに残した値があった。記録者から、要件が変わったときにも柔軟に対応できるよう、設定値は基本的に外に出す方針にしてほしい、と指示があった。</p>
+<h2>根拠</h2>
+<p>固定値として残していたもの：議事録の書式の文字数・行数の上限（<code>check_coverage.py</code>）、処理時間の見込みの初期値（<code>setting.py</code>）、話者分離モデルの正式な名前と実行環境（<code>diarize.py</code>・<code>setting.py</code>）、発話区間の検出のモデルと基準（<code>detect_speech.py</code>）、Whisper の言語・無音の除外・前の文の引き継ぎ（<code>transcribe.py</code>）、抜けの補完で短すぎる区間を捨てる長さ（<code>fill_gaps.py</code>）、時差（<code>meeting_info.py</code>）、公開前の検査の 5MB（<code>export_public.py</code>）、スリープを防ぐかどうか（<code>run_pipeline.py</code>）。</p>
+<h2>選択肢</h2>
+<table>
+<thead>
+<tr>
+<th>案</th>
+<th>内容</th>
+<th>良い点</th>
+<th>懸念</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>外に出せる値は全部 <code>setting.xlsx</code> に移し、変えると壊れる値だけを理由付きで残す</td>
+<td>要件が変わっても Excel だけで直せる</td>
+<td>項目が増える</td>
+</tr>
+<tr>
+<td>B</td>
+<td>今の固定値の一覧のまま</td>
+<td>変更が少ない</td>
+<td>値を変えるたびにコードを直す</td>
+</tr>
+</tbody>
+</table>
+<p>推奨：A。</p>
+<h2>ソフトへの影響</h2>
+<p><code>setting.xlsx</code> に「処理時間の見込み」「共通」「話者分離モデル一覧」シートと項目が増える。既定値のままなら動きは変わらない。新しい話者分離モデルは「話者分離モデル一覧」に1行足せば選べる。公開前の検査の上限は、5MB より小さくはできるが大きくはできない（大きくするには記録者の OK を得て PR で直す）。</p>
+<p>残す固定値と、変えると壊れる理由（要件定義書 表 V-3）：</p>
+<ul>
+<li>話者分離に一度に聞く長さ（10秒）：モデルの学習時の長さで、変えると精度が保てない</li>
+<li>話者分離モデルの既定値・処理時間の見込みの既定値（<code>setting.py</code> の <code>DEFAULTS</code> など）：Excel が空のときの戻り先で、既定値の一致を確かめるテストの基準</li>
+<li>スリープを防ぐための Windows の番号：OS が決めた値で、変えると働かない</li>
+<li>音声の 16kHz：Whisper と pyannote が受け付ける形式</li>
+<li>pyannote の版（3・4）：版ごとに読み込み方が違い、コードの分岐と対になっている</li>
+</ul>
+<h2>決定内容</h2>
+<p>2026/12/13 記録者：設定値は基本的に外に出す方針とする。時差も外に出す。案 A で進める。要件定義書 6章（REQ-V06 変更、REQ-V11〜V16 追加、表 V-2・表 V-3）、仕様書「処理の設定」、テスト指示書 6章（T-V13〜T-V18）に反映。GitHub Issue #48 の PR で対応中。</p></div></details></section></main><script>
 document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.filters button').forEach(x=>x.classList.toggle('on',x===b));
   const f=b.dataset.filter;document.querySelectorAll('table.issues tbody tr').forEach(r=>{r.style.display=!f||r.dataset.status===f?'':'none'});

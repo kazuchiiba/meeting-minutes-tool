@@ -31,6 +31,7 @@ PAD = number("gap_pad_sec", _SETTING)
 SPARSE_MIN_SEC = number("gap_sparse_min_sec", _SETTING)
 SPARSE_MAX_CPS = number("gap_sparse_max_cps", _SETTING)
 CHUNK_SEC = number("gap_chunk_sec", _SETTING)
+MIN_CHUNK = number("gap_min_chunk_sec", _SETTING)
 
 
 def speech_spans(turns: list[dict]) -> list[tuple[float, float]]:
@@ -83,7 +84,7 @@ def chunks(start: float, end: float, turns: list[dict]) -> list[tuple[float, flo
         n = max(1, int((end - start) // CHUNK_SEC) + 1)
         step = (end - start) / n
         pieces = [[start + i * step, start + (i + 1) * step] for i in range(n)]
-    return [(s, e) for s, e in pieces if e - s > 0.3]
+    return [(s, e) for s, e in pieces if e - s > MIN_CHUNK]
 
 
 def main() -> None:
@@ -141,7 +142,7 @@ def main() -> None:
                     language=SETTINGS["language"],
                     beam_size=SETTINGS["beam_size"],
                     vad_filter=False,  # 区切りは発話区間なので VAD は不要（VAD で落ちるのを防ぐ）
-                    condition_on_previous_text=False,
+                    condition_on_previous_text=SETTINGS["condition_on_previous_text"],
                     hotwords=args.hotwords,
                 )
                 new += [
@@ -187,7 +188,7 @@ def main() -> None:
         "segments_from_refill": sum(1 for s in added if s.get("filled")),
         "settings": {"gap_merge_sec": MERGE_GAP, "gap_min_span_sec": MIN_SPAN, "gap_max_coverage": MAX_COVERAGE,
                      "gap_pad_sec": PAD, "gap_sparse_min_sec": SPARSE_MIN_SEC, "gap_sparse_max_cps": SPARSE_MAX_CPS,
-                     "gap_chunk_sec": CHUNK_SEC},  # 使った基準（setting.xlsx の「抜けの補完」シート。REQ-V10）
+                     "gap_chunk_sec": CHUNK_SEC, "gap_min_chunk_sec": MIN_CHUNK},  # 使った基準（setting.xlsx の「抜けの補完」シート。REQ-V10）
     }
     meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"done: {sum(1 for s in added if s.get('filled'))} refilled segments")

@@ -303,11 +303,11 @@ def run_steps(tmp_path: Path, monkeypatch, env: bool) -> list[str]:
     if env:
         python.parent.mkdir(parents=True)
         python.write_bytes(b"")
-    monkeypatch.setattr(run_pipeline, "PY_DIAR", python)
-    monkeypatch.setattr(run_pipeline, "diar_python", lambda model: python)
+    monkeypatch.setattr(run_pipeline, "venv_python", lambda venv: python)
+    monkeypatch.setattr(run_pipeline, "diar_python", lambda model, models: python)
     monkeypatch.setattr(run_pipeline, "transcript_stem", lambda name: stem)
     monkeypatch.setattr(run_pipeline, "print_estimate", lambda *a: None)
-    monkeypatch.setattr(run_pipeline, "keep_awake", lambda on: None)
+    monkeypatch.setattr(run_pipeline, "keep_awake", lambda on, values=None: None)
     monkeypatch.setattr(run_pipeline.subprocess, "run", fake_run)
     monkeypatch.setattr(sys, "argv", ["run_pipeline.py", str(audio)])
     run_pipeline.main()  # 照合が失敗しても止まらない

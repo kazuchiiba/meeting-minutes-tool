@@ -95,8 +95,8 @@ def test_T_D03_load_pipeline(monkeypatch):
 
     monkeypatch.delitem(sys.modules, "diarize")
     FakePipeline.calls.clear()
-    old, old_size = diarize.load_pipeline("3.1", 0.2, None)
-    new, new_size = diarize.load_pipeline("4.x", 0.2, None)
+    old, old_size = diarize.load_pipeline("pyannote/speaker-diarization-3.1", 3, 0.2, None)
+    new, new_size = diarize.load_pipeline("pyannote/speaker-diarization-community-1", 4, 0.2, None)
     assert FakePipeline.calls == [("pyannote/speaker-diarization-3.1", ["use_auth_token"]),
                                   ("pyannote/speaker-diarization-community-1", ["token"])]
     assert (old._segmentation.step, old_size, old.params["clustering"]["min_cluster_size"]) == (2.0, 6, 6)
@@ -121,7 +121,7 @@ def pipeline(monkeypatch, tmp_path):
     monkeypatch.setattr(run_pipeline, "ROOT", tmp_path)
     monkeypatch.setattr(run_pipeline, "transcript_stem", lambda name: stem.with_name(name))
     monkeypatch.setattr(run_pipeline, "print_estimate", lambda *a: None)
-    monkeypatch.setattr(run_pipeline, "keep_awake", lambda on: None)
+    monkeypatch.setattr(run_pipeline, "keep_awake", lambda on, values=None: None)
     monkeypatch.setattr(run_pipeline.subprocess, "run", fake_run)
 
     def start(model: str, *venvs: str) -> list:
