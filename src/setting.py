@@ -22,6 +22,8 @@ DEFAULTS = {
     "diar_model": "4.x",  # 話者分離：モデル（DIAR_VENVS のどれか。REQ-D01）
     "diar_shift_sec": 2.0,  # 話者分離：10秒の窓をずらす幅（秒）。精度をほぼ保ち約2倍速（ISSUE-018。pyannote 本来は 1.0）
     "diar_min_cluster_size": AUTO,  # 話者分離：1話者あたりの最低特徴量数（3.1 だけ。REQ-D06）
+    "voice_match": "使う",  # 声の照合：登録済みの声と照合し、確認画面の候補を作るか（GitHub Issue #33。REQ-A10）
+    "voice_threshold": 0.55,  # 声の照合：似ている度合いがこれ以上なら氏名の候補を出す
     "review_agent": "使う",  # 議事録作成：議事録を書いた後、レビュー Agent（.claude/agents/minutes-reviewer.md）に点検させるか
     "review_model": "sonnet",  # 議事録作成：レビュー Agent のモデル（「モデル一覧」シートの名前）
     "split_chars": 20000,  # 議事録作成：文字起こしがこの文字数を超えたら区間に分けて書く（REQ-L01。話している時間で約60分）
@@ -52,6 +54,7 @@ DEFAULTS = {
 RANGES = {
     "whisper_glossary_max_chars": (20, 200),
     "diar_shift_sec": (0.5, 5.0),
+    "voice_threshold": (0.3, 0.9),
     "split_chars": (10000, 200000),
     "whisper_beam_size": (1, 10),
     "gap_merge_sec": (0.0, 5.0),
@@ -77,6 +80,7 @@ GIVE, NOT_GIVE = "渡す", "渡さない"
 CHOICES = {
     "whisper_glossary": (GIVE, NOT_GIVE),
     "diar_enabled": (DO, DONT),
+    "voice_match": ("使う", "使わない"),
     "review_agent": ("使う", "使わない"),
     "gap_fill_vad": ("pyannote", "Silero"),
     "whisper_device": ("cpu", "cuda", "auto"),
@@ -211,6 +215,15 @@ def gap_fill_vad(values: dict | None = None) -> str:
     return choice("gap_fill_vad", values)
 
 
+def voice_match_enabled(values: dict | None = None) -> bool:
+    """文字起こしの後に、声の照合をするか（REQ-A10）。"""
+    return choice("voice_match", values) == "使う"
+
+
+def voice_match_command(audio, values: dict | None = None) -> list[str]:
+    """声の照合のコマンド。pyannote 3.1 の環境で動かす。"""
+    python = ROOT / DIAR_VENVS["3.1"] / "Scripts" / "python.exe"
+    return [str(python), "src/voice_match.py", str(audio), "--threshold", f"{number('voice_threshold', values):g}"]
 
 
 def whisper_hotwords(info_file: Path | None, values: dict | None = None) -> tuple[str | None, str]:

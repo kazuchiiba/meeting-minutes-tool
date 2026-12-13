@@ -23,3 +23,20 @@ def load_audio(path: Path) -> np.ndarray:
         chunks.append(out.to_ndarray().reshape(-1))
     container.close()
     return np.concatenate(chunks).astype(np.float32)
+
+
+def read_windows(audio: Path, windows: list[dict]):
+    """区間の音声を1つずつ返す。録音全体はメモリに載せない（長い録音でメモリが足りなくなるため）。"""
+    with av.open(str(audio)) as container:
+        stream = container.streams.audio[0]
+        for w in windows:
+            container.seek(int(max(0, w["start"] - 1) / stream.time_base), stream=stream)
+            resampler = av.AudioResampler(format="flt", layout="mono", rate=SAMPLE_RATE)
+            parts, first = [], None
+            for frame in container.decode(stream):
+                first = frame.time if first is None else first
+                parts += [out.to_ndarray().reshape(-1) for out in resampler.resample(frame)]
+                if frame.time > w["end"] + 0.2:
+                    break
+            offset = int((w["start"] - first) * SAMPLE_RATE)
+            yield np.concatenate(parts)[offset:offset + int((w["end"] - w["start"]) * SAMPLE_RATE)]
