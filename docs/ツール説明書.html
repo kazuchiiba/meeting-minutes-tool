@@ -24,10 +24,10 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/13 14:01 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>32</b></div><div class="card">Issue（未完了）<b>11</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver0.7（2026/12/13。3章に REQ-N06〜N09 を追加。4章は GitHub Issue #33 の変更で入る）</li>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/13 14:10 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>35</b></div><div class="card">Issue（未完了）<b>14</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver0.8（2026/12/13。7章を追加。4章は GitHub Issue #33 の変更で入る）</li>
 <li>位置づけ：ツール全体の要件を1本にまとめる正本（AI が読み書きする。人は HTML で読む）。機能ごとに章を分け、要件には REQ-ID を振る。</li>
-<li>移行中：既存の要件（<code>議事録作成ツール設計書.md</code>、<code>会議パターン対応_要件定義書.md</code>）は、GitHub Issue #18 でこのファイルに移す。それまでは、1章〜3章・5章・6章以外の要件は元のファイルを正とする。</li>
+<li>移行中：既存の要件（<code>議事録作成ツール設計書.md</code>、<code>会議パターン対応_要件定義書.md</code>）は、GitHub Issue #18 でこのファイルに移す。それまでは、1章〜3章・5章・6章・7章以外の要件は元のファイルを正とする。</li>
 <li>対応する文書：機能ごとの仕様書 <code>仕様書/&lt;機能&gt;.md</code>、テスト指示書 <code>テスト指示書.md</code></li>
 </ul>
 <hr />
@@ -711,7 +711,93 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>話者分離のモデルは、GitHub Issue #31 で <code>setting.xlsx</code> の <code>diar_model</code>（4.x / 3.1）から選べるようになった。モデルごとの呼び出し名と区間検出のモデル名は、モデルの決まりなので固定値の一覧に載せる。</li>
 <li>GitHub Issue #1（文字起こしの信頼度の基準）、#33（声の照合の「一致」の基準）で足す基準値も、この章と同じ書き方（キー・既定値・入力できる値・説明、範囲のチェック）で <code>setting/setting.xlsx</code> に足す。モデルを選ぶ項目は「モデル一覧」のような一覧のシートから選ぶ形にそろえる。</li>
 <li>処理時間の見込みの初期値（過去の記録がない工程だけで使う）は、記録がたまると使われなくなるので、コードに残す。</li>
-</ul></section><section id="spec"><h2>仕様書</h2><details id="spec-会議データの保管と決定台帳" class="doc"><summary>仕様書：会議データの保管と決定台帳</summary><div class="doc-body"><ul>
+</ul>
+<h2>7. 議事録の根拠の結び付けと採点（GitHub Issue #45）</h2>
+<p>状態：REQ-B01〜B09 は実装済み。AI に結び付けを任せるかは、正解データで比べてから決める（7.1）。仕様書：<a href="#spec-議事録の根拠の結び付けと採点">議事録の根拠の結び付けと採点</a></p>
+<p>議事録の各行を、根拠になった文字起こしの発言と結び付け、拾えている割合を数える（AlignMeet のやり方。AlignMeet のプログラムは使わない）。今の自己点検（抜けの候補・根拠のない語の候補）は会議全体で語が入っているかを見るが、議事録の行ごとに根拠の発言がどれかは分からなかった。<strong>議事録の作り方は変えず、できた議事録を後から確かめて採点するだけにする。</strong></p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>要件</th>
+<th>変更日</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>REQ-B01</td>
+<td>できた議事録 md の各行（1ページ目の欄の項目と【会議内容】の本文）を、文字起こしの発言（発言番号）と結び付ける。冒頭の表・見出し・注記・「なし」の行は対象にしない。議事録の作り方と、議事録の中身は変えない</td>
+<td>2026/12/13</td>
+</tr>
+<tr>
+<td>REQ-B02</td>
+<td>結び付けは AI を使わず、行と発言に共通する内容語（用語集の誤変換を直した後）で機械的に決める。同じ入力からは、いつも同じ結果になる</td>
+<td>2026/12/13</td>
+</tr>
+<tr>
+<td>REQ-B03</td>
+<td>点数として、拾うべき発言（内容語が基準の数以上ある発言。あいづちなどを除く）のうち議事録のどれかの行に結び付いた割合（拾えている割合）と、根拠の見つからない行の数と割合を出す</td>
+<td>2026/12/13</td>
+</tr>
+<tr>
+<td>REQ-B04</td>
+<td>結果は知らせるだけにする。拾えていない発言の一覧（発言番号・時刻・話者・発言）と、根拠の見つからない行の一覧を出し、議事録を自動で書き直さない。書き手は、この結果で議事録を直さない</td>
+<td>2026/12/13</td>
+</tr>
+<tr>
+<td>REQ-B05</td>
+<td>各行に結び付いた発言の番号と時刻を、人が読める報告に載せる</td>
+<td>2026/12/13</td>
+</tr>
+<tr>
+<td>REQ-B06</td>
+<td>人が正解の結び付け（行ごとの根拠の発言番号。根拠がなければ「なし」）を書き込める Excel を出す。書き込んだ番号が文字起こしにあるか、重複していないか、数として読めるかをプログラムで確かめ、問題があれば行と理由を示す。作り直しても、書き込んだ正解は消さない</td>
+<td>2026/12/13</td>
+</tr>
+<tr>
+<td>REQ-B07</td>
+<td>自動の結び付けを人の正解と比べ、正解の結び付きのうち自動でも付いた割合と、自動の結び付きのうち正解にもある割合を出す。正解は一部の行（決定事項・TODO だけなど）でもよい。AI に結び付けを任せるかは、この比べた結果を見てから決める</td>
+<td>2026/12/13</td>
+</tr>
+<tr>
+<td>REQ-B08</td>
+<td>結び付けと採点の基準の値は <code>setting.xlsx</code> の「自己点検」シートに置き、コードに直接書かない。空欄と、項目がない古い <code>setting.xlsx</code> のときは既定値とする。入力できる範囲の外なら、理由を示して止める</td>
+<td>2026/12/13</td>
+</tr>
+<tr>
+<td>REQ-B09</td>
+<td>結果は議事録 md と同じ <code>evidence_log/</code> に置く（会議の内容が入るので GitHub に上げない）。レビュー Agent が結果を読めるようにする</td>
+<td>2026/12/13</td>
+</tr>
+</tbody>
+</table>
+<h3>7.1 未決事項（記録者に決めてもらう）</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>内容</th>
+<th>案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>正解データを作る会議</td>
+<td>会議1件で、まず決定事項と TODO の行に正解を書き込む（1件あたり半日程度の作業を見込む）</td>
+</tr>
+<tr>
+<td>2</td>
+<td>AI に結び付けを任せるか</td>
+<td>自動の結び付けと人の正解の一致を見てから決める。任せる場合も、AI の結び付けを同じ方法で正解と比べ、番号が実在するかをプログラムで確かめる</td>
+</tr>
+<tr>
+<td>3</td>
+<td>人が見る採点の項目</td>
+<td>AlignMeet の4項目のうち「十分さ」と「重要さ」の2つに絞る案（文法と読みやすさは今の書き方のルールで足りている）</td>
+</tr>
+</tbody>
+</table></section><section id="spec"><h2>仕様書</h2><details id="spec-会議データの保管と決定台帳" class="doc"><summary>仕様書：会議データの保管と決定台帳</summary><div class="doc-body"><ul>
 <li>状態：<strong>下書き・未実装</strong>（2026/12/13）。★の所は要件定義書 2.6 の未決事項で決まる</li>
 <li>満たす要件：REQ-M01〜M08、M11〜M18、M21〜M23、M31〜M34（<a href="#requirements">要件定義書</a> 2章）</li>
 <li>テスト項目：T-M01〜T-M33（<a href="#tests">テスト指示書</a> 2章）</li>
@@ -957,7 +1043,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>自己点検（新規）</td>
-<td><strong><code>coverage_threshold</code>、<code>coverage_min_tokens</code></strong></td>
+<td><strong><code>coverage_threshold</code>、<code>coverage_min_tokens</code></strong>、<code>evidence_min_shared</code>、<code>evidence_min_ratio</code>、<code>evidence_max_links</code>、<code>evidence_target_min_tokens</code>（GitHub Issue #45 で追加。仕様書「議事録の根拠の結び付けと採点」）</td>
 </tr>
 <tr>
 <td>モデル一覧</td>
@@ -1059,6 +1145,12 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td><code>check_coverage.py</code></td>
 <td><code>coverage_threshold</code>・<code>coverage_min_tokens</code></td>
 <td><code>.check.json</code> の <code>threshold</code>・<code>min_tokens</code></td>
+</tr>
+<tr>
+<td>⑤ 根拠の結び付け</td>
+<td><code>check_evidence.py</code></td>
+<td><code>number()</code> で <code>evidence_*</code> の4つ</td>
+<td><code>.evidence.json</code> の <code>settings</code></td>
 </tr>
 <tr>
 <td>⑦ 用語集の候補</td>
@@ -1298,8 +1390,247 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tbody>
 </table>
 <h2>モデルの利用条件</h2>
-<p>どちらのモデルも、Hugging Face で利用条件に同意したアカウントのトークンが要る。community-1 の利用条件は CC BY 4.0。</p></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver0.7（2026/12/13。3章に T-N07〜T-N11 を追加。4章は GitHub Issue #33 の変更で入る）</li>
+<p>どちらのモデルも、Hugging Face で利用条件に同意したアカウントのトークンが要る。community-1 の利用条件は CC BY 4.0。</p></div></details><details id="spec-議事録の根拠の結び付けと採点" class="doc"><summary>仕様書：議事録の根拠の結び付けと採点</summary><div class="doc-body"><ul>
+<li>満たす要件：REQ-B01〜B09（<a href="#requirements">要件定義書</a> 7章）</li>
+<li>対象のコード：<code>src/check_evidence.py</code>（新規）、<code>src/setting.py</code>（基準の値）、<code>setting/setting.xlsx</code>（「自己点検」シート）、<code>.claude/skills/minutes/SKILL.md</code>（⑤で実行）、<code>.claude/agents/minutes-reviewer.md</code>・<code>src/openai_review.py</code>（結果を読む）</li>
+<li>テスト：T-B01〜T-B10（<a href="#tests">テスト指示書</a> 7章）、<code>tests/test_evidence.py</code></li>
+<li>手本にしたもの：AlignMeet（議事録の行と発言を結び付け、結び付いた発言の割合を出す）と、類似ツールの「根拠の発言番号を付け、番号が実在するかをプログラムで確かめる」やり方。どちらもコードは使っていない。</li>
+</ul>
+<h2>使い方</h2>
+<p>⑤自己点検で、<code>check_coverage.py</code> に続けて実行する。議事録を直したら、もう一度実行する。</p>
+<pre><code class="language-powershell">.venv\Scripts\python src\check_evidence.py transcripts\&lt;名前&gt;\&lt;名前&gt;.json output_MeetingMinutes\&lt;名前&gt;\evidence_log\&lt;名前&gt;_議事録.md
+</code></pre>
+<p>結果は知らせるだけで、議事録 md は読むだけで書き換えない（REQ-B04）。</p>
+<h2>入力</h2>
+<table>
+<thead>
+<tr>
+<th>入力</th>
+<th>使うもの</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>文字起こし <code>.json</code></td>
+<td>各発言の <code>id</code>（発言番号。ない古い形式では先頭からの順番）、<code>start</code>、<code>speaker</code>（あれば）、<code>text</code></td>
+</tr>
+<tr>
+<td>議事録 md</td>
+<td>下の「対象の行」</td>
+</tr>
+<tr>
+<td>用語集</td>
+<td>誤変換例 → 正式表記の置き換え（<code>check_coverage.py</code> と同じ <code>load_glossary</code>・<code>correct</code> を使う）</td>
+</tr>
+<tr>
+<td><code>setting.xlsx</code></td>
+<td>「自己点検」シートの基準の値（下の「設定」）</td>
+</tr>
+<tr>
+<td>前回の <code>.evidence.xlsx</code></td>
+<td>あれば、人が書き込んだ正解とメモを引き継ぐ</td>
+</tr>
+</tbody>
+</table>
+<h3>対象の行（REQ-B01）</h3>
+<table>
+<thead>
+<tr>
+<th>md の行</th>
+<th>扱い</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1ページ目の欄（【会議要旨】【決定事項】【TODO】【残論点】【参考】）の <code>-</code> の項目</td>
+<td>対象。「欄・見出し」は欄の名前</td>
+</tr>
+<tr>
+<td>【会議内容】の本文（やり取りの字下げを含む）</td>
+<td>対象。「欄・見出し」は直前の <code>##</code> 見出し</td>
+</tr>
+<tr>
+<td><code>#</code> の題名、冒頭の表（<code>|</code> で始まる行）、<code>##</code> 見出し、<code>###</code> 以下の小見出し、欄の名前だけの行</td>
+<td>対象外</td>
+</tr>
+<tr>
+<td><code>&gt;</code> の注記、<code>※記</code> の注記、画像の枠（<code>[…]</code> だけの行）、「なし」「特になし」</td>
+<td>対象外</td>
+</tr>
+</tbody>
+</table>
+<p>行の内容語は、末尾の <code>(氏名)</code>、<code>【…】</code> の印、TODO の <code>（担当：…、期限：…）</code> を除いてから、<code>check_coverage.py</code> と同じ決まり（漢字2字以上、カタカナ2字以上、英字で始まる語、数字）で取り出す。内容語が1つもない行は数えない。</p>
+<h2>結び付けの決まり（REQ-B02）</h2>
+<p>行の内容語を L、発言の内容語を S とする（どちらも用語集で誤変換を直した後）。</p>
+<ol>
+<li>共通の語の数 n：L の語のうち、発言の文に入っている語の数（長い漢字語は、2字ずつに区切った半分以上が入っていればよい。<code>check_coverage.py</code> の <code>contained</code> と同じ）。</li>
+<li>割合 r：n ÷（L と S の語の数の少ない方）。1 を超えたら 1。</li>
+<li>n が「最低の共通語数」（ただし L の語の数がそれより少なければ L の語の数）以上で、r が「最低の割合」以上なら、結び付けの候補にする。</li>
+<li>候補を n の多い順 → r の大きい順 → 発言番号の順に並べ、「1行あたりの上限」まで取る。報告には発言番号の順で載せる。</li>
+</ol>
+<p>AI も乱数も使わないので、同じ入力からはいつも同じ結果になる。</p>
+<h2>点数（REQ-B03）</h2>
+<table>
+<thead>
+<tr>
+<th>値</th>
+<th>求め方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>拾うべき発言</td>
+<td>内容語（重なりを除く）が「拾うべき発言の最低語数」以上ある発言。あいづち・短い返事は入らない</td>
+</tr>
+<tr>
+<td>拾えている割合</td>
+<td>拾うべき発言のうち、どれかの行に結び付いた発言の割合</td>
+</tr>
+<tr>
+<td>根拠の見つからない行</td>
+<td>対象の行のうち、結び付いた発言が1つもない行の数と、対象の行に対する割合</td>
+</tr>
+</tbody>
+</table>
+<h2>出力（REQ-B04〜B06・B09）</h2>
+<p>議事録 md と同じ <code>evidence_log/</code> に、次の3つを書く。</p>
+<table>
+<thead>
+<tr>
+<th>ファイル</th>
+<th>中身</th>
+<th>だれが読むか</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;名前&gt;_議事録.evidence.md</code></td>
+<td>点数、1. 拾えていない発言（発言番号・時刻・話者・発言）、2. 根拠の見つからない行、3. 行ごとの根拠（発言番号と時刻）、4. 人の正解との比較（正解があるとき）</td>
+<td>書き手の Claude、レビュー Agent、記録者</td>
+</tr>
+<tr>
+<td><code>&lt;名前&gt;_議事録.evidence.json</code></td>
+<td>件数・割合・使った基準の値・行ごとの結び付け</td>
+<td>評価の記録</td>
+</tr>
+<tr>
+<td><code>&lt;名前&gt;_議事録.evidence.xlsx</code></td>
+<td>「結び付け」シート（md の行番号・欄・見出し・議事録の行・自動の根拠・<strong>正解の根拠</strong>・メモ）、「発言」シート（発言番号・時刻・話者・発言・拾うべき発言か・結び付いた行）、「使い方」シート</td>
+<td>記録者（正解を書き込む）</td>
+</tr>
+</tbody>
+</table>
+<p>画面には、拾えている割合と根拠の見つからない行の数を1行で出す。</p>
+<h3>正解の書き込みと引き継ぎ（REQ-B06）</h3>
+<ul>
+<li>記録者は「結び付け」シートの黄色の「正解の根拠」列に、根拠の発言番号を書く。区切りは <code>,</code>・<code>、</code>・空白、続いた番号は <code>12-14</code>（<code>〜</code>・<code>~</code>・<code>－</code> も可。前後に空白があってもよい）。根拠がない行は「なし」。空欄の行は比較に使わない（決定事項・TODO の行だけ書いてもよい）。「正解の根拠」と「メモ」の列は文字列の書式にしておく（<code>12-14</code> が日付に、<code>1,234</code> が数に変わらないため）。</li>
+<li>作り直すとき、前回のファイルに正解かメモが1つでも書いてあれば、前回のファイルを <code>evidence_log/old/</code> へ移し（同じ名前があれば日時を付ける。<code>paths.move_into</code>）、正解とメモを「議事録の行」の文が同じ行へ引き継ぐ。同じ文の行が複数あるときは、上から何番目かで対応させる。文が変わって引き継げなかった正解とメモは、報告の4章に一覧で出す（前回のファイルは old/ に残る）。</li>
+<li>前回のファイルが Excel で開かれていて移せない・書けないときは（書き込みがない場合も）、閉じるよう表示して止める（何も書き換えない）。</li>
+<li>書き込んだ番号のうち、数として読めないもの・範囲が逆のもの（<code>14-12</code>）・文字起こしにない番号・同じ行での重複は、行と理由を報告の4章に出し、比較には使わない。</li>
+</ul>
+<h2>人の正解との比較（REQ-B07）</h2>
+<p>正解が書かれた行だけで数える。</p>
+<table>
+<thead>
+<tr>
+<th>値</th>
+<th>求め方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>正解の結び付きのうち自動でも付いた割合</td>
+<td>(行, 発言) の組で、正解と自動の両方にある数 ÷ 正解の組の数</td>
+</tr>
+<tr>
+<td>自動の結び付きのうち正解にもある割合</td>
+<td>同じ数 ÷ その行の自動の組の数</td>
+</tr>
+<tr>
+<td>根拠の有無の一致</td>
+<td>「根拠あり／なし」の判定が、正解と自動で一致した行の数</td>
+</tr>
+<tr>
+<td>正解で数えた拾えている割合</td>
+<td>対象の行のすべてに正解があるときだけ出す</td>
+</tr>
+</tbody>
+</table>
+<p>AI に結び付けを任せることになったら、AI の結び付けもこの比較で正解と比べる（要件定義書 7.1）。今は AI の結び付けは作らない。</p>
+<h2>設定（REQ-B08）</h2>
+<p><code>setting.xlsx</code> の「自己点検」シート。<code>src/setting.py</code> の <code>DEFAULTS</code>（既定値）と <code>RANGES</code>（入力できる範囲）にあり、<code>number()</code> で範囲を確かめて読む。範囲の外なら <code>setting.xlsx：&lt;キー&gt; は … で指定してください（今の値 …）</code> と表示して止まる。</p>
+<table>
+<thead>
+<tr>
+<th>キー</th>
+<th>項目</th>
+<th>既定値</th>
+<th>入力できる値</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>evidence_min_shared</code></td>
+<td>結び付ける最低の共通語数</td>
+<td>2</td>
+<td>1〜10 の整数</td>
+</tr>
+<tr>
+<td><code>evidence_min_ratio</code></td>
+<td>結び付ける最低の割合</td>
+<td>0.5</td>
+<td>0.1〜1.0</td>
+</tr>
+<tr>
+<td><code>evidence_max_links</code></td>
+<td>1行あたりの根拠の上限</td>
+<td>5</td>
+<td>1〜20 の整数</td>
+</tr>
+<tr>
+<td><code>evidence_target_min_tokens</code></td>
+<td>拾うべき発言の最低語数</td>
+<td>3</td>
+<td>1〜10 の整数</td>
+</tr>
+</tbody>
+</table>
+<h2>分かっている限界</h2>
+<ul>
+<li>【会議要旨】のように複数の発言をまとめた行は、1つの発言との共通語が少ないので、根拠の見つからない行になりやすい（結び付けは発言1つずつと比べるため）。正解データで比べてから扱いを決める（ISSUE-035）。</li>
+<li>内容語が1つだけの短い行（「当番表を作ってほしい。」など）は、その語を含む発言すべてが候補になり、上限まで結び付きやすい。</li>
+<li>言い換えて書いた行（文字起こしと語が違う行）は結び付かない。語の意味までは見ない。</li>
+</ul>
+<h2>ほかの機能との関係</h2>
+<ul>
+<li><code>check_coverage.py</code> の「抜けの候補」は、発言の語が議事録全体のどこかにあるかを見る。この機能は、議事録の行ごとに根拠の発言を決めるので、「拾えていない発言」は抜けの候補より厳しい（語が別々の行に散っていると拾えていない扱いになる）。どちらも機械的な候補で、最後は人が判断する。</li>
+<li>レビュー Agent（<code>minutes-reviewer</code>、OpenAI のときは <code>openai_review.py</code>）は、<code>.evidence.md</code> の冒頭から2章まで（点数・拾えていない発言・根拠の見つからない行）を、自己点検の結果と一緒に読む（観点1「付け足し」・観点4「抜け」の手がかり）。3章（行ごとの根拠）は議事録の行の写しで量が多いので渡さない（<code>check_evidence.review_part</code>）。</li>
+</ul>
+<h2>処理時間とレビューの量（2026/12/13 に測定）</h2>
+<p>実際の会議1件（約65分・561発言、議事録 183行）で測った。測ったのはクラウドの作業環境（4コア）で、用語集なし。</p>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>根拠の結び付けと採点の処理時間</td>
+<td>約0.7〜0.8秒（3回）。自己点検（<code>check_coverage.py</code>）は約0.2秒</td>
+</tr>
+<tr>
+<td><code>.evidence.md</code> 全体</td>
+<td>約3.7万字（うち3章「行ごとの根拠」が約3.4万字）</td>
+</tr>
+<tr>
+<td>レビュー Agent に渡す部分（冒頭〜2章）</td>
+<td>約3,100字。今のレビューの資料（文字起こし約1.8万字・議事録約2.1万字・自己点検ほか）に対して1割未満の増加</td>
+</tr>
+</tbody>
+</table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
+<li>版数：Ver0.8（2026/12/13。7章を追加。4章は GitHub Issue #33 の変更で入る）</li>
 <li>位置づけ：<a href="#requirements">要件定義書</a> の要件を満たすかを確かめるテスト項目の正本（AI が読み書きする。人は HTML で読む）。どの要件も1つ以上のテスト項目で確かめる。</li>
 <li>移行中：既存のテスト項目（<code>会議パターン対応_テスト項目.md</code>）は、GitHub Issue #18 でこのファイルに移す。</li>
 <li>種類：自動（pytest。関数名に T-ID を入れる）／Agent（<code>minutes-test-checker</code> が判定）／人（記録者が判定）</li>
@@ -1825,6 +2156,91 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>人</td>
 <td>記録者が <code>setting/setting.xlsx</code> を開き、足したシートと項目を読む</td>
 <td>何の値か・変えるとどうなるかが説明から分かる</td>
+</tr>
+</tbody>
+</table>
+<h2>7. 議事録の根拠の結び付けと採点（GitHub Issue #45）</h2>
+<p>テストコード：<code>tests/test_evidence.py</code>。架空の文字起こし・議事録・用語集を一時フォルダに作って確かめる（実際の会議は使わない）。</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>要件</th>
+<th>種類</th>
+<th>確かめ方</th>
+<th>合格の条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T-B01</td>
+<td>REQ-B01</td>
+<td>自動</td>
+<td>題名・冒頭の表・見出し・小見出し・注記・画像の枠・「なし」を含む架空の議事録 md から、対象の行を取り出す</td>
+<td>欄の項目と【会議内容】の本文だけが取り出され、欄の名前か直前の見出しが付く。md の行番号が合っている</td>
+</tr>
+<tr>
+<td>T-B02</td>
+<td>REQ-B02</td>
+<td>自動</td>
+<td>架空の文字起こしと議事録で結び付ける。用語集の誤変換例で書かれた発言も入れる。同じ入力で2回実行する</td>
+<td>期待した発言番号に結び付き、関係のない発言は付かない。誤変換を直した発言にも結び付く。上限の数を超えない。2回の結果が同じ</td>
+</tr>
+<tr>
+<td>T-B03</td>
+<td>REQ-B03</td>
+<td>自動</td>
+<td>結び付けの結果から点数を出す</td>
+<td>拾うべき発言の数・拾えている割合・根拠の見つからない行の数と割合が手計算と一致する。あいづちは拾うべき発言に入らない</td>
+</tr>
+<tr>
+<td>T-B04</td>
+<td>REQ-B04・B05・B09</td>
+<td>自動</td>
+<td>架空の会議でコマンドを実行する</td>
+<td>議事録 md の中身が実行の前後で変わらない。議事録 md と同じフォルダに <code>.evidence.md</code>・<code>.evidence.json</code>・<code>.evidence.xlsx</code> ができる。報告に、拾えていない発言（番号・時刻・話者・発言）、根拠の見つからない行、行ごとの根拠の番号と時刻がある</td>
+</tr>
+<tr>
+<td>T-B05</td>
+<td>REQ-B06</td>
+<td>自動</td>
+<td>「正解の根拠」に、番号・範囲（<code>12-14</code>・<code>〜</code>・空白入りの <code>12 - 14</code>）・「なし」・逆の範囲・文字起こしにない番号・重複・数でない文字を書いて読む。出した Excel の書式を見る</td>
+<td>正しい番号と範囲は読め、「なし」は根拠なしになる。問題のあるものは、行と理由が報告に出て、比較に使われない。「正解の根拠」と「メモ」の列が文字列の書式になっている</td>
+</tr>
+<tr>
+<td>T-B06</td>
+<td>REQ-B06</td>
+<td>自動</td>
+<td>正解とメモを書いた <code>.evidence.xlsx</code> があるところで、議事録の1行を書き換えてから再実行する。同じ文の行が2つある場合、メモだけを書いた行を書き換えた場合、前回のファイルが移せない・書けない場合（開いている。書き込みがない場合も）も試す</td>
+<td>前回のファイルが <code>old/</code> に残り、文が同じ行の正解とメモが新しいファイルに引き継がれる。同じ文の行は取り違えない。書き換えた行の正解とメモは報告に出る。移せない・書けない場合は、閉じるよう表示して止まり、ファイルは変わらない</td>
+</tr>
+<tr>
+<td>T-B07</td>
+<td>REQ-B07</td>
+<td>自動</td>
+<td>一部の行だけに正解を書いて比べる。全部の行に書いた場合も比べる</td>
+<td>2つの割合と根拠の有無の一致数が手計算と一致する。正解で数えた拾えている割合は、全部の行に書いたときだけ出る</td>
+</tr>
+<tr>
+<td>T-B08</td>
+<td>REQ-B08</td>
+<td>自動</td>
+<td>配布する <code>setting.xlsx</code>、「自己点検」シートがないもの、空欄、範囲の外の値（整数の項目に小数も）を読む</td>
+<td>最初の3つは既定値になる。範囲の外は、キーと入力できる値を示して止まる。配布する <code>setting.xlsx</code> の「既定値」列がコードの既定値と同じ</td>
+</tr>
+<tr>
+<td>T-B09</td>
+<td>REQ-B04・B09</td>
+<td>Agent・自動</td>
+<td>議事録作成スキル（⑤）、レビュー Agent の指示、<code>openai_review.py</code> を読む</td>
+<td>⑤で実行する手順があり、書き手はこの結果で議事録を直さないと書いてある。レビュー Agent（Claude・OpenAI の両方）が <code>.evidence.md</code> の冒頭から2章までを読み、3章（行ごとの根拠）は読まない</td>
+</tr>
+<tr>
+<td>T-B10</td>
+<td>REQ-B01〜B04</td>
+<td>人</td>
+<td>記録者が、実際の会議1件で実行した <code>.evidence.md</code> を見る</td>
+<td>拾えていない発言と根拠の見つからない行の一覧が、確かめる手がかりとして使える量と中身になっている（多すぎて読めない、明らかな誤りばかり、になっていない）</td>
 </tr>
 </tbody>
 </table></section><section id="patterns"><h2>要件定義書（会議パターン）</h2><ul>
@@ -3378,6 +3794,7 @@ py -3.12 -m venv .venv-diar4
 │   ├─ fill_gaps.py        ③ 抜けの補完
 │   ├─ speaker_samples.py  話者対応表を作るための発言例の表示
 │   ├─ check_coverage.py   ⑤ 自己点検
+│   ├─ check_evidence.py   ⑤ 根拠の結び付けと採点（知らせるだけ）
 │   ├─ import_text.py      テキスト（Teams・Notion）の取り込み・話者の対応付け
 │   ├─ make_docx.py        ⑥ Word 出力
 │   ├─ glossary_tool.py    用語集の読み出し・⑦ 追加候補の抽出
@@ -3426,6 +3843,7 @@ transcripts/&lt;名前&gt;/&lt;名前&gt;.speakers.txt（話者記号付きの�
    ▼
 output_MeetingMinutes/&lt;名前&gt;/evidence_log/&lt;名前&gt;_議事録.md
    │ ⑤ 自己点検          check_coverage.py [.venv]      抜け・根拠のない語の候補を出し、④に戻って直す
+   │                     check_evidence.py [.venv]      議事録の各行を根拠の発言と結び付けて採点する（直さない）
    │ ⑥ Word 出力         make_docx.py      [.venv]      python-docx
    ▼
 output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 記録者が確認・修正して最終成果物にする（古い版は old/）
@@ -3834,6 +4252,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 </tbody>
 </table>
 <p>一覧は機械的な候補。最後は Claude または記録者が、文字起こしと議事録を見て判断する。</p>
+<p>続けて <code>src/check_evidence.py</code> で、議事録の各行を根拠の発言（発言番号）と結び付け、拾えている割合と根拠の見つからない行を出す。結果は知らせるだけで、議事録は直さない。要件は要件定義書 7章、動きは仕様書「議事録の根拠の結び付けと採点」。</p>
 <h3>5.7 ⑥ Word 出力 <code>src/make_docx.py</code></h3>
 <pre><code class="language-powershell">$env:PYTHONUTF8=1; .venv\Scripts\python src\make_docx.py output_MeetingMinutes\&lt;名前&gt;\evidence_log\&lt;名前&gt;_議事録.md --type &lt;チェックイン|ヒアリング|その他&gt;
 </code></pre>
@@ -7111,7 +7530,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 3. 抜けをなくす自己点検の段を設ける：ISSUE-015
 4. 会議の種類ごとの書式：ISSUE-003、ISSUE-013
 5. 処理時間と実行環境：ISSUE-012、ISSUE-002</p>
-<p><strong>次の検証</strong>：用語集を確認したうえで、用語集＋話者対応表を渡す追加試行を行い、上の表がどこまで改善するかを測る。</p></div></details></section><section id="issue"><h2>Issue</h2><ul class="legend"><li><span class="st st-未着手">未着手</span> 起票しただけ</li><li><span class="st st-検討中">検討中</span> 選択肢を出して議論している</li><li><span class="st st-決定">決定</span> 方針は決まったが、対応が残っている</li><li><span class="st st-済">済</span> 対応まで終わった</li><li><span class="st st-保留">保留</span> 今は決めない</li></ul><div class="filters"><button data-filter="">すべて（32）</button><button data-filter="未着手">未着手（1）</button><button data-filter="検討中">検討中（7）</button><button data-filter="決定">決定（3）</button><button data-filter="済">済（20）</button><button data-filter="保留">保留（1）</button></div><table class="issues"><thead><tr><th>ID</th><th>題名</th><th>区分</th><th>状態</th></tr></thead><tbody><tr data-status="済"><td><a href="#issue-001">ISSUE-001</a></td><td>話者分離をどう行うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-002">ISSUE-002</a></td><td>文字起こしの入力元（Whisper / Teams）</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-003">ISSUE-003</a></td><td>議事録の書式（見出し・発言者表記・文体）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-004">ISSUE-004</a></td><td>何を書き、何を省くか（取捨選択の基準）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-005">ISSUE-005</a></td><td>社内用語・略称の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-006">ISSUE-006</a></td><td>人名の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-007">ISSUE-007</a></td><td>不確かさの印（【推定】【要確認】など）をどう扱うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-008">ISSUE-008</a></td><td>会議情報（日時・場所・所属・資料）の入手元</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-009">ISSUE-009</a></td><td>決定事項・宿題の欄を設けるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-010">ISSUE-010</a></td><td>人手版（R）を正解とみなせるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-011">ISSUE-011</a></td><td>文字起こしの取りこぼし（長い発言が数文字に潰れる）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-012">ISSUE-012</a></td><td>処理時間（CPU だけでは会議の数倍かかる）</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-013">ISSUE-013</a></td><td>画面共有された資料をどう議事録に入れるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-014">ISSUE-014</a></td><td>Claude が印を付けずに誤った語に言い換えた（無断推定）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-015">ISSUE-015</a></td><td>聞き取りにくい箇所・短い発言の拾い漏れ</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-016">ISSUE-016</a></td><td>Bさんヒアリングの人手版（R）で確認したい箇所</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-017">ISSUE-017</a></td><td>議事録作成（Claude）をどこで動かすか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-018">ISSUE-018</a></td><td>処理の高速化</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="保留"><td><a href="#issue-019">ISSUE-019</a></td><td>ノイズの多い音声・テキストへの対応</td><td>論点</td><td><span class="st st-保留">保留</span></td></tr><tr data-status="未着手"><td><a href="#issue-020">ISSUE-020</a></td><td>議事録作成（④）を Claude 以外で代替できるか</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="検討中"><td><a href="#issue-021">ISSUE-021</a></td><td>無音・雑音の区間に Whisper が文を作り出す（幻覚）</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-022">ISSUE-022</a></td><td>2名の会議で話者分離がほぼ機能しない</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-023">ISSUE-023</a></td><td>やり取りの字下げ・画像の枠の位置・話者の【推定】の付け方</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-024">ISSUE-024</a></td><td>話者分離（pyannote）は議事録の精度にどこまで貢献しているか</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-025">ISSUE-025</a></td><td>Whisper に用語集を渡すか（文字起こしの段階で誤変換を減らす）</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-026">ISSUE-026</a></td><td>話者分離をしない会議で、抜けの補完が働かない・補完でまた潰れる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-027">ISSUE-027</a></td><td>議事録のレビュー Agent（書き手と独立した点検）と Agent の設定</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-028">ISSUE-028</a></td><td>推測の言い方が議事録で言い切りに変わる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-029">ISSUE-029</a></td><td>会議音声の保管場所</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="検討中"><td><a href="#issue-030">ISSUE-030</a></td><td>決定台帳の運用ルール</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="決定"><td><a href="#issue-032">ISSUE-032</a></td><td>話者分離のモデルの選択</td><td>要件</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-033">ISSUE-033</a></td><td>設定値の外出し</td><td>論点</td><td><span class="st st-済">済</span></td></tr></tbody></table><h3>Issue の内容</h3><details id="issue-001" class="doc"><summary>ISSUE-001　話者分離をどう行うか（済）</summary><div class="doc-body"><table>
+<p><strong>次の検証</strong>：用語集を確認したうえで、用語集＋話者対応表を渡す追加試行を行い、上の表がどこまで改善するかを測る。</p></div></details></section><section id="issue"><h2>Issue</h2><ul class="legend"><li><span class="st st-未着手">未着手</span> 起票しただけ</li><li><span class="st st-検討中">検討中</span> 選択肢を出して議論している</li><li><span class="st st-決定">決定</span> 方針は決まったが、対応が残っている</li><li><span class="st st-済">済</span> 対応まで終わった</li><li><span class="st st-保留">保留</span> 今は決めない</li></ul><div class="filters"><button data-filter="">すべて（35）</button><button data-filter="未着手">未着手（3）</button><button data-filter="検討中">検討中（8）</button><button data-filter="決定">決定（3）</button><button data-filter="済">済（20）</button><button data-filter="保留">保留（1）</button></div><table class="issues"><thead><tr><th>ID</th><th>題名</th><th>区分</th><th>状態</th></tr></thead><tbody><tr data-status="済"><td><a href="#issue-001">ISSUE-001</a></td><td>話者分離をどう行うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-002">ISSUE-002</a></td><td>文字起こしの入力元（Whisper / Teams）</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-003">ISSUE-003</a></td><td>議事録の書式（見出し・発言者表記・文体）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-004">ISSUE-004</a></td><td>何を書き、何を省くか（取捨選択の基準）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-005">ISSUE-005</a></td><td>社内用語・略称の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-006">ISSUE-006</a></td><td>人名の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-007">ISSUE-007</a></td><td>不確かさの印（【推定】【要確認】など）をどう扱うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-008">ISSUE-008</a></td><td>会議情報（日時・場所・所属・資料）の入手元</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-009">ISSUE-009</a></td><td>決定事項・宿題の欄を設けるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-010">ISSUE-010</a></td><td>人手版（R）を正解とみなせるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-011">ISSUE-011</a></td><td>文字起こしの取りこぼし（長い発言が数文字に潰れる）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-012">ISSUE-012</a></td><td>処理時間（CPU だけでは会議の数倍かかる）</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-013">ISSUE-013</a></td><td>画面共有された資料をどう議事録に入れるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-014">ISSUE-014</a></td><td>Claude が印を付けずに誤った語に言い換えた（無断推定）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-015">ISSUE-015</a></td><td>聞き取りにくい箇所・短い発言の拾い漏れ</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-016">ISSUE-016</a></td><td>Bさんヒアリングの人手版（R）で確認したい箇所</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-017">ISSUE-017</a></td><td>議事録作成（Claude）をどこで動かすか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-018">ISSUE-018</a></td><td>処理の高速化</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="保留"><td><a href="#issue-019">ISSUE-019</a></td><td>ノイズの多い音声・テキストへの対応</td><td>論点</td><td><span class="st st-保留">保留</span></td></tr><tr data-status="未着手"><td><a href="#issue-020">ISSUE-020</a></td><td>議事録作成（④）を Claude 以外で代替できるか</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="検討中"><td><a href="#issue-021">ISSUE-021</a></td><td>無音・雑音の区間に Whisper が文を作り出す（幻覚）</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-022">ISSUE-022</a></td><td>2名の会議で話者分離がほぼ機能しない</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-023">ISSUE-023</a></td><td>やり取りの字下げ・画像の枠の位置・話者の【推定】の付け方</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-024">ISSUE-024</a></td><td>話者分離（pyannote）は議事録の精度にどこまで貢献しているか</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-025">ISSUE-025</a></td><td>Whisper に用語集を渡すか（文字起こしの段階で誤変換を減らす）</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-026">ISSUE-026</a></td><td>話者分離をしない会議で、抜けの補完が働かない・補完でまた潰れる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-027">ISSUE-027</a></td><td>議事録のレビュー Agent（書き手と独立した点検）と Agent の設定</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-028">ISSUE-028</a></td><td>推測の言い方が議事録で言い切りに変わる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-029">ISSUE-029</a></td><td>会議音声の保管場所</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="検討中"><td><a href="#issue-030">ISSUE-030</a></td><td>決定台帳の運用ルール</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="決定"><td><a href="#issue-032">ISSUE-032</a></td><td>話者分離のモデルの選択</td><td>要件</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-033">ISSUE-033</a></td><td>設定値の外出し</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-034">ISSUE-034</a></td><td>議事録の各行を根拠の発言と結び付けて採点する</td><td>要件</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="未着手"><td><a href="#issue-035">ISSUE-035</a></td><td>複数の発言をまとめた行が「根拠の見つからない行」になりやすい</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="未着手"><td><a href="#issue-036">ISSUE-036</a></td><td>議事録 md の欄と見出しの読み方が2か所にある</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr></tbody></table><h3>Issue の内容</h3><details id="issue-001" class="doc"><summary>ISSUE-001　話者分離をどう行うか（済）</summary><div class="doc-body"><table>
 <thead>
 <tr>
 <th>項目</th>
@@ -10590,7 +11009,203 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 <p><code>setting.xlsx</code> に「抜けの補完」「自己点検」シートと項目が増える。既定値のままなら動きは変わらない。数値やモデル名の定数をコードに書くと、テストが不合格になる（設定に移すか、理由を付けて固定値の一覧に載せる）。</p>
 <h2>決定内容</h2>
 <p>2026/12/13 記録者：案 A（今の Excel にそろえる）で、リファクタリングとして進める。PR の前に、新しい設定値がコードに直接書かれていないかを確かめる仕組みも入れる。要件定義書 6章（REQ-V01〜V10）、テスト指示書 6章（T-V01〜T-V12）に反映。</p>
-<p>2026/12/13 済：GitHub Issue #37 の PR 41 で対応し、記録者の OK を得て main にマージした。<code>setting/setting.xlsx</code> に17項目と「抜けの補完」「自己点検」シートを足し、設定値の直書きの検査（<code>tests/test_settings.py</code>）と push 前の見直しの手順（CLAUDE.md）を入れた。要件定義書 6章（REQ-V01〜V10）、仕様書「処理の設定」、テスト指示書 6章（T-V01〜T-V12）に反映済み。T-V11（記録者が Excel の説明を読んで判定）は、記録者の確認待ち。</p></div></details></section></main><script>
+<p>2026/12/13 済：GitHub Issue #37 の PR 41 で対応し、記録者の OK を得て main にマージした。<code>setting/setting.xlsx</code> に17項目と「抜けの補完」「自己点検」シートを足し、設定値の直書きの検査（<code>tests/test_settings.py</code>）と push 前の見直しの手順（CLAUDE.md）を入れた。要件定義書 6章（REQ-V01〜V10）、仕様書「処理の設定」、テスト指示書 6章（T-V01〜T-V12）に反映済み。T-V11（記録者が Excel の説明を読んで判定）は、記録者の確認待ち。</p></div></details><details id="issue-034" class="doc"><summary>ISSUE-034　議事録の各行を根拠の発言と結び付けて採点する（検討中）</summary><div class="doc-body"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>区分</td>
+<td>要件</td>
+</tr>
+<tr>
+<td>状態</td>
+<td>検討中</td>
+</tr>
+<tr>
+<td>起票日</td>
+<td>2026/12/13</td>
+</tr>
+<tr>
+<td>対象会議</td>
+<td></td>
+</tr>
+<tr>
+<td>関連</td>
+<td>GitHub Issue #45（親 #36）、ISSUE-014・015（自己点検）、ISSUE-027（レビュー Agent）、ISSUE-035・036、REQ-B01〜B09、T-B01〜T-B10、src/check_evidence.py</td>
+</tr>
+</tbody>
+</table>
+<h2>何が起きているか・何が分からないか</h2>
+<p>今の自己点検は、数字・用語・発言の中身が議事録全体に入っているかを機械的に調べるが、議事録の1行ごとに根拠の発言がどれかは分からない。AlignMeet のやり方（議事録の各行を根拠の発言と結び付け、拾えている割合を出す）を取り入れたい。</p>
+<h2>根拠</h2>
+<p>AlignMeet と類似ツールの調査（2026/12/13）。AlignMeet は2023年から更新がなく、ライセンスが未定で、今の環境では動かない可能性が高いので、コードは使わずやり方だけ取り入れる。類似ツールの1つは、TODO ごとに根拠の発言番号を必ず付けさせ、番号が実在するかをプログラムで確かめていた。</p>
+<h2>選択肢</h2>
+<table>
+<thead>
+<tr>
+<th>案</th>
+<th>内容</th>
+<th>良い点</th>
+<th>懸念</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>議事録の作り方を変え、書き手に根拠の発言番号を付けさせる</td>
+<td>結び付けが正確になりやすい</td>
+<td>議事録の作り方が変わり、今の結果と比べにくい</td>
+</tr>
+<tr>
+<td>B</td>
+<td>できた議事録を後から機械的に結び付けて採点する。知らせるだけで直さない</td>
+<td>議事録の作り方を変えない。AI を使わないので結果が毎回同じ</td>
+<td>言い換えた行は結び付かない</td>
+</tr>
+<tr>
+<td>C</td>
+<td>B の結び付けを AI に任せる</td>
+<td>言い換えにも強い</td>
+<td>AI の結び付け自体を誤る。人の正解と比べないと信じてよいか分からない</td>
+</tr>
+</tbody>
+</table>
+<h2>ソフトへの影響</h2>
+<p>案 B で実装した（<code>src/check_evidence.py</code>、<code>setting.xlsx</code> の「自己点検」シート、議事録作成スキルの⑤、レビュー Agent が結果を読む）。人が正解の結び付けを書き込む Excel を出し、自動の結び付けと比べられるようにした。</p>
+<h2>決定内容</h2>
+<p>2026/12/13 記録者：議事録の作り方は変えず、できた議事録を後から確かめて採点するだけにする（案 B）。初めは点数と、拾えていない発言・根拠の見つからない行を知らせるだけにし、議事録は自動で書き直さない。AI に任せるか（案 C）は、会議1件で人の正解を作って比べてから決める（要件定義書 7.1）。</p></div></details><details id="issue-035" class="doc"><summary>ISSUE-035　複数の発言をまとめた行が「根拠の見つからない行」になりやすい（未着手）</summary><div class="doc-body"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>区分</td>
+<td>論点</td>
+</tr>
+<tr>
+<td>状態</td>
+<td>未着手</td>
+</tr>
+<tr>
+<td>起票日</td>
+<td>2026/12/13</td>
+</tr>
+<tr>
+<td>対象会議</td>
+<td></td>
+</tr>
+<tr>
+<td>関連</td>
+<td>ISSUE-034、GitHub Issue #45、REQ-B02・B03、T-B03、src/check_evidence.py</td>
+</tr>
+</tbody>
+</table>
+<h2>何が起きているか・何が分からないか</h2>
+<p>根拠の結び付け（ISSUE-034）は、議事録の1行と発言1つずつを比べ、共通の内容語が2語以上あれば結び付ける。【会議要旨】のように2つ以上の発言をまとめた行は、どの発言とも共通の語が1つずつしかないことが多く、「根拠の見つからない行」として出てしまう。逆に、内容語が1つだけの短い行は、その語を含む発言すべてに結び付きやすい。</p>
+<h2>根拠</h2>
+<p>開発中のテスト用の架空の議事録で、「受付件数と夜間受付の体制を確認した。」（2つの発言のまとめ）が根拠なしになった（tests/test_evidence.py の T-B03）。</p>
+<h2>選択肢</h2>
+<table>
+<thead>
+<tr>
+<th>案</th>
+<th>内容</th>
+<th>良い点</th>
+<th>懸念</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>今のままにし、人の正解と比べてから決める</td>
+<td>根拠のない決め方をしない</td>
+<td>会議要旨の行が毎回出る</td>
+</tr>
+<tr>
+<td>B</td>
+<td>近い時刻の発言をまとめて1つと見なして比べる</td>
+<td>まとめた行も結び付く</td>
+<td>関係のない発言まで結び付きやすい</td>
+</tr>
+<tr>
+<td>C</td>
+<td>【会議要旨】を採点の対象から外す</td>
+<td>雑音が減る</td>
+<td>要旨の付け足しを見逃す</td>
+</tr>
+</tbody>
+</table>
+<h2>ソフトへの影響</h2>
+<p>決め方によって、<code>src/check_evidence.py</code> の結び付けの決まりと、要件 REQ-B02 が変わる。</p>
+<h2>決定内容</h2></div></details><details id="issue-036" class="doc"><summary>ISSUE-036　議事録 md の欄と見出しの読み方が2か所にある（未着手）</summary><div class="doc-body"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>区分</td>
+<td>論点</td>
+</tr>
+<tr>
+<td>状態</td>
+<td>未着手</td>
+</tr>
+<tr>
+<td>起票日</td>
+<td>2026/12/13</td>
+</tr>
+<tr>
+<td>対象会議</td>
+<td></td>
+</tr>
+<tr>
+<td>関連</td>
+<td>ISSUE-034、GitHub Issue #45・#19（リファクタリング）、src/check_coverage.py（split_meetings）、src/check_evidence.py（minutes_lines）</td>
+</tr>
+</tbody>
+</table>
+<h2>何が起きているか・何が分からないか</h2>
+<p>議事録 md の欄（【会議要旨】など）・見出し・項目を読み分ける処理が、書式の点検（check_coverage.py）と根拠の結び付け（check_evidence.py）の2か所にある。書式が変わったとき（欄を足すなど）に片方だけ直すと、2つの点検で対象の行が食い違う。</p>
+<h2>根拠</h2>
+<p>push 前の見直し（/simplify）の指摘。今回の変更では、check_coverage.py が別の作業（GitHub Issue #37）で変更中のため、共通にしなかった。</p>
+<h2>選択肢</h2>
+<table>
+<thead>
+<tr>
+<th>案</th>
+<th>内容</th>
+<th>良い点</th>
+<th>懸念</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>check_coverage.py に、行番号・欄・見出し・文を順に返す共通の読み方を1つ作り、両方から使う</td>
+<td>食い違いがなくなる</td>
+<td>check_coverage.py の作り直しが要る</td>
+</tr>
+<tr>
+<td>B</td>
+<td>今のまま</td>
+<td>手間がない</td>
+<td>書式の変更で食い違うおそれ</td>
+</tr>
+</tbody>
+</table>
+<h2>ソフトへの影響</h2>
+<p>案 A なら check_coverage.py と check_evidence.py の両方が変わる（動きは変えない）。GitHub Issue #37 の変更が入った後に、#19 の中で行う案。</p>
+<h2>決定内容</h2></div></details></section></main><script>
 document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.filters button').forEach(x=>x.classList.toggle('on',x===b));
   const f=b.dataset.filter;document.querySelectorAll('table.issues tbody tr').forEach(r=>{r.style.display=!f||r.dataset.status===f?'':'none'});
