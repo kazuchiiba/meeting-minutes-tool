@@ -28,6 +28,7 @@ import json
 import math
 import re
 import unicodedata
+from collections import Counter
 from pathlib import Path
 
 from openpyxl import load_workbook
@@ -103,13 +104,13 @@ WORD = re.compile(r"[一-鿿々]{2,}|[ァ-ヺー]{2,}|[A-Za-z][A-Za-z0-9]+|\d+")
 
 
 def split_meetings(text: str) -> list[dict]:
-    """md を会議ごとに：{"title", "fields": {欄: [項目]}, "headings": [見出し], "content_lines": int}。"""
+    """md を会議ごとに：{"title", "fields": {欄: [項目]}, "headings": [見出し], "body": [本文の行], "seen": {あった欄}}。"""
     meetings, cur, section = [], None, None
     for line in text.splitlines():
         s = line.strip()
         if s.startswith("# ") or cur is None:
             cur = {"title": s[2:].strip() if s.startswith("# ") else "", "fields": {f: [] for f in FIELDS},
-                   "headings": [], "seen": set()}
+                   "headings": [], "body": [], "seen": set()}
             meetings.append(cur)
             section = None
             if s.startswith("# "):
@@ -124,6 +125,8 @@ def split_meetings(text: str) -> list[dict]:
             item = s[2:].strip()
             if item and item not in ("なし", "特になし"):
                 cur["fields"][section].append(item)
+        elif section == CONTENT and s and s[0] not in ">|[":  # 注記・表・画像の枠は除く
+            cur["body"].append(s)
     return [m for m in meetings if m["title"] or m["headings"] or any(m["fields"].values())]
 
 
@@ -190,32 +193,21 @@ def check_format(text: str) -> list[tuple[str, str, str, str]]:
     return found
 
 
-# 話し手の推測・意見の言い方（REQ-W21）。「〜したいと思います」「〜ればと思います」は意思・丁寧な言い回しなので除く（REQ-W24）
+# 話し手の推測・意見の言い方（REQ-W21）
 HEDGE = re.compile(
     r"かも(?:しれ|です|ね|[。、\s]|$)|多分|たぶん|おそらく|恐らく|気がし|気がする|はず(?:で|だ|な|[。、\s]|$)|だろう|でしょう(?!か)|らしい|っぽい|可能性"
-    r"|(?<!たい)(?<!たいな)(?<!れば)(?<!ればな)と思(?:う|い|っ|わ)|(?<!たい)かな(?:と|って|[ぁあ。、\s]|$)"
+    r"|と思(?:う|い|っ|わ)|かな(?:と|って|[ぁあ。、\s]|$)"
 )
-FILLER = re.compile(r"なん(?:だろう|でしょう|て言うん(?:だろう|でしょう|ですか))(?:な|ね)?")  # 話の間をつなぐだけの言い方
+# 推測ではない言い方。話の間をつなぐだけの語と、意思・丁寧な言い回し（〜したいと思います、〜ればと思います。REQ-W24）
+NOT_HEDGE = re.compile(r"なん(?:だろう|でしょう|て言うん(?:だろう|でしょう|ですか))(?:な|ね)?|(?:たい|れば)(?:かな|な)?と思(?:う|い|っ|わ)")
 # 議事録の文に、推測・伝聞・問いの言い方が残っているとみなす語（同じ強さの言い換えを含む）
 KEPT = re.compile(
-    HEDGE.pattern + r"|と思|と考え|考えて|推測|認識|印象|感じ|見込|とのこと|聞いて|ではないか|みたい|よう(?:だ|で|に見|に思)"
+    HEDGE.pattern + r"|と考え|考えて|推測|認識|印象|感じ|見込|とのこと|聞いて|ではないか|みたい|よう(?:だ|で|に見|に思)"
     r"|(?<=[ぁ-ん一-鿿])そう(?:だ|で|な)|要確認|聞き取り不明|か(?:[。、]|$)"
 )
 MATCH_MIN = 2  # 発言と議事録の文が、同じ内容だとみなすのに必要な共通の内容語の数
 MATCH_RATIO = 0.5  # 同じく、発言の内容語のうち議事録の文に含まれる割合
 ORDER_WEIGHT = 6  # 似た文が複数あるとき、話された順番に近い文を選ぶ重み
-
-
-def body_sentences(text: str) -> list[str]:
-    """【会議内容】の本文を文ごとに（見出し・画像の枠・表・注記と、末尾の (氏名) は除く）。"""
-    out, inside = [], False
-    for line in text.splitlines():
-        s = line.strip()
-        if s == CONTENT or s.startswith("# "):
-            inside = s == CONTENT
-        elif inside and s and s[0] not in "#>|[":
-            out += [p for p in re.split(r"(?<=。)", SPEAKER.sub("", s)) if p.strip()]
-    return out
 
 
 def best_match(toks: set[str], sentences: list[str], weight: dict[str, float], at: float | None = None) -> str | None:
@@ -233,18 +225,15 @@ def best_match(toks: set[str], sentences: list[str], weight: dict[str, float], a
 
 def check_hedges(segments: list[dict], minutes_text: str, pairs: list[tuple[str, str]]) -> tuple[list[dict], int]:
     """推測の言い方が言い切りになった候補と、突き合わせた発言・項目の数（REQ-K05）。"""
-    plain = re.sub(r"【推定[^】]*】", "", minutes_text)
-    sentences = [norm(s) for s in body_sentences(plain)]
-    counts: dict[str, int] = {}
-    for s in sentences:
-        for t in set(tokens(s)):
-            counts[t] = counts.get(t, 0) + 1
+    meetings = split_meetings(re.sub(r"【推定[^】]*】", "", minutes_text))
+    sentences = [norm(s) for m in meetings for line in m["body"] for s in re.split(r"(?<=。)", SPEAKER.sub("", line)) if s.strip()]
+    counts = Counter(t for s in sentences for t in set(tokens(s)))
     weight = {t: math.log(1 + len(sentences) / n) for t, n in counts.items()}  # 珍しい語の一致を重くみる
     found, matched = [], 0
     end = max((seg["end"] for seg in segments), default=0) or 1
     for seg in segments:
         for part in re.split(r"(?<=[。？?])|\s+", correct(seg["text"], pairs)):
-            said = FILLER.sub("", part)
+            said = NOT_HEDGE.sub("", part)
             if not HEDGE.search(said):
                 continue
             toks = {t for t in tokens(said) if not HEDGE.fullmatch(t)}
@@ -254,9 +243,11 @@ def check_hedges(segments: list[dict], minutes_text: str, pairs: list[tuple[str,
             matched += 1
             if not KEPT.search(s):
                 found.append({"where": fmt_ts(seg["start"]), "said": part, "written": s})
-    for m in split_meetings(plain):
-        for field in ("【会議要旨】", "【決定事項】", "【残論点】", "【参考】"):
-            for item in m["fields"][field]:
+    for m in meetings:
+        for field, items in m["fields"].items():
+            if field == "【TODO】":  # 動詞で終える欄なので対象外
+                continue
+            for item in items:
                 text = norm(SPEAKER.sub("", item))
                 toks = set(tokens(text))
                 s = best_match(toks, sentences, weight) if toks else None
