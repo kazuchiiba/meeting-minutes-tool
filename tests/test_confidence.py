@@ -62,12 +62,14 @@ def test_T_N01_N03_transcribe_saves_confidence(stem):
 def test_T_N02_N03_fill_gaps_saves_confidence(stem, monkeypatch):
     original = {"id": 1, "start": 0.0, "end": 2.0, "text": "元の文",
                 "no_speech_prob": 0.1, "avg_logprob": -0.2, "compression_ratio": 1.0}
+    stem.with_suffix(".srt").write_text("①の字幕", encoding="utf-8")
     run_fill_gaps(stem, [original], monkeypatch)
     kept, filled = read_json(stem)
     assert kept == original
     assert filled["filled"] and CONFIDENCE.items() <= filled.items()
     for suffix in (".txt", ".speakers.txt"):
         assert Path(f"{stem}{suffix}").read_text(encoding="utf-8") == "[00:00:00] 元の文\n[00:00:29] 補完した文\n"
+    assert stem.with_suffix(".srt").read_text(encoding="utf-8") == "①の字幕"  # ③は .srt を書き換えない
 
 
 def test_T_N04_fill_gaps_accepts_old_json_without_confidence(stem, monkeypatch):
