@@ -97,7 +97,7 @@ def candidates(transcript: Path, minutes: Path) -> None:
             found.append({"種類": "人名", "文字起こしでの表記": m.group(1), "推定した表記": "",
                           "議事録の該当箇所": line.strip()[:100]})
 
-    segments = json.loads(transcript.read_text(encoding="utf-8"))
+    segments = [s for s in json.loads(transcript.read_text(encoding="utf-8")) if not s.get("suspect")]
     counts = Counter(t for s in segments for t in re.findall(r"[A-Za-z]?[゠-ヿー]{3,}|[A-Za-z][A-Za-z0-9]{1,}", s["text"]))
     frequent_min = number("glossary_frequent_min")
     for term, n in counts.most_common():

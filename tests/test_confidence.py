@@ -11,6 +11,8 @@ import numpy as np
 import pytest
 
 import fill_gaps
+import setting
+import suspect
 import transcribe
 
 CONFIDENCE = {"no_speech_prob": 0.7123, "avg_logprob": -0.9877, "compression_ratio": 1.2346}  # 仮の Whisper の値（丸めた後）
@@ -35,6 +37,7 @@ def stem(tmp_path, monkeypatch):
         monkeypatch.setattr(module, "load_audio", lambda path: np.zeros(16000 * 60, dtype=np.float32))
         monkeypatch.setattr(module, "transcript_stem", lambda name: tmp_path / "x")
     monkeypatch.setattr(fill_gaps, "WhisperModel", FakeModel)
+    monkeypatch.setattr(fill_gaps, "SUSPECT", suspect.options(setting.DEFAULTS))  # setting.xlsx の調整に左右されないようにする
     return tmp_path / "x"
 
 
