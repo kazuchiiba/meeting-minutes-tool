@@ -1,15 +1,17 @@
 """pyannote で話者分離し、transcribe.py の結果に話者を付ける。
 
 事前準備:
-    Hugging Face で次の2モデルの利用規約に同意し、トークン(read)を `hf auth login` で保存する
+    Hugging Face で使うモデルの利用規約に同意し、トークン(read)を `hf auth login` で保存する
     (または環境変数 HF_TOKEN に設定する)。
-      https://huggingface.co/pyannote/speaker-diarization-3.1
-      https://huggingface.co/pyannote/segmentation-3.0
+      4.x：https://huggingface.co/pyannote/speaker-diarization-community-1
+      3.1：https://huggingface.co/pyannote/speaker-diarization-3.1 と https://huggingface.co/pyannote/segmentation-3.0
 
 使い方:
-    .venv-diar/Scripts/python src/diarize.py INPUT/xxx.m4a [--speakers N] [--step 0.1] [--min-cluster-size N]
-    (pyannote は faster-whisper と依存が衝突するので、専用の .venv-diar で動かす)
-    --step / --min-cluster-size は、run_pipeline.py から実行すると setting/setting.xlsx の値が渡される。
+    .venv-diar4/Scripts/python src/diarize.py INPUT/xxx.m4a --model 4.x [--speakers N] [--step 0.1]
+    .venv-diar/Scripts/python src/diarize.py INPUT/xxx.m4a --model 3.1 [--speakers N] [--step 0.1] [--min-cluster-size N]
+    (pyannote は faster-whisper と依存が衝突し、3 と 4 も同居できないので、モデルごとに専用の環境で動かす)
+    --model / --step / --min-cluster-size は、run_pipeline.py から実行すると setting/setting.xlsx の値が渡される。
+    pyannote.audio 4 は利用状況（音声の長さ・人数など）を開発元に送る作りなので、必ず止める（REQ-D02）。
 
 入力: transcripts/<name>.json (transcribe.py の出力)
 出力 (transcripts/ 配下):
@@ -24,38 +26,54 @@ import os
 import time
 from pathlib import Path
 
-import torch
-from pyannote.audio import Pipeline
+os.environ["PYANNOTE_METRICS_ENABLED"] = "0"  # 利用状況の送信を止める。pyannote を読み込む前に入れる（REQ-D02）
 
-from audio_io import SAMPLE_RATE, load_audio
-from diar_timing import DEFAULT_STEP, StageTimer, configure
-from merge_speakers import merge
-from paths import transcript_stem
+import torch  # noqa: E402
+from pyannote.audio import Pipeline  # noqa: E402
+
+from audio_io import SAMPLE_RATE, load_audio  # noqa: E402
+from diar_timing import DEFAULT_STEP, StageTimer, configure, set_step  # noqa: E402
+from merge_speakers import merge  # noqa: E402
+from paths import transcript_stem  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "transcripts"
-PIPELINE = "pyannote/speaker-diarization-3.1"
+PIPELINES = {"4.x": "pyannote/speaker-diarization-community-1", "3.1": "pyannote/speaker-diarization-3.1"}
+
+
+def load_pipeline(model: str, step: float, min_cluster_size: int | None):
+    """モデルを読み込んで設定する。(pipeline, 実際に使う最低特徴量数。4.x にはないので None) を返す。"""
+    token = os.environ.get("HF_TOKEN") or True  # なければ `hf auth login` で保存したトークンを使う
+    if model == "3.1":
+        pipeline = Pipeline.from_pretrained(PIPELINES[model], use_auth_token=token)
+        min_cluster_size = configure(pipeline, step, min_cluster_size)
+    else:
+        pipeline = Pipeline.from_pretrained(PIPELINES[model], token=token)
+        set_step(pipeline, step)
+        min_cluster_size = None
+    pipeline.to(torch.device("cpu"))
+    return pipeline, min_cluster_size
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("audio", type=Path)
+    parser.add_argument("--model", choices=PIPELINES, required=True, help="話者分離のモデル（実行する環境と合わせる）")
     parser.add_argument("--speakers", type=int, default=None, help="参加人数が分かっていれば指定")
     parser.add_argument("--name", default=None, help="出力先の名前（既定は音声ファイル名。比較用に分けるときに使う）")
     parser.add_argument("--step", type=float, default=DEFAULT_STEP, help="窓をずらす幅（窓の長さ 10秒に対する割合）")
-    parser.add_argument("--min-cluster-size", type=int, default=None, help="1話者あたりの最低特徴量数（省略時はずらし幅から自動）")
+    parser.add_argument("--min-cluster-size", type=int, default=None, help="1話者あたりの最低特徴量数（3.1 だけ。省略時はずらし幅から自動）")
     args = parser.parse_args()
 
     stem = transcript_stem(args.name or args.audio.stem)
 
     started = time.time()
-    # HF_TOKEN がなければ `hf auth login` で保存したトークンを使う
-    pipeline = Pipeline.from_pretrained(PIPELINE, use_auth_token=os.environ.get("HF_TOKEN") or True)
-    pipeline.to(torch.device("cpu"))
-    min_cluster_size = configure(pipeline, args.step, args.min_cluster_size)
+    pipeline, min_cluster_size = load_pipeline(args.model, args.step, args.min_cluster_size)
     waveform = torch.from_numpy(load_audio(args.audio)).unsqueeze(0)
     timer = StageTimer()
-    diarization = pipeline({"waveform": waveform, "sample_rate": SAMPLE_RATE}, num_speakers=args.speakers, hook=timer)
+    result = pipeline({"waveform": waveform, "sample_rate": SAMPLE_RATE}, num_speakers=args.speakers, hook=timer)
+    # 4.x は複数の結果をまとめて返す。3.1 と同じ、発言の重なりを含む区間を使う
+    diarization = result if args.model == "3.1" else result.speaker_diarization
     elapsed = time.time() - started
     stages = {"モデル・音声の読み込み": round(timer.started - started, 1), **timer.stages}
 
@@ -70,7 +88,8 @@ def main() -> None:
     meta_path = Path(f"{stem}.meta.json")
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
     meta["diarization"] = {
-        "tool": PIPELINE,
+        "model": args.model,
+        "tool": PIPELINES[args.model],
         "num_speakers": args.speakers,
         "segmentation_step": args.step,
         "min_cluster_size": min_cluster_size,

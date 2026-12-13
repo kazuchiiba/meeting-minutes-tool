@@ -1,7 +1,7 @@
 """setting/setting.xlsx（記録者が変えられる処理のパラメータ）の読み出し。run_pipeline.py から使う（.venv）。
 
 Excel の各シートの「キー」列で項目を見分け、「設定値」列の値を使う。空欄・ファイルがない場合は既定値。
-pyannote の .venv-diar には openpyxl がないので、ここで読んだ値をコマンドの引数にして diarize.py に渡す。
+pyannote の .venv-diar・.venv-diar4 には openpyxl がないので、ここで読んだ値をコマンドの引数にして diarize.py に渡す。
 """
 
 import re
@@ -18,8 +18,9 @@ DEFAULTS = {
     "whisper_glossary_max_chars": 120,  # 文字起こし：渡す語の上限（文字数）。Whisper の上限はおよそ100〜150字
     "gap_fill_vad": "pyannote",  # 抜けの補完：話者分離なしのとき発話区間を何で求めるか（docs/issue/issue_md/ISSUE-026）
     "diar_enabled": "しない",  # 話者分離：②（pyannote）を行うか（docs/issue/issue_md/ISSUE-024）
+    "diar_model": "4.x",  # 話者分離：モデル（DIAR_VENVS のどれか。REQ-D01）
     "diar_shift_sec": 2.0,  # 話者分離：10秒の窓をずらす幅（秒）。精度をほぼ保ち約2倍速（ISSUE-018。pyannote 本来は 1.0）
-    "diar_min_cluster_size": AUTO,  # 話者分離：1話者あたりの最低特徴量数
+    "diar_min_cluster_size": AUTO,  # 話者分離：1話者あたりの最低特徴量数（3.1 だけ。REQ-D06）
     "review_agent": "使う",  # 議事録作成：議事録を書いた後、レビュー Agent（.claude/agents/minutes-reviewer.md）に点検させるか
     "review_model": "sonnet",  # 議事録作成：レビュー Agent のモデル（「モデル一覧」シートの名前）
     "split_chars": 20000,  # 議事録作成：文字起こしがこの文字数を超えたら区間に分けて書く（REQ-L01。話している時間で約60分）
@@ -53,18 +54,35 @@ def load(path: Path = SETTING) -> dict:
     return values
 
 
-def diarize_args(values: dict | None = None) -> list[str]:
-    """diarize.py に渡す --step / --min-cluster-size。値がおかしければ理由を示して止める。"""
+# 話者分離のモデル → 実行環境のフォルダ。pyannote.audio の 3 と 4 は1つの環境に同居できない（REQ-D01・D03）
+DIAR_VENVS = {"4.x": ".venv-diar4", "3.1": ".venv-diar"}
+
+
+def diar_model(values: dict | None = None) -> str:
+    """話者分離のモデル（DIAR_VENVS のどれか）を返す。"""
     values = values or load()
+    choice = str(values["diar_model"]).strip()  # Excel では 3.1 が数値になることがある
+    if choice not in DIAR_VENVS:
+        raise SystemExit(f"{SETTING.name}：「話者分離のモデル」は {' / '.join(DIAR_VENVS)} で指定してください（今の値 {choice}）")
+    return choice
+
+
+def diarize_args(values: dict | None = None) -> list[str]:
+    """diarize.py に渡す --model / --step / --min-cluster-size。値がおかしければ理由を示して止める。"""
+    values = values or load()
+    model = diar_model(values)
     shift = float(values["diar_shift_sec"])
     if not SHIFT_RANGE[0] <= shift <= SHIFT_RANGE[1]:
         raise SystemExit(f"{SETTING.name}：窓のずらし幅は {SHIFT_RANGE[0]}〜{SHIFT_RANGE[1]} 秒で指定してください（今の値 {shift}）")
-    args = ["--step", f"{shift / WINDOW_SEC:g}"]
+    args = ["--model", model, "--step", f"{shift / WINDOW_SEC:g}"]
     mcs = values["diar_min_cluster_size"]
     if str(mcs).strip() != AUTO:
         if not (isinstance(mcs, (int, float)) and float(mcs).is_integer() and mcs >= 2):
             raise SystemExit(f"{SETTING.name}：最低特徴量数は「{AUTO}」か 2 以上の整数で指定してください（今の値 {mcs}）")
-        args += ["--min-cluster-size", str(int(mcs))]
+        if model == "3.1":
+            args += ["--min-cluster-size", str(int(mcs))]
+        else:
+            print(f"{SETTING.name}：最低特徴量数（{int(mcs)}）は 3.1 だけの設定なので、{model} では使いません", flush=True)
     return args
 
 

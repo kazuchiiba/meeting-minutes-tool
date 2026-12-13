@@ -1,6 +1,6 @@
 """pyannote の工程別の処理時間の計測と、窓幅などの調整（ISSUE-018）。diarize.py / diar_step_eval.py 共通。
 
-pyannote 3.x は各工程の終わりに hook(工程名, 結果) を呼ぶ。時間のかかる工程（区間検出・埋め込み）は
+pyannote は各工程の終わりに hook(工程名, 結果) を呼ぶ。時間のかかる工程（区間検出・埋め込み）は
 途中でも completed / total 付きで呼ぶので、それを使って進捗と残り時間の見込みをログに出す。
 """
 
@@ -24,11 +24,16 @@ def auto_min_cluster_size(step: float) -> int:
     return max(2, round(DEFAULT_MIN_CLUSTER_SIZE * DEFAULT_STEP / step))
 
 
-def configure(pipeline, step: float = DEFAULT_STEP, min_cluster_size: int | None = None) -> int:
-    """窓（10秒）をずらす幅を窓の長さに対する割合で、最低特徴量数を個数で設定する。
-    min_cluster_size が None なら auto_min_cluster_size(step)。実際に使った最低数を返す。"""
+def set_step(pipeline, step: float) -> None:
+    """窓（10秒）をずらす幅を、窓の長さに対する割合で設定する。"""
     pipeline.segmentation_step = step
     pipeline._segmentation.step = step * pipeline._segmentation.duration
+
+
+def configure(pipeline, step: float = DEFAULT_STEP, min_cluster_size: int | None = None) -> int:
+    """3.1 の、窓をずらす幅（割合）と最低特徴量数（個数）を設定する。
+    min_cluster_size が None なら auto_min_cluster_size(step)。実際に使った最低数を返す。"""
+    set_step(pipeline, step)
     if min_cluster_size is None:
         min_cluster_size = auto_min_cluster_size(step)
     params = pipeline.parameters(instantiated=True)
