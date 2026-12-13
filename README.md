@@ -12,7 +12,8 @@ input/<名前>.m4a（録音）＋ input/<名前>.会議情報.txt（会議名・
    │ ① 文字起こし        src/transcribe.py   faster-whisper large-v3-turbo（CPU）
    │ ② 話者分離（任意）  src/diarize.py      pyannote（CPU）。ON/OFF とモデル（4.x / 3.1）を設定で切り替える
    │ ③ 抜けの補完        src/fill_gaps.py    Whisper が取りこぼした発言を探し直す
-   ▼                     （①〜③は src/run_pipeline.py でまとめて実行する）
+   │ 声の照合（任意）    src/voice_match.py   登録済みの声と照合し、src/voice_review.py の画面で人が確定する
+   ▼                     （①〜③と声の照合は src/run_pipeline.py でまとめて実行する）
 transcripts/<名前>/<名前>.speakers.txt
    │ ④ 議事録の作成      Claude Code の minutes スキル（書き方のルールは .claude/skills/minutes/references/）
    │                     長い録音は src/split_transcript.py で区間に分け、区間ごとに Agent が並行で書く
@@ -158,6 +159,17 @@ SPEAKER_00: 氏名
 - 時間がかかる（CPU で音声の1〜3倍）ので、終わるまで PC をスリープさせないでください（実行中は自動でスリープを抑止しますが、蓋を閉じた時の動作は電源設定に従います）。
 - Teams・Notion の文字起こし（`.vtt` / `.docx` / `.txt` / `.md`）を同じ名前で `input/` に置くと、その話者名を使います（話者分離は不要）。
 - 結果は `transcripts/<名前>/`、工程ごとの処理時間は `transcripts/<名前>/<名前>.timing.json`。
+
+### 声の確認と登録（話者分離をした会議）
+
+```powershell
+# 確認画面を開く（候補がなければ先に照合する）。聞いて「確定」を押すと登録され、次の録音から照合に使われる
+.venv\Scripts\python src\voice_review.py input\<名前>.m4a
+```
+
+- 画面はこの PC の中だけで動き、音声と氏名は外に送りません。登録した声は `private/voices/` に置き、GitHub には上げません。
+- 基準に届かない声には名前を付けません。確定した名前は、会議情報ファイルの話者対応表にも入ります。
+- 照合を使うかと基準の値は `setting/setting.xlsx` で変えられます。
 
 ### ④〜⑦ 議事録の作成〜Word 出力
 

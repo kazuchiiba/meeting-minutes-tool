@@ -1,6 +1,7 @@
 """音声から話者付き文字起こしまでを一括で実行し、工程ごとの処理時間を記録する。
 
-工程：① 文字起こし（.venv）→ ② 話者分離（.venv-diar4 か .venv-diar）→ ③ 抜けの補完（.venv）
+工程：① 文字起こし（.venv）→ ② 話者分離（.venv-diar4 か .venv-diar）→ ③ 抜けの補完（.venv）→ 声の照合（.venv-diar）
+声の照合は、②を行い、登録済みの声があるときだけ行う（REQ-A10）。
 実行中は Windows のスリープを抑止する（検証時、スリープで約7.5時間止まったため）。
 ②を行うかは、会議情報ファイルの「話者分離」欄 ＞ setting/setting.xlsx の順で決める（既定は「しない」。ISSUE-024）。
 ②のモデル（4.x / 3.1）・窓のずらし幅などは setting/setting.xlsx で変えられる（src/setting.py）。
@@ -42,7 +43,8 @@ from pathlib import Path
 
 from paths import transcript_stem
 from setting import (DO, choice, detect_args, diar_model, diar_models, diarize_args, diarize_enabled, estimate, gap_fill_vad,
-                     load, time_ratios, whisper_hotwords)
+                     load, time_ratios, venv_for_version, voice_match_command, voice_match_enabled, whisper_hotwords)
+from voice_store import VOICES, load_ledger
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -119,6 +121,7 @@ def fill_participants(info: Path, speakers: list[str]) -> None:
 
 
 DETECT = "区間検出（pyannote）"
+VOICE = "声の照合"
 
 
 def print_estimate(audio: Path | None, info: Path, mode: str, current: bool) -> None:
@@ -264,6 +267,17 @@ def main() -> None:
             ("② 話者分離", [str(diar_python(model, models)), "src/diarize.py", str(audio), *speakers, *diarize_args(values, models)]),
             ("③ 抜けの補完", [str(PY), "src/fill_gaps.py", str(audio)]),
         ]
+        if voice_match_enabled(values):
+            try:
+                people = load_ledger(VOICES)["people"]
+            except (OSError, ValueError) as e:
+                people = []
+                print(f"{VOICE}：人の台帳を読めないので行いません（{e}）", flush=True)
+            voice_venv = venv_for_version(3, models)  # 声の照合は pyannote 3 の環境で行う
+            if people and not venv_python(voice_venv).exists():
+                print(f"{VOICE}：{voice_venv} がないので行いません", flush=True)
+            elif people:  # 登録済みの声がなければ今までどおり（REQ-A10）
+                steps.append((VOICE, voice_match_command(audio, values)))
 
     # Whisper に渡す語（会議情報ファイル ＞ setting.xlsx。docs/issue/issue_md/ISSUE-025）
     if audio:
@@ -297,6 +311,9 @@ def main() -> None:
                 print(f"{DETECT} が失敗したので、③は Silero VAD で発話区間を求めます", flush=True)
                 timing["gap_fill_vad"] += "（区間検出が失敗したため Silero）"
                 Path(f"{stem}.speech.json").unlink(missing_ok=True)
+                continue
+            if result.returncode != 0 and step_name == VOICE:  # 文字起こしの結果は使えるので止めない（REQ-A10）
+                print(f"{VOICE}が失敗しました。文字起こしの結果はそのまま使えます", flush=True)
                 continue
             if result.returncode != 0:
                 sys.exit(f"{step_name} が失敗しました（終了コード {result.returncode}）")

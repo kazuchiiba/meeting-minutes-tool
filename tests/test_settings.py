@@ -55,6 +55,17 @@ FIXED = {
     "setting.DEFAULT_DIAR_MODELS": "「話者分離モデル一覧」シートがないときの既定の一覧",
     "setting.PYANNOTE_VERSIONS": "このツールが読み込み方を知っている pyannote の版。版を足すにはコードの対応が要る",
     "setting.WINDOW_SEC": "話者分離のモデルが一度に聞く長さ（10秒）。モデルの作りそのもので、変えると精度が落ちるか動かない",
+    "voice_match.MODEL": "声の特徴を出すモデル名（モデルの決まり）。登録済みの声の特徴の控えとも対応する",
+    "voice_match.MIN_SEC": "照合の条件。基準 0.55（setting.xlsx の voice_threshold）はこの条件で決めたので、変えると基準の意味が変わる",
+    "voice_match.WINDOW_SEC": "照合の条件。基準 0.55（setting.xlsx の voice_threshold）はこの条件で決めたので、変えると基準の意味が変わる",
+    "voice_match.SAME_VOICE": "照合の条件。基準 0.55（setting.xlsx の voice_threshold）はこの条件で決めたので、変えると基準の意味が変わる",
+    "voice_match.MIN_GROUP": "照合の条件。基準 0.55（setting.xlsx の voice_threshold）はこの条件で決めたので、変えると基準の意味が変わる",
+    "voice_match.MAX_PER_SPEAKER": "処理時間とメモリを抑えるための上限",
+    "voice_match.CLIPS": "要件（REQ-A03）で決めた音声の数",
+    "voice_match.CLIPS_MATCH": "要件（REQ-A03）で決めた音声の数",
+    "voice_match.CLIP_GAP": "確認画面に同じ発言ばかり並べないための間隔",
+    "voice_review.MAX_BODY": "確認画面が受け取るデータの大きさの上限（安全のための決まり）",
+    "voice_store.MARGIN": "「迷う」とみなす差。照合の条件。基準 0.55（setting.xlsx の voice_threshold）はこの条件で決めたので、変えると基準の意味が変わる",
 }
 
 MODEL_LIKE = re.compile(r"^[\w-]+/[\w.-]*\d[\w.-]*$|large-v|turbo|sonnet|opus|haiku|fable|gpt-|claude-", re.IGNORECASE)
