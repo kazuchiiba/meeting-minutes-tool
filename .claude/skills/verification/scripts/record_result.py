@@ -23,7 +23,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 RESULTS = ROOT / "docs" / "verification" / "results"
-GLOSSARY = ROOT / "docs" / "design" / "議事録作成用の用語集.xlsx"
+sys.path.insert(0, str(ROOT / "src"))
+from paths import GLOSSARY  # 用語集の場所は paths.py だけに書く（REQ-V09）
 
 # 人手版との比較（docs/verification/議事録検証計画.md 4.3）。人が判定して --set で入れる
 MANUAL_KEYS = ["付け足し", "確度の格上げ", "無断推定", "話者誤り", "網羅数", "キーポイント数", "人手版文字数"]
