@@ -19,10 +19,11 @@ import re
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from setting import number
+
 ROOT = Path(__file__).resolve().parent.parent
 WEEKDAYS = "月火水木金土日"
 FIELDS = ["会議名", "日時", "場所", "会議の種類", "記録者", "参加者", "資料", "話者分離", "Whisperに用語集を渡す", "Whisperに渡す追加の語"]
-JST = timezone(timedelta(hours=9))
 UNKNOWN_TIME = "XX:XX-XX:XX"
 
 
@@ -45,6 +46,11 @@ def audio_seconds(audio: Path) -> float | None:
             return (c.duration or 0) / 1_000_000 or None
     except Exception:
         return None
+
+
+def local_time(utc: datetime, values: dict | None = None) -> datetime:
+    """UTC の日時を、setting.xlsx の時差（timezone_hours）の日時にする（REQ-V15）。"""
+    return utc.astimezone(timezone(timedelta(hours=number("timezone_hours", values))))
 
 
 def recording_time(audio: Path) -> tuple[datetime, float] | None:
@@ -70,7 +76,7 @@ def recording_time(audio: Path) -> tuple[datetime, float] | None:
         start = start.replace(tzinfo=timezone.utc)
     if start.year < 2000:  # 1904年・1970年など、記録されていないときの値
         return None
-    return start.astimezone(JST), seconds
+    return local_time(start), seconds
 
 
 def default_datetime(audio: Path) -> str:

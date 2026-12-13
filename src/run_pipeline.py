@@ -41,19 +41,29 @@ from datetime import datetime
 from pathlib import Path
 
 from paths import transcript_stem
-from setting import DIAR_VENVS, DO, diar_model, diarize_args, diarize_enabled, estimate, gap_fill_vad, load, time_ratios, whisper_hotwords
+from setting import (DO, choice, detect_args, diar_model, diar_models, diarize_args, diarize_enabled, estimate, gap_fill_vad,
+                     load, time_ratios, whisper_hotwords)
 
 ROOT = Path(__file__).resolve().parent.parent
-PY = ROOT / ".venv" / "Scripts" / "python.exe"
-PY_DIAR = ROOT / DIAR_VENVS["3.1"] / "Scripts" / "python.exe"  # 区間検出はモデルの設定に関係なく 3.1 の環境で行う
+
+
+def venv_python(venv: str) -> Path:
+    """作業フォルダの中の環境（.venv など）の Python。"""
+    return ROOT / venv / "Scripts" / "python.exe"
+
+
+PY = venv_python(".venv")
 
 ES_CONTINUOUS = 0x80000000
 ES_SYSTEM_REQUIRED = 0x00000001
 
 
-def keep_awake(on: bool) -> None:
-    """Windows のスリープ（アイドル時）を抑止 / 解除する。蓋を閉じた時の動作は電源設定に従う。"""
-    if os.name == "nt":
+def keep_awake(on: bool, values: dict | None = None) -> None:
+    """Windows のスリープ（アイドル時）を抑止 / 解除する。蓋を閉じた時の動作は電源設定に従う。
+
+    setting.xlsx の keep_awake が「しない」なら何もしない（REQ-V14）。
+    """
+    if os.name == "nt" and choice("keep_awake", values) == DO:
         ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | (ES_SYSTEM_REQUIRED if on else 0))
 
 
@@ -127,7 +137,7 @@ def print_estimate(audio: Path | None, info: Path, mode: str, current: bool) -> 
         chosen = parse_list(values_info.get("会議の種類"))
     except ValueError:
         chosen = []
-    ratios, counts = time_ratios()
+    ratios, counts = time_ratios(values)
     print(f"見込みの処理時間（録音 {seconds / 60:.0f}分。過去の記録：①{counts['① 文字起こし']}件・②{counts['② 話者分離']}件・"
           f"③{counts['③ 抜けの補完']}件の中央値。記録がない工程は既定の倍率）", flush=True)
     for code in PATTERNS:
@@ -151,23 +161,29 @@ def print_estimate(audio: Path | None, info: Path, mode: str, current: bool) -> 
 def detect_steps(audio: Path, name: str, timing: dict) -> list[tuple[str, list[str]]]:
     """話者分離なしの③抜けの補完と、その前の区間検出（setting.xlsx の gap_fill_vad が pyannote の場合）。ISSUE-026"""
     fill = [str(PY), "src/fill_gaps.py", str(audio), "--name", name, "--no-diarize"]
-    vad = gap_fill_vad()
-    if vad == "pyannote" and not PY_DIAR.exists():
-        vad = "Silero（.venv-diar がないため）"
+    values = load()
+    vad = gap_fill_vad(values)
+    if vad == "pyannote":
+        venv, args = detect_args(values)
+        py_detect = venv_python(venv)  # 区間検出は pyannote 3 の環境で行う
+        if not py_detect.exists():
+            vad = f"Silero（{venv} がないため）"
     timing["gap_fill_vad"] = vad
     print(f"③ 抜けの補完の発話区間：{vad}", flush=True)
     if vad != "pyannote":
         return [("③ 抜けの補完", fill + ["--vad", "silero"])]
     Path(f"{transcript_stem(name)}.speech.json").unlink(missing_ok=True)  # 前の実行の結果を使わない
-    return [(DETECT, [str(PY_DIAR), "src/detect_speech.py", str(audio), "--name", name]), ("③ 抜けの補完", fill)]
+    detect = [str(py_detect), "src/detect_speech.py", str(audio), "--name", name, *args]
+    return [(DETECT, detect), ("③ 抜けの補完", fill)]
 
 
-def diar_python(model: str) -> Path:
+def diar_python(model: str, models: dict) -> Path:
     """選んだ話者分離のモデルの実行環境の Python。なければ、①を始める前に止める（REQ-D04）。"""
-    python = ROOT / DIAR_VENVS[model] / "Scripts" / "python.exe"
+    venv = models[model][1]
+    python = venv_python(venv)
     if not python.exists():
-        others = " / ".join(m for m in DIAR_VENVS if m != model)
-        sys.exit(f"話者分離のモデル {model} の環境（{DIAR_VENVS[model]}）がありません。README の「環境の作り方」の手順で作るか、"
+        others = " / ".join(m for m in models if m != model)
+        sys.exit(f"話者分離のモデル {model} の環境（{venv}）がありません。README の「環境の作り方」の手順で作るか、"
                  f"setting.xlsx の「話者分離のモデル」を {others} に変えてください")
     return python
 
@@ -240,12 +256,12 @@ def main() -> None:
     else:
         if name != audio.stem:
             sys.exit("音声のみの通常処理では --name は使えません（②話者分離の出力先が音声ファイル名で決まるため）")
-        values = load()
-        timing["diar_model"] = model = diar_model(values)
+        values, models = load(), diar_models()
+        timing["diar_model"] = model = diar_model(values, models)
         print(f"② 話者分離のモデル：{model}", flush=True)
         steps = [
             ("① 文字起こし", [str(PY), "src/transcribe.py", str(audio)]),
-            ("② 話者分離", [str(diar_python(model)), "src/diarize.py", str(audio), *speakers, *diarize_args(values)]),
+            ("② 話者分離", [str(diar_python(model, models)), "src/diarize.py", str(audio), *speakers, *diarize_args(values, models)]),
             ("③ 抜けの補完", [str(PY), "src/fill_gaps.py", str(audio)]),
         ]
 
@@ -259,7 +275,8 @@ def main() -> None:
                 if cmd[1] in ("src/transcribe.py", "src/fill_gaps.py"):
                     cmd += ["--hotwords", hotwords]
 
-    keep_awake(True)
+    awake = load()  # スリープを防ぐか（始めと終わりで同じ値を使う）
+    keep_awake(True, awake)
     try:
         for step_name, cmd in steps:
             started = datetime.now()
@@ -284,7 +301,7 @@ def main() -> None:
             if result.returncode != 0:
                 sys.exit(f"{step_name} が失敗しました（終了コード {result.returncode}）")
     finally:
-        keep_awake(False)
+        keep_awake(False, awake)
     if text:  # テキストの話者名を、会議情報ファイルの参加者欄に入れる
         rows = json.loads(Path(f"{stem}.text.json").read_text(encoding="utf-8"))
         names = list(dict.fromkeys(r["speaker"] for r in rows if r["speaker"]))

@@ -25,14 +25,8 @@ from setting import whisper_options
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "transcripts"
 
-# モデル・装置・計算の精度・探索の幅は setting.xlsx の「文字起こし」シート（GitHub Issue #37）。③抜けの補完も同じ値を使う
-SETTINGS = {
-    **whisper_options(),
-    "language": "ja",
-    "vad_filter": True,
-    # 前の文脈を引き継ぐと長時間音声で同じ文の繰り返し(幻覚)が起きやすいので切る
-    "condition_on_previous_text": False,
-}
+# Whisper の設定は setting.xlsx の「文字起こし」シート（GitHub Issue #37・#48）。③抜けの補完も同じ値を使う
+SETTINGS = whisper_options()
 
 
 def fmt_ts(sec: float, srt: bool = False) -> str:

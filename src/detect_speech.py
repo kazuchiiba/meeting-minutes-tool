@@ -5,7 +5,9 @@
 話者分離の②のうち最初の「区間検出」（約1分）にあたり、声の特徴量（約44分）は計算しない。
 
 使い方（.venv-diar で。HF_TOKEN または `hf auth login` が必要。diarize.py と同じ）:
-    .venv-diar/Scripts/python src/detect_speech.py INPUT/xxx.m4a [--name 名前]
+    .venv-diar/Scripts/python src/detect_speech.py INPUT/xxx.m4a --model pyannote/segmentation-3.0 --min-on 0 --min-off 0 [--name 名前]
+    --model / --min-on / --min-off は、run_pipeline.py から実行すると setting/setting.xlsx の「抜けの補完」シートの値
+    （detect_model・detect_min_on_sec・detect_min_off_sec。REQ-V11）が渡される。
 
 出力: transcripts/<名前>/<名前>.speech.json（[{start, end, speaker: "SPEECH"}]）。
 fill_gaps.py --no-diarize は、このファイルがあれば Silero VAD の代わりに使う。
@@ -24,21 +26,22 @@ from pyannote.audio.pipelines import VoiceActivityDetection
 from audio_io import SAMPLE_RATE, load_audio
 from paths import transcript_stem
 
-SEGMENTATION = "pyannote/segmentation-3.0"
-PARAMS = {"min_duration_on": 0.0, "min_duration_off": 0.0}  # pyannote の推奨値（segmentation-3.0）
-
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("audio", type=Path)
     parser.add_argument("--name", default=None, help="出力先の名前（既定は音声ファイル名）")
+    parser.add_argument("--model", required=True, help="区間検出のモデル（setting.xlsx の detect_model）")
+    parser.add_argument("--min-on", type=float, required=True, help="これより短い発話は区間にしない（秒。detect_min_on_sec）")
+    parser.add_argument("--min-off", type=float, required=True, help="これより短い無音は区間を分けない（秒。detect_min_off_sec）")
     args = parser.parse_args()
+    params = {"min_duration_on": args.min_on, "min_duration_off": args.min_off}
 
     stem = transcript_stem(args.name or args.audio.stem)
     started = time.time()
-    model = Model.from_pretrained(SEGMENTATION, use_auth_token=os.environ.get("HF_TOKEN") or True)
+    model = Model.from_pretrained(args.model, use_auth_token=os.environ.get("HF_TOKEN") or True)
     pipeline = VoiceActivityDetection(segmentation=model)
-    pipeline.instantiate(PARAMS)
+    pipeline.instantiate(params)
     waveform = torch.from_numpy(load_audio(args.audio)).unsqueeze(0)
     speech = pipeline({"waveform": waveform, "sample_rate": SAMPLE_RATE})
     elapsed = time.time() - started
@@ -50,8 +53,8 @@ def main() -> None:
     if meta_path.exists():
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
         meta["speech_detection"] = {
-            "tool": f"{SEGMENTATION}（VoiceActivityDetection）",
-            "params": PARAMS,
+            "tool": f"{args.model}（VoiceActivityDetection）",
+            "params": params,
             "spans": len(spans),
             "speech_sec": round(sum(s["end"] - s["start"] for s in spans), 1),
             "elapsed_sec": round(elapsed, 1),

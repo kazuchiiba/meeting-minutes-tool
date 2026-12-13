@@ -31,11 +31,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from paths import move_into  # noqa: E402
+from setting import publish_max_bytes
 
 REPO = "meeting-minutes-tool"
 DEST = ROOT.parent / "GitHub_Repositories" / f"{REPO}-public"
 TABLE = ROOT / "private" / "公開用の置き換え表.tsv"
-MAX_BYTES = 5 * 1024 * 1024
+MAX_BYTES = publish_max_bytes()  # setting.xlsx の publish_max_mb。5MB より大きくはできない（REQ-V13）
 
 # 許可リスト：書き出すのはここに当てはまるファイルだけ（GitHub Issue #17）
 ALLOW_FILES = {"README.md", "CLAUDE.md", ".gitignore", "requirements-diar.txt", "requirements-diar4.txt",
@@ -147,7 +148,7 @@ def check(dest: Path, table) -> list[str]:
             problems.append(f"{name}：音声・動画のファイル")
             continue  # 中身は読まない
         if (size := f.stat().st_size) > MAX_BYTES:
-            problems.append(f"{name}：{MAX_BYTES // 1024 // 1024}MB を超える（{size:,} バイト）")
+            problems.append(f"{name}：{MAX_BYTES / 1024 / 1024:g}MB を超える（{size:,} バイト）")
             continue  # 中身は読まない
         try:
             text = f"{name}\n{read_text(f)}"

@@ -170,7 +170,7 @@ def t_p09():
     if not rec:
         raise Skip("input/ に録音がない")
     with_rec = setting.estimate(1800, True)
-    no_rec = setting.estimate(1800, True, dict(setting.DEFAULT_RATIOS))
+    no_rec = setting.estimate(1800, True, setting.default_ratios())
     for est in (with_rec, no_rec):
         assert [s for s, _ in est][:2] == ["① 文字起こし", "② 話者分離"] and all(m > 0 for _, m in est), est
     without = [s for s, _ in setting.estimate(1800, False)]
