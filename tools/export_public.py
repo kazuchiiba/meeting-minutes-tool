@@ -137,24 +137,25 @@ def check(dest: Path, table) -> list[str]:
     problems = []
     for f in tree_files(dest):
         rel = f.relative_to(dest)
+        name = rel.as_posix()  # OS によらず「/」区切りで表示する
         if any(p in BLOCK_DIRS for p in rel.parts):
-            problems.append(f"{rel}：上げないフォルダのファイル")
+            problems.append(f"{name}：上げないフォルダのファイル")
         elif not allowed(rel):
-            problems.append(f"{rel}：許可リストにないファイル")
+            problems.append(f"{name}：許可リストにないファイル")
         if is_media(f):
-            problems.append(f"{rel}：音声・動画のファイル")
+            problems.append(f"{name}：音声・動画のファイル")
             continue  # 中身は読まない
         if (size := f.stat().st_size) > MAX_BYTES:
-            problems.append(f"{rel}：{MAX_BYTES // 1024 // 1024}MB を超える（{size:,} バイト）")
+            problems.append(f"{name}：{MAX_BYTES // 1024 // 1024}MB を超える（{size:,} バイト）")
             continue  # 中身は読まない
         try:
-            text = f"{rel}\n{read_text(f)}"
+            text = f"{name}\n{read_text(f)}"
         except (zipfile.BadZipFile, ValueError):
-            problems.append(f"{rel}：中身を文字として読めない（Office として開けない、または UTF-8 でない）。中身を検査できない")
+            problems.append(f"{name}：中身を文字として読めない（Office として開けない、または UTF-8 でない）。中身を検査できない")
             continue
-        problems += [f"{rel}：置き換え表の語「{word}」{len(hits)}件"
+        problems += [f"{name}：置き換え表の語「{word}」{len(hits)}件"
                      for pattern, _, word in table if (hits := pattern.findall(text))]
-        problems += [f"{rel}：メールアドレス {m}"
+        problems += [f"{name}：メールアドレス {m}"
                      for m in sorted(set(re.findall(r"(?<![\w.+-])[\w.+-]+@[\w-]+\.[\w.]+", text))) if not m.endswith(MAIL_OK)]
     return problems
 
