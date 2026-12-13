@@ -60,7 +60,7 @@ def plan(lines: list[str], limit: int) -> list[int]:
         target = size * k
         cands = [i for i in range(1, len(lines)) if abs(cum[i - 1] - target) <= size * WINDOW and (not cuts or i > cuts[-1])]
         if not cands:
-            # 前の切れ目より後ろの行から、目標に最も近い所を選ぶ。選べる行がなければ（1行が長すぎるなど）ここで止める（ISSUE #10）
+            # 前の切れ目より後ろの行から、目標に最も近い所を選ぶ。選べる行がなければ（1行が長すぎるなど）ここで止める（GitHub Issue #10）
             rest = range(cuts[-1] + 1 if cuts else 1, len(lines))
             if not rest:
                 break

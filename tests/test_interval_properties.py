@@ -12,10 +12,11 @@ import pytest
 
 import fill_gaps
 import merge_speakers
+import split_transcript
 
 EPS = 1e-9
 
-hypothesis = pytest.importorskip("hypothesis")
+pytest.importorskip("hypothesis")
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -67,3 +68,14 @@ def test_assign_speaker_properties(iv, turns):
         mid = (start + end) / 2
         nearest = min(_distance(mid, t) for t in turns)
         assert any(t["speaker"] == got and math.isclose(_distance(mid, t), nearest, abs_tol=1e-9) for t in turns)
+
+
+@given(st.lists(st.integers(min_value=0, max_value=300), min_size=1, max_size=30), st.integers(min_value=1, max_value=500))
+def test_plan_properties(lengths, limit):
+    """切れ目は1〜行数-1の間で、増えていく（空の区間ができない）。基準以下なら分けない。"""
+    lines = [f"[00:{i // 60:02}:{i % 60:02}] " + "あ" * n for i, n in enumerate(lengths)]
+    cuts = split_transcript.plan(lines, limit)
+    assert all(0 < c < len(lines) for c in cuts)
+    assert cuts == sorted(set(cuts))
+    if sum(len(l) for l in lines) <= limit:
+        assert cuts == []

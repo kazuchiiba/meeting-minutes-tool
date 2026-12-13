@@ -13,7 +13,7 @@ def fmt_ts(sec: float) -> str:
     return f"{h:02}:{m:02}:{s:02}"
 
 
-UNKNOWN_SPEAKER = "不明"  # 話者区間がないとき（speaker_samples.py の「不明」に合わせる。ISSUE #10）
+UNKNOWN_SPEAKER = "不明"  # 話者区間がないとき（speaker_samples.py の「不明」に合わせる。GitHub Issue #10）
 
 
 def assign_speaker(start: float, end: float, turns: list[dict]) -> str:
