@@ -197,7 +197,7 @@ tests/meeting_patterns/        会議パターン対応の自動テスト
 .claude/skills/                Claude Code のスキル（minutes：議事録作成、dev-cycle・issue・verification など：開発用）
 .claude/agents/                Agent（minutes-reviewer：議事録のレビュー、minutes-test-checker：テストの判定）
 docs/                          設計書・Issue・検証結果
-tools/export_public.py         このリポジトリに上げる公開用コピーを作るスクリプト
+tools/export_public.py         公開用コピーへの書き出しと検査（録音・実名を上げないため）
 ```
 
 ## 守ること・注意
@@ -212,3 +212,29 @@ tools/export_public.py         このリポジトリに上げる公開用コピ�
 - 社内の検証で作ったツールの公開用コピーです。会議のデータ（音声・文字起こし・議事録・用語集・ログ）は含みません。
 - ドキュメント中の人名・社名・部署名は、記号（A、B…、当社、取引先P など）に置き換えています。
 - 公開用コピーは `tools/export_public.py` で作ります（置き換え表は別に管理し、リポジトリには入れません）。
+
+### GitHub への上げ方（作業フォルダからは push しない）
+
+最初の1回だけ、作業フォルダで次を行います（`<作業フォルダ>` は自分の作業フォルダ）。
+
+```powershell
+# 公開用コピーを、作業フォルダの1つ上の GitHub_Repositories の下に作る
+git clone https://github.com/kazuchiiba/meeting-minutes-tool.git ..\GitHub_Repositories\meeting-minutes-tool-public
+# 公開用コピーに、push の直前の検査（pre-push フック）を入れる
+.venv\Scripts\python tools\export_public.py --install-hook
+# 作業フォルダが GitHub の clone なら、push 先を無効にする（誤って push しないため）
+git remote set-url --push origin no_push
+```
+
+上げるたびに、作業フォルダで書き出して検査し、公開用コピーで commit・push します。
+
+```powershell
+.venv\Scripts\python tools\export_public.py --branch <作業ブランチ名>   # 書き出し → 検査（引っかかれば止まる）
+cd ..\GitHub_Repositories\meeting-minutes-tool-public
+git status                      # 変わったファイルを確かめる
+git add <ファイル>               # 1つずつ指定する
+git commit -m "<変更内容>"
+git push -u origin <作業ブランチ名>   # push の直前にも同じ検査が走る
+```
+
+許可リストと検査の中身は `docs/design/仕様書/公開用コピーへの書き出し.md` にあります。
