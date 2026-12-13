@@ -22,6 +22,7 @@ model: sonnet
 | 文字起こし | `transcripts/<名前>/<名前>.txt`（話者付きなら `<名前>.speakers.txt`、テキスト併用なら `<名前>.text.txt` も） |
 | 議事録 | `output_MeetingMinutes/<名前>/evidence_log/<名前>_議事録.md` |
 | 自己点検の結果 | `output_MeetingMinutes/<名前>/evidence_log/<名前>_議事録.check.md`（機械的な候補） |
+| 根拠の結び付け | `output_MeetingMinutes/<名前>/evidence_log/<名前>_議事録.evidence.md`（議事録の行ごとの根拠の発言と、拾えていない発言・根拠の見つからない行。機械的な候補なので、観点1「付け足し」・観点4「抜け」の手がかりとして使い、必ず文字起こしで確かめる） |
 | 会議情報 | `input/<名前>.会議情報.txt` |
 | 書き方のルール | `.claude/skills/minutes/references/writing-rules.md`、`format-spec.md` |
 | 用語集 | `.venv/Scripts/python src/glossary_tool.py dump` の出力 |

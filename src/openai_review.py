@@ -77,6 +77,7 @@ def main() -> None:
         f"# テキストの文字起こし（Teams など。あれば）\n{read(Path(f'{stem}.text.txt'))}",
         f"# 議事録（{minutes.name}）\n{read(minutes)}",
         f"# 自己点検の結果\n{read(evidence / f'{name}_議事録.check.md')}",
+        f"# 根拠の結び付け\n{read(evidence / f'{name}_議事録.evidence.md')}",
         f"# 会議情報\n{read(ROOT / 'input' / f'{name}.会議情報.txt')}",
         f"# 書き方のルール\n{read(RULES / 'writing-rules.md')}",
         f"# 書式の固定仕様\n{read(RULES / 'format-spec.md')}",

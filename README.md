@@ -17,6 +17,7 @@ transcripts/<名前>/<名前>.speakers.txt
    │ ④ 議事録の作成      Claude Code の minutes スキル（書き方のルールは .claude/skills/minutes/references/）
    │                     長い録音は src/split_transcript.py で区間に分け、区間ごとに Agent が並行で書く
    │ ⑤ 自己点検          src/check_coverage.py   抜け・根拠のない語・書式の候補を出し、④に戻って直す
+   │                     src/check_evidence.py   議事録の各行を根拠の発言と結び付けて採点する（知らせるだけ。直さない）
    │ ⑤-2 レビュー        .claude/agents/minutes-reviewer.md   書き手とは別の Agent が点検する（設定で ON/OFF）
    │ ⑥ Word 出力         src/make_docx.py        固定テンプレート（.claude/skills/minutes/assets/）
    │ ⑦ 用語集の追加候補   src/glossary_tool.py
@@ -168,6 +169,8 @@ SPEAKER_00: 氏名
 # ⑤ 自己点検（④で書いた md に対して。抜け・根拠のない語・書式）
 .venv\Scripts\python src\check_coverage.py transcripts\<名前>\<名前>.json output_MeetingMinutes\<名前>\evidence_log\<名前>_議事録.md
 .venv\Scripts\python src\check_coverage.py --format-only output_MeetingMinutes\<名前>\evidence_log\<名前>_議事録.md   # 書式の点検だけ
+# ⑤ 根拠の結び付けと採点（拾えている割合・拾えていない発言・根拠の見つからない行。議事録は書き換えない）
+.venv\Scripts\python src\check_evidence.py transcripts\<名前>\<名前>.json output_MeetingMinutes\<名前>\evidence_log\<名前>_議事録.md
 # ⑥ Word 出力（--type は会議パターン。複数の会議なら "F、A"）
 .venv\Scripts\python src\make_docx.py output_MeetingMinutes\<名前>\evidence_log\<名前>_議事録.md --type D
 # ⑦ 用語集の追加候補

@@ -24,6 +24,17 @@ DEFAULTS = {
     "review_agent": "使う",  # 議事録作成：議事録を書いた後、レビュー Agent（.claude/agents/minutes-reviewer.md）に点検させるか
     "review_model": "sonnet",  # 議事録作成：レビュー Agent のモデル（「モデル一覧」シートの名前）
     "split_chars": 20000,  # 議事録作成：文字起こしがこの文字数を超えたら区間に分けて書く（REQ-L01。話している時間で約60分）
+    "evidence_min_shared": 2,  # 自己点検：行と発言に共通する内容語がこの数以上なら結び付ける（REQ-B02・B08）
+    "evidence_min_ratio": 0.5,  # 自己点検：共通する内容語の割合（行と発言の語の数の少ない方に対する）の下限
+    "evidence_max_links": 5,  # 自己点検：1行に結び付ける発言の上限
+    "evidence_target_min_tokens": 3,  # 自己点検：内容語がこの数以上ある発言を「拾うべき発言」とする（REQ-B03）
+}
+# 数値の項目の入力できる値（下限, 上限）。既定値が整数の項目は整数だけ（REQ-B08）
+RANGES = {
+    "evidence_min_shared": (1, 10),
+    "evidence_max_links": (1, 20),
+    "evidence_min_ratio": (0.1, 1.0),
+    "evidence_target_min_tokens": (1, 10),
 }
 # setting.xlsx に「モデル一覧」シートがない場合の既定の一覧：名前 → (提供元, 呼び出し名, 使える)
 DEFAULT_MODELS = {
@@ -52,6 +63,22 @@ def load(path: Path = SETTING) -> dict:
                 values[row[k]] = row[v]
     wb.close()
     return values
+
+
+def number(key: str, values: dict | None = None) -> int | float:
+    """数値の項目を、入力できる値（RANGES）か確かめて返す。外れていれば理由を示して止める（REQ-B08）。"""
+    values = values or load()
+    v, (lo, hi) = values[key], RANGES[key]
+    if isinstance(v, str):  # 文字として保存されたセル（「2.0」など）も数として読む
+        try:
+            v = float(v.strip())
+        except ValueError:
+            pass
+    whole = isinstance(DEFAULTS[key], int)
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not lo <= v <= hi or (whole and not float(v).is_integer()):
+        kind = "整数" if whole else "数"
+        raise SystemExit(f"{SETTING.name}：{key} は {lo:g}〜{hi:g} の{kind}で指定してください（今の値 {v}）")
+    return int(v) if whole else float(v)
 
 
 # 話者分離のモデル → 実行環境のフォルダ。pyannote.audio の 3 と 4 は1つの環境に同居できない（REQ-D01・D03）
