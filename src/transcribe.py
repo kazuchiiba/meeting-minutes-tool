@@ -6,7 +6,7 @@
 出力 (transcripts/<名前>/ 配下。<名前> は音声ファイル名):
     <name>.txt       タイムスタンプ付きテキスト (議事録作成の入力に使う)
     <name>.srt       字幕形式 (音声と突き合わせる用)
-    <name>.json      セグメント単位の生データ
+    <name>.json      セグメント単位の生データ（時刻・文・Whisper の信頼度）
     <name>.meta.json 文字起こし手段・設定の記録 (検証計画 3.1)
 """
 
@@ -45,6 +45,11 @@ def fmt_ts(sec: float, srt: bool = False) -> str:
     return f"{h:02}:{m:02}:{s:02}"
 
 
+def confidence(seg) -> dict:
+    """Whisper が文ごとに出す信頼度（REQ-N01）。無音や雑音から作られた文を見分けるために保存する。"""
+    return {k: round(getattr(seg, k), 4) for k in ("no_speech_prob", "avg_logprob", "compression_ratio")}
+
+
 def transcribe(model: WhisperModel, audio: Path, name: str | None = None, hotwords: str | None = None) -> None:
     """name：出力先の名前（既定は音声ファイル名。話者分離なしの比較用などで変える）
     hotwords：Whisper に渡す語（参加者名・用語集。docs/issue/issue_md/ISSUE-025）。None なら渡さない
@@ -61,7 +66,7 @@ def transcribe(model: WhisperModel, audio: Path, name: str | None = None, hotwor
 
     rows = []
     for seg in segments:
-        rows.append({"id": len(rows) + 1, "start": seg.start, "end": seg.end, "text": seg.text.strip()})
+        rows.append({"id": len(rows) + 1, "start": seg.start, "end": seg.end, "text": seg.text.strip(), **confidence(seg)})
         print(f"[{audio.stem}] {fmt_ts(seg.end)} / {fmt_ts(info.duration)}  {seg.text.strip()}", flush=True)
 
     elapsed = time.time() - started

@@ -19,7 +19,7 @@ from faster_whisper import WhisperModel
 from audio_io import SAMPLE_RATE, load_audio
 from merge_speakers import fmt_ts, merge
 from paths import transcript_stem
-from transcribe import SETTINGS
+from transcribe import SETTINGS, confidence
 
 MERGE_GAP = 1.0  # この秒数以内の話者区間はつなげて1つの発話区間とみなす
 MIN_SPAN = 3.0  # これより短い区間は補わない
@@ -144,7 +144,8 @@ def main() -> None:
                     hotwords=args.hotwords,
                 )
                 new += [
-                    {"start": offset + r.start, "end": offset + r.end, "text": r.text.strip(), "filled": True}
+                    {"start": offset + r.start, "end": offset + r.end, "text": r.text.strip(), "filled": True,
+                     **confidence(r)}
                     for r in result
                     if r.text.strip()
                 ]
