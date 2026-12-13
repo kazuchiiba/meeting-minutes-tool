@@ -41,7 +41,7 @@ MAX_BYTES = publish_max_bytes()  # setting.xlsx の publish_max_mb。5MB より�
 # 許可リスト：書き出すのはここに当てはまるファイルだけ（GitHub Issue #17）
 ALLOW_FILES = {"README.md", "CLAUDE.md", ".gitignore", "requirements-diar.txt", "requirements-diar4.txt",
                "requirements-whisper.txt",
-               "setting/setting.xlsx", ".claude/settings.json",
+               "setting/setting.xlsx", ".claude/settings.json", ".github/pull_request_template.md",
                "docs/issue/Issue一覧.xlsx", "docs/verification/テスト結果一覧.xlsx"}  # Excel は1つずつ許可する
 ALLOW_DIRS = {  # フォルダ（その下すべて）: 許可する拡張子
     "src": {".py"},
