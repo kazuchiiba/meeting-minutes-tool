@@ -3,8 +3,9 @@
 | 項目 | 内容 |
 |---|---|
 | 区分 | 誤り |
-| 状態 | 検討中 |
+| 状態 | 済 |
 | 起票日 | 2026/12/13 |
+| 完了日 | 2026/12/13 |
 | 対象会議 | 全般 |
 | 関連 | GitHub Issue #7、ISSUE-014（印なしの言い換え）、ISSUE-027（レビュー Agent）、docs/verification/20261213_推測の言い方の比較.md |
 
@@ -29,8 +30,11 @@
 ## ソフトへの影響
 
 - A：`.claude/skills/minutes/references/writing-rules.md` 1.1、`.claude/skills/minutes/SKILL.md` の④（REQ-W21〜24）
-- B：`src/check_coverage.py`（REQ-K05）
+- B：`src/check_coverage.py`（採用しない）
 
 ## 決定内容
 
-（記録者の判断待ち）
+2026/12/13 記録者：A（書き方のルールだけを main に入れる）。B の機械的な点検は入れない。
+- 理由：A で13件→4件に減り、字数・読みやすさへの影響がほとんどない。B は17件中1件しか見つけられなかった。
+- 反映先：要件 REQ-W21〜24、テスト T-W21・T-W22、`writing-rules.md` 1.1、`SKILL.md` の④。
+- 残ること：ルールを入れても言い切りや決定扱いはゼロにはならない（T-W22 は会議2件のうち1件で不合格）。残りはレビュー Agent（ISSUE-027）の観点3・8・9 で見つけて直す。

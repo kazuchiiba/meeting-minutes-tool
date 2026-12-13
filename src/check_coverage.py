@@ -9,8 +9,6 @@
 3. 書式の点検（会議パターン対応 REQ-K01）：見出しの形（話題名/区分：内容）、1ページ目の欄
    （依頼→【TODO】・論点→【残論点】・コメント→【参考】の対応、TODO の担当と期限、1項目の字数、発言者の付け方、
    欄に残った【推定】）、1ページ目の行数の目安。「指摘」は直す、「警告」「目安」は見て判断する。
-4. 推測の言い方の点検（REQ-K05、GitHub Issue #7）：文字起こしで「かもしれない」「と思う」「多分」などと話された発言が、
-   議事録の本文で言い切りになっていないか、本文が推測の言い方なのに1ページ目の欄で言い切りになっていないかを調べる。
 
 文字起こしの誤変換は、用語集の「文字起こしでの誤変換例」→「正式表記」で置き換えてから照合する。
 一覧は機械的な候補なので、最後は Claude または人が文字起こしと議事録を見て判断する。
@@ -25,10 +23,8 @@
 
 import argparse
 import json
-import math
 import re
 import unicodedata
-from collections import Counter
 from pathlib import Path
 
 from openpyxl import load_workbook
@@ -104,13 +100,13 @@ WORD = re.compile(r"[一-鿿々]{2,}|[ァ-ヺー]{2,}|[A-Za-z][A-Za-z0-9]+|\d+")
 
 
 def split_meetings(text: str) -> list[dict]:
-    """md を会議ごとに：{"title", "fields": {欄: [項目]}, "headings": [見出し], "body": [本文の行], "seen": {あった欄}}。"""
+    """md を会議ごとに：{"title", "fields": {欄: [項目]}, "headings": [見出し], "content_lines": int}。"""
     meetings, cur, section = [], None, None
     for line in text.splitlines():
         s = line.strip()
         if s.startswith("# ") or cur is None:
             cur = {"title": s[2:].strip() if s.startswith("# ") else "", "fields": {f: [] for f in FIELDS},
-                   "headings": [], "body": [], "seen": set()}
+                   "headings": [], "seen": set()}
             meetings.append(cur)
             section = None
             if s.startswith("# "):
@@ -125,8 +121,6 @@ def split_meetings(text: str) -> list[dict]:
             item = s[2:].strip()
             if item and item not in ("なし", "特になし"):
                 cur["fields"][section].append(item)
-        elif section == CONTENT and s and s[0] not in ">|[※":  # 注記・表・画像の枠は除く
-            cur["body"].append(s)
     return [m for m in meetings if m["title"] or m["headings"] or any(m["fields"].values())]
 
 
@@ -191,63 +185,6 @@ def check_format(text: str) -> list[tuple[str, str, str, str]]:
         if lines > PAGE_LINES:
             found.append(("目安", "1ページ目", f"{where}1ページ目は約{lines}行（1ページは約{PAGE_LINES}行）。はみ出す分は2ページ目に続く（削らない。REQ-F02）", m["title"]))
     return found
-
-
-# 話し手の推測・意見の言い方（REQ-W21）
-HEDGE = re.compile(
-    r"かも(?:しれ|です|って|[ねなー。、\s]|$)|多分|たぶん|おそらく|恐らく|気がし|気がする|はず(?:で|だ|な|[。、\s]|$)|だろう|でしょう(?!か)"
-    r"|(?<!晴)(?<!ば)らしい|っぽい|可能性|(?:と|って)思(?:う|い|っ|わ)|かな(?:と|って|[ぁあー。、\s]|$)"
-)
-# 推測ではない言い方。話の間をつなぐだけの「なんだろう」と、意思・丁寧な言い回し（〜したいと思います、〜ればと思います。REQ-W24）
-NOT_HEDGE = re.compile(r"(?:^|(?<=[、。\s]))なん(?:だろう|でしょう|て言うん(?:だろう|でしょう|ですか))(?:な|ね)?|(?:たい|れば)(?:かな|な)?(?:と|って)思(?:う|い|っ|わ)")
-# 議事録の文に、推測・伝聞・問いの言い方が残っているとみなす語（同じ強さの言い換えを含む）
-KEPT = re.compile(
-    HEDGE.pattern + r"|思(?:う|い|っ|わ)|と考え|考えて|推測|と認識|認識(?:で|だ|し)|印象|感じ(?:が|で|だ|て|た|[。、]|$)|見込み(?:で|だ|[。、]|$)|とのこと|と聞い|ではないか"
-    r"|(?<!て)(?<!で)みたい|よう(?:だ|で|に見|に思)|(?<=[ぁ-ん一-鿿])そう(?:だ|で|な)|要確認|聞き取り不明|か(?:。|$)"
-)
-MATCH_MIN = 2  # 発言と議事録の文が、同じ内容だとみなすのに必要な共通の内容語の数
-MATCH_RATIO = 0.5  # 同じく、発言の内容語のうち議事録の文に含まれる割合
-ORDER_WEIGHT = 6  # 似た文が複数あるとき、話された順番に近い文を選ぶ重み
-
-
-def best_match(toks: set[str], sentences: list[str], weight: dict[str, float], at: float | None = None) -> str | None:
-    """内容語の重なりが最も大きい文。同じ内容だとみなせる文がなければ None。at は話された位置（0〜1）。"""
-    best, best_score = None, -math.inf
-    for i, s in enumerate(sentences):
-        hit = [t for t in toks if contained(t, s)]
-        if len(hit) < MATCH_MIN or len(hit) / len(toks) < MATCH_RATIO:
-            continue
-        score = sum(weight.get(t, 1.0) for t in hit) - (ORDER_WEIGHT * abs(i / len(sentences) - at) if at is not None else 0)
-        if score > best_score:
-            best, best_score = s, score
-    return best
-
-
-def check_hedges(segments: list[dict], minutes_text: str, pairs: list[tuple[str, str]]) -> tuple[list[dict], int]:
-    """推測の言い方が言い切りになった候補と、突き合わせた発言・項目の数（REQ-K05）。"""
-    meetings = split_meetings(re.sub(r"【推定[^】]*】", "", minutes_text))
-    bodies = [[norm(s) for line in m["body"] for s in re.split(r"(?<=。)", SPEAKER.sub("", line)) if s.strip()] for m in meetings]
-    sentences = [s for body in bodies for s in body]
-    counts = Counter(t for s in sentences for t in set(tokens(s)))
-    weight = {t: math.log(1 + len(sentences) / n) for t, n in counts.items()}  # 珍しい語の一致を重くみる
-    compared = []  # (場所, 推測の言い方の文, 対応する議事録の文)
-    for i, seg in enumerate(segments):
-        for part in re.split(r"(?<=[。？?])|\s+", correct(seg["text"], pairs)):
-            said = NOT_HEDGE.sub("", part)
-            if HEDGE.search(said):  # 時刻のない文字起こしもあるので、話された位置は並び順でみる
-                compared.append((fmt_ts(seg["start"]), part, best_match(set(tokens(HEDGE.sub(" ", said))), sentences, weight, i / len(segments))))
-    for m, body in zip(meetings, bodies):
-        for field, items in m["fields"].items():
-            if field == "【TODO】":  # 動詞で終える欄なので対象外
-                continue
-            for item in items:
-                text = norm(SPEAKER.sub("", item))
-                source = best_match(set(tokens(text)), body, weight)
-                if source and HEDGE.search(NOT_HEDGE.sub("", source)):
-                    compared.append((field, source, text))
-    matched = [(where, said, written) for where, said, written in compared if written]
-    found = [{"where": w, "said": s, "written": t} for w, s, t in matched if not KEPT.search(t)]
-    return found, len(matched)
 
 
 def fmt_ts(sec: float) -> str:
@@ -333,12 +270,6 @@ def main() -> None:
               f"目安 {sum(f[0] == '目安' for f in found)} 件。「指摘」は直す。「警告」「目安」は見て判断する。", "",
               "| 重さ | 種類 | 内容 | 該当 |", "|---|---|---|---|"]
     lines += [f"| {lv} | {kind} | {msg} | {tgt.replace('|', '｜')} |" for lv, kind, msg, tgt in found]
-    hedges, hedge_total = check_hedges(segments, minutes_text, pairs)
-    lines += ["", "## 4. 推測の言い方の点検", "",
-              f"推測の言い方の発言・項目 {hedge_total} 件のうち、議事録で言い切りになっている候補 {len(hedges)} 件。"
-              "文字起こしを見て、本当に言い切りに変わっていれば推測の言い方に直す。", "",
-              "| 時刻・欄 | 文字起こし（欄は本文の文） | 議事録 |", "|---|---|---|"]
-    lines += [f"| {h['where']} | {h['said'].replace('|', '｜')} | {h['written'].replace('|', '｜')} |" for h in hedges]
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     args.minutes.with_suffix(".check.json").write_text(json.dumps({
         "segments": len(segments),
@@ -346,12 +277,10 @@ def main() -> None:
         "unsupported_candidates": len(unsupported),
         "format_errors": sum(f[0] == "指摘" for f in found),
         "format_warnings": sum(f[0] == "警告" for f in found),
-        "hedge_candidates": len(hedges),
-        "hedge_matched": hedge_total,
         "threshold": COVERAGE_THRESHOLD,
     }, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{out}: 抜けの候補 {len(gaps)} 件 / 根拠のない語の候補 {len(unsupported)} 件 / "
-          f"書式の指摘 {sum(f[0] == '指摘' for f in found)} 件・警告 {sum(f[0] == '警告' for f in found)} 件 / 言い切りの候補 {len(hedges)} 件")
+          f"書式の指摘 {sum(f[0] == '指摘' for f in found)} 件・警告 {sum(f[0] == '警告' for f in found)} 件")
 
 
 if __name__ == "__main__":

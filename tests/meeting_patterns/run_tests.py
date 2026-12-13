@@ -415,67 +415,6 @@ def t_w21():
     return "writing-rules 1.1 にルール・例・足さない場合があり、SKILL.md の④から指示している"
 
 
-HEDGED_TALK = [
-    "棚卸しの集計作業は多分来月には終わると思います",
-    "配送ルートの変更を優先した方がいいかもしれないです",
-    "在庫システムの不具合は設定の問題なのかなって気がしてて",
-    "梱包資材の在庫は倉庫の奥に残ってるはずです",
-    "送り状の印字ズレは用紙の問題なんだろうね",
-    "返品窓口の移転は多分来月だって思います",
-    "検品手順の見直しを今週進めたいと思います",  # ここから下は候補に出ないもの（意思・丁寧な言い回し・つなぎ）
-    "点検報告書の様式を共有させていただければと思います",
-    "なんだろう、返品伝票の枚数が増えました",
-    "駐車場の白線は多分もう消えかかってると思います",  # 議事録に対応する文がない
-]
-KEPT_LINES = [
-    "棚卸しの集計作業は、多分来月には終わると思う。(山田)",
-    "配送ルートの変更を優先した方がよいかもしれない。(佐藤)",
-    "在庫システムの不具合は、設定の問題ではないかという気がする。(鈴木)",
-    "梱包資材の在庫は、倉庫の奥に残っているはずである。(鈴木)",
-    "送り状の印字ズレは、用紙の問題だろう。(佐藤)",
-    "返品窓口の移転は、多分来月だと思う。(山田)",
-]
-LOST_LINES = [
-    "棚卸しの集計作業は来月には終わる。(山田)",
-    "配送ルートの変更を優先する。(佐藤)",
-    "在庫システムの不具合は設定の問題である。(鈴木)",
-    "梱包資材の在庫は倉庫の奥に残っている。(鈴木)",
-    "送り状の印字ズレは用紙の問題である。(佐藤)",
-    "返品窓口の移転は来月である。(山田)",
-]
-PLAIN_LINES = ["検品手順の見直しを今週進めたいと思う。(山田)", "点検報告書の様式を共有する。(佐藤)", "返品伝票の枚数が増えた。(佐藤)"]
-
-
-@item("T-K05", 1)
-def t_k05():
-    out_dir = TMP / "k05"
-    out_dir.mkdir(exist_ok=True)
-    talk = out_dir / "talk.json"
-    talk.write_text(json.dumps([{"id": i, "start": i * 10.0, "end": i * 10.0 + 8, "text": t} for i, t in enumerate(HEDGED_TALK)],
-                               ensure_ascii=False), encoding="utf-8")
-
-    def candidates(name: str, lines: list[str], decision: str) -> list[list[str]]:
-        md = out_dir / f"{name}.md"
-        md.write_text("\n".join(["# 倉庫の定例会", "【決定事項】", f"- {decision}", "【会議内容】", "## 倉庫/説明：倉庫の状況", *lines, *PLAIN_LINES]) + "\n",
-                      encoding="utf-8")
-        run_cli("src/check_coverage.py", str(talk), str(md))
-        rows = re.findall(r"^\| (.+?) \| (.+?) \| (.+?) \|$", md.with_suffix(".check.md").read_text(encoding="utf-8").split("## 4.")[1], flags=re.M)[1:]
-        assert json.loads(md.with_suffix(".check.json").read_text(encoding="utf-8"))["hedge_candidates"] == len(rows), rows
-        return rows
-
-    kept = candidates("kept", KEPT_LINES, "検品手順の見直しを今週進める(山田)")
-    assert not kept, kept
-    lost = candidates("lost", LOST_LINES, "検品手順の見直しを今週進める(山田)")
-    assert [r[1] for r in lost] == HEDGED_TALK[:len(LOST_LINES)], lost
-    field = candidates("field", KEPT_LINES, "配送ルートの変更を優先する(佐藤)")
-    assert [r[0] for r in field] == ["【決定事項】"], field
-    # 欄は同じ会議の本文とだけ比べる。「※記」の注記は本文として比べない
-    other = candidates("other", [*KEPT_LINES, "※記：配送ルートの変更を優先する。", "# 別の会議", "【決定事項】", "- 配送ルートの変更を優先する(佐藤)", "【会議内容】",
-                                 "配送ルートの費用を確認した。(佐藤)"], "検品手順の見直しを今週進める(山田)")
-    assert not other, other
-    return "言い切りに変えた本文6件・欄1件をすべて候補に出す。残した md と、意思・丁寧・つなぎ・対応する文のない発言は0件"
-
-
 @item("T-X01", 1)
 def t_x01():
     mds = sorted((ROOT / "output_MeetingMinutes").glob("*/evidence_log/*_議事録.md"))
