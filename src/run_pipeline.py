@@ -1,9 +1,9 @@
 """音声から話者付き文字起こしまでを一括で実行し、工程ごとの処理時間を記録する。
 
-工程：① 文字起こし（.venv）→ ② 話者分離（.venv-diar）→ ③ 抜けの補完（.venv）
+工程：① 文字起こし（.venv）→ ② 話者分離（.venv-diar4 か .venv-diar）→ ③ 抜けの補完（.venv）
 実行中は Windows のスリープを抑止する（検証時、スリープで約7.5時間止まったため）。
 ②を行うかは、会議情報ファイルの「話者分離」欄 ＞ setting/setting.xlsx の順で決める（既定は「しない」。ISSUE-024）。
-②の窓のずらし幅などは setting/setting.xlsx で変えられる（src/setting.py）。
+②のモデル（4.x / 3.1）・窓のずらし幅などは setting/setting.xlsx で変えられる（src/setting.py）。
 ②を行わない場合、③の前に pyannote の区間検出だけ（detect_speech.py。約2分）を行い、③の発話区間に使う
 （setting.xlsx の gap_fill_vad。既定は pyannote。Silero VAD より抜けが少ない。ISSUE-026）。
 pyannote が使えない（.venv-diar がない・失敗した）場合は、Silero VAD で③を続ける。
@@ -41,11 +41,11 @@ from datetime import datetime
 from pathlib import Path
 
 from paths import transcript_stem
-from setting import DO, diarize_args, diarize_enabled, estimate, gap_fill_vad, load, time_ratios, whisper_hotwords
+from setting import DIAR_VENVS, DO, diar_model, diarize_args, diarize_enabled, estimate, gap_fill_vad, load, time_ratios, whisper_hotwords
 
 ROOT = Path(__file__).resolve().parent.parent
 PY = ROOT / ".venv" / "Scripts" / "python.exe"
-PY_DIAR = ROOT / ".venv-diar" / "Scripts" / "python.exe"
+PY_DIAR = ROOT / DIAR_VENVS["3.1"] / "Scripts" / "python.exe"  # 区間検出はモデルの設定に関係なく 3.1 の環境で行う
 
 ES_CONTINUOUS = 0x80000000
 ES_SYSTEM_REQUIRED = 0x00000001
@@ -162,6 +162,16 @@ def detect_steps(audio: Path, name: str, timing: dict) -> list[tuple[str, list[s
     return [(DETECT, [str(PY_DIAR), "src/detect_speech.py", str(audio), "--name", name]), ("③ 抜けの補完", fill)]
 
 
+def diar_python(model: str) -> Path:
+    """選んだ話者分離のモデルの実行環境の Python。なければ、①を始める前に止める（REQ-D04）。"""
+    python = ROOT / DIAR_VENVS[model] / "Scripts" / "python.exe"
+    if not python.exists():
+        others = " / ".join(m for m in DIAR_VENVS if m != model)
+        sys.exit(f"話者分離のモデル {model} の環境（{DIAR_VENVS[model]}）がありません。README の「環境の作り方」の手順で作るか、"
+                 f"setting.xlsx の「話者分離のモデル」を {others} に変えてください")
+    return python
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("input", type=Path, help="音声ファイル、またはテキストファイル（Teams・Notion）")
@@ -230,9 +240,12 @@ def main() -> None:
     else:
         if name != audio.stem:
             sys.exit("音声のみの通常処理では --name は使えません（②話者分離の出力先が音声ファイル名で決まるため）")
+        values = load()
+        timing["diar_model"] = model = diar_model(values)
+        print(f"② 話者分離のモデル：{model}", flush=True)
         steps = [
             ("① 文字起こし", [str(PY), "src/transcribe.py", str(audio)]),
-            ("② 話者分離", [str(PY_DIAR), "src/diarize.py", str(audio), *speakers, *diarize_args()]),
+            ("② 話者分離", [str(diar_python(model)), "src/diarize.py", str(audio), *speakers, *diarize_args(values)]),
             ("③ 抜けの補完", [str(PY), "src/fill_gaps.py", str(audio)]),
         ]
 

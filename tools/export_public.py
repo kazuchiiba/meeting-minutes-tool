@@ -38,7 +38,8 @@ TABLE = ROOT / "private" / "公開用の置き換え表.tsv"
 MAX_BYTES = 5 * 1024 * 1024
 
 # 許可リスト：書き出すのはここに当てはまるファイルだけ（GitHub Issue #17）
-ALLOW_FILES = {"README.md", "CLAUDE.md", ".gitignore", "requirements-diar.txt", "requirements-whisper.txt",
+ALLOW_FILES = {"README.md", "CLAUDE.md", ".gitignore", "requirements-diar.txt", "requirements-diar4.txt",
+               "requirements-whisper.txt",
                "setting/setting.xlsx", ".claude/settings.json",
                "docs/issue/Issue一覧.xlsx", "docs/verification/テスト結果一覧.xlsx"}  # Excel は1つずつ許可する
 ALLOW_DIRS = {  # フォルダ（その下すべて）: 許可する拡張子
@@ -53,7 +54,7 @@ ALLOW_DIRS = {  # フォルダ（その下すべて）: 許可する拡張子
 DENY_NAMES = [r"^~\$"]  # Office の一時ファイル
 # 中にあれば必ず止めるフォルダ
 BLOCK_DIRS = {"input", "output_MeetingMinutes", "transcripts", "logs", "private", "publish",
-              ".venv", ".venv-diar", "__pycache__"}
+              ".venv", ".venv-diar", ".venv-diar4", "__pycache__"}
 MEDIA_EXT = {".m4a", ".mp3", ".wav", ".mp4", ".aac", ".flac", ".ogg", ".webm", ".mov", ".wma", ".mkv", ".avi"}
 TEXT_EXT = {".md", ".py", ".json", ".html", ".lean", ".txt", ".gitignore"}
 OFFICE_EXT = {".xlsx", ".docx", ".pptx"}

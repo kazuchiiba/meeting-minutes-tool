@@ -1,4 +1,4 @@
-"""話者分離の窓をずらす幅（segmentation_step）ごとに、処理時間と精度の落ち方を比べる（ISSUE-018）。
+"""話者分離の窓をずらす幅（segmentation_step）ごとに、処理時間と精度の落ち方を比べる（ISSUE-018）。モデルは 3.1 だけ。
 
 pyannote は 10秒の窓を既定で 1秒（step=0.1）ずつずらす。幅を広げると窓の数がほぼ反比例で減り速くなるが、
 精度が落ちる可能性がある。正解の話者ラベルはないので、既定の step=0.1 の結果を基準として、どれだけずれるかを見る。
@@ -36,7 +36,7 @@ from scipy.optimize import linear_sum_assignment
 
 from audio_io import SAMPLE_RATE, load_audio
 from diar_timing import DEFAULT_MIN_CLUSTER_SIZE, StageTimer, auto_min_cluster_size, configure
-from diarize import PIPELINE
+from diarize import PIPELINES
 from merge_speakers import assign_speaker
 from paths import transcript_stem
 
@@ -131,7 +131,7 @@ def main() -> None:
 
     todo = [(s, m) for s, m in variants if not (out / f"{variant_key(s, m)}.diarization.json").exists()]
     if todo:
-        pipeline = Pipeline.from_pretrained(PIPELINE, use_auth_token=True)
+        pipeline = Pipeline.from_pretrained(PIPELINES["3.1"], use_auth_token=True)
         pipeline.to(torch.device("cpu"))
         audio = load_audio(args.audio)
         if clip:

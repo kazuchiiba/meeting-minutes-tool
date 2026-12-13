@@ -29,11 +29,12 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
-ROOT = Path(__file__).resolve().parent.parent
-GLOSSARY = ROOT / "docs" / "design" / "議事録作成用の用語集.xlsx"
+from paths import GLOSSARY
+from setting import load, number
 
-COVERAGE_THRESHOLD = 0.5  # 内容語のうち議事録に含まれる割合がこれ未満なら「抜けの候補」
-MIN_TOKENS = 2  # 内容語がこれより少ないセグメント（相づちなど）は対象外
+_SETTING = load()
+COVERAGE_THRESHOLD = number("coverage_threshold", _SETTING)  # 内容語のうち議事録に含まれる割合がこれ未満なら「抜けの候補」
+MIN_TOKENS = number("coverage_min_tokens", _SETTING)  # 内容語がこれより少ないセグメント（相づちなど）は対象外
 
 TOKEN = re.compile(
     r"[一-鿿々]{2,}"  # 漢字2字以上
@@ -278,6 +279,7 @@ def main() -> None:
         "format_errors": sum(f[0] == "指摘" for f in found),
         "format_warnings": sum(f[0] == "警告" for f in found),
         "threshold": COVERAGE_THRESHOLD,
+        "min_tokens": MIN_TOKENS,
     }, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{out}: 抜けの候補 {len(gaps)} 件 / 根拠のない語の候補 {len(unsupported)} 件 / "
           f"書式の指摘 {sum(f[0] == '指摘' for f in found)} 件・警告 {sum(f[0] == '警告' for f in found)} 件")

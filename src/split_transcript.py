@@ -4,9 +4,11 @@
 setting/setting.xlsx の split_chars（既定 20,000字。話している時間で約60分）以下なら分けない。
 超えたら、ほぼ同じ文字数の区間に分ける。切る位置は、目標の位置の前後（区間の長さの ±15%）で
 発言の間が一番長い所（長い無音・話題の切り替わりらしい所）にする。次の区間の頭には、前の区間の最後の
-数発言（OVERLAP_SEC 秒ぶん）を重ねて入れる（境目の発言を落とさないため）。
+数発言（OVERLAP_SEC 秒ぶん）を重ねて入れる（境目の発言を落とさないため）。±15% と重ねる秒数は
+setting.xlsx の split_window・split_overlap_sec で変えられる（GitHub Issue #37）。
 
-区間ごとの議事録は、SKILL.md の手順4-1のとおり、区間ごとに Opus の Agent を並行で起動して書く。
+区間ごとの議事録は、SKILL.md の手順4-1のとおり、区間ごとに Agent を並行で起動して書く。
+Agent のモデルは setting.xlsx の section_writer_model（既定 opus）で、分けたときに表示し、split.json に残す。
 
 使い方:
     .venv/Scripts/python src/split_transcript.py <名前>            # transcripts/<名前>/<名前>.speakers.txt を読む
@@ -24,10 +26,11 @@ import re
 from pathlib import Path
 
 from paths import move_into, transcript_stem
-from setting import split_chars
+from setting import load, number, section_writer, split_chars
 
-OVERLAP_SEC = 60  # 次の区間の頭に重ねる長さ（秒）
-WINDOW = 0.15  # 切る位置を探す幅（区間の長さに対する割合）
+_SETTING = load()
+OVERLAP_SEC = number("split_overlap_sec", _SETTING)  # 次の区間の頭に重ねる長さ（秒）
+WINDOW = number("split_window", _SETTING)  # 切る位置を探す幅（区間の長さに対する割合）
 TS = re.compile(r"^\[(\d{2}):(\d{2}):(\d{2})\]")
 OVERLAP_MARK = "（ここまでは前の区間の終わりと同じ。重なり部分）"
 
@@ -85,7 +88,7 @@ def main() -> None:
     src = args.source or next((p for p in (Path(f"{stem}.speakers.txt"), Path(f"{stem}.txt")) if p.exists()), None)
     if src is None or not src.exists():
         raise SystemExit(f"文字起こしがありません：{stem}.speakers.txt")
-    limit = args.chars or split_chars()
+    limit = args.chars or split_chars(_SETTING)
     lines = [l for l in src.read_text(encoding="utf-8").splitlines() if l.strip()]
     total = sum(len(l) for l in lines)
     cuts = plan(lines, limit)
@@ -94,6 +97,7 @@ def main() -> None:
         print(f"分けない：{src.name} は {total:,}字（{why}）。本体がそのまま書く")
         return
 
+    writer = section_writer()  # 設定がおかしければ、前の区間分けを動かす前に止める
     folder = stem.parent / "split"
     if folder.exists():
         moved = move_into(folder, stem.parent / "old")
@@ -117,11 +121,14 @@ def main() -> None:
         index.append({"part": n + 1, "file": path.name, "start": fmt(seconds(body[0])), "end": fmt(seconds(body[-1])),
                       "chars": sum(len(l) for l in body), "overlap_lines": max(len(head) - 1, 0)})
     (folder / f"{args.name}.split.json").write_text(json.dumps({"source": src.name, "total_chars": total, "limit": limit,
-                                                                 "parts": index}, ensure_ascii=False, indent=1), encoding="utf-8")
+                                                                 "overlap_sec": OVERLAP_SEC, "window": WINDOW,
+                                                                 "writer_model": writer or "書き手と同じ", "parts": index},
+                                                                ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(index)} 区間に分けた：{src.name} は {total:,}字（基準 {limit:,}字を超える）→ {folder}")
     for p in index:
         print(f"  区間{p['part']}：{p['start']}〜{p['end']}（{p['chars']:,}字、重なり {p['overlap_lines']} 行）{p['file']}")
-    print("区間ごとに Opus の Agent を並行で起動して本文を書く（SKILL.md 手順4-1）")
+    model = f"model={writer}" if writer else "model を指定しない（書き手と同じ）"
+    print(f"区間ごとに Agent を並行で起動して本文を書く（SKILL.md 手順4-1）：{model}（setting.xlsx の section_writer_model）")
 
 
 if __name__ == "__main__":
