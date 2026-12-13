@@ -45,6 +45,10 @@ DEFAULTS = {
     "glossary_frequent_min": 3,  # 議事録作成：文字起こしにこの回数以上出る語を、用語集の候補にする
     "coverage_threshold": 0.5,  # 自己点検：内容語のうち議事録に含まれる割合がこれ未満なら「抜けの候補」
     "coverage_min_tokens": 2,  # 自己点検：内容語がこれより少ないセグメント（相づちなど）は対象外
+    "evidence_min_shared": 2,  # 自己点検：行と発言に共通する内容語がこの数以上なら結び付ける（REQ-B02・B08）
+    "evidence_min_ratio": 0.5,  # 自己点検：共通する内容語の割合（行と発言の語の数の少ない方に対する）の下限
+    "evidence_max_links": 5,  # 自己点検：1行に結び付ける発言の上限
+    "evidence_target_min_tokens": 3,  # 自己点検：内容語がこの数以上ある発言を「拾うべき発言」とする（REQ-B03）
 }
 # 数値の項目の入力できる値（下限, 上限）。既定値が整数の項目は整数だけ（REQ-V03・V04）
 RANGES = {
@@ -65,6 +69,10 @@ RANGES = {
     "glossary_frequent_min": (2, 20),
     "coverage_threshold": (0.1, 0.9),
     "coverage_min_tokens": (1, 10),
+    "evidence_min_shared": (1, 10),  # REQ-B08
+    "evidence_min_ratio": (0.1, 1.0),
+    "evidence_max_links": (1, 20),
+    "evidence_target_min_tokens": (1, 10),
 }
 # 選ぶ項目の選べる値
 DO, DONT = "する", "しない"
