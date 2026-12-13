@@ -403,6 +403,69 @@ def t_k01():
     return "見本は指摘0件。不合格の md で仕込んだ違反（見出し・依頼・論点・TODO・推定・字数・数値 350）を全部見つけた"
 
 
+@item("T-W21", 1)
+def t_w21():
+    skill = ROOT / ".claude" / "skills" / "minutes"
+    rules = (skill / "references" / "writing-rules.md").read_text(encoding="utf-8")
+    section = rules.split("### 1.1 推測の言い方")[1].split("\n## ")[0]
+    for word in ("かもしれない", "と思う", "多分", "足さない", "【決定事項】", "〜したいと思います"):
+        assert word in section, word
+    writing = (skill / "SKILL.md").read_text(encoding="utf-8").split("### 4. ④")[1].split("### 5. ⑤")[0]
+    assert "writing-rules 1.1" in writing
+    return "writing-rules 1.1 にルール・例・足さない場合があり、SKILL.md の④から指示している"
+
+
+HEDGED_TALK = [
+    "棚卸しの集計作業は多分来月には終わると思います",
+    "配送ルートの変更を優先した方がいいかもしれないです",
+    "在庫システムの不具合は設定の問題なのかなって気がしてて",
+    "梱包資材の在庫は倉庫の奥に残ってるはずです",
+    "検品手順の見直しを今週進めたいと思います",  # ここから下は候補に出ないもの（意思・丁寧な言い回し・つなぎ）
+    "点検報告書の様式を共有させていただければと思います",
+    "なんだろう、返品伝票の枚数が増えました",
+    "駐車場の白線は多分もう消えかかってると思います",  # 議事録に対応する文がない
+]
+KEPT_LINES = [
+    "棚卸しの集計作業は、多分来月には終わると思う。(山田)",
+    "配送ルートの変更を優先した方がよいかもしれない。(佐藤)",
+    "在庫システムの不具合は、設定の問題ではないかという気がする。(鈴木)",
+    "梱包資材の在庫は、倉庫の奥に残っているはずである。(鈴木)",
+]
+LOST_LINES = [
+    "棚卸しの集計作業は来月には終わる。(山田)",
+    "配送ルートの変更を優先する。(佐藤)",
+    "在庫システムの不具合は設定の問題である。(鈴木)",
+    "梱包資材の在庫は倉庫の奥に残っている。(鈴木)",
+]
+PLAIN_LINES = ["検品手順の見直しを今週進める。(山田)", "点検報告書の様式を共有する。(佐藤)", "返品伝票の枚数が増えた。(佐藤)"]
+
+
+@item("T-K05", 1)
+def t_k05():
+    out_dir = TMP / "k05"
+    out_dir.mkdir(exist_ok=True)
+    talk = out_dir / "talk.json"
+    talk.write_text(json.dumps([{"id": i, "start": i * 10.0, "end": i * 10.0 + 8, "text": t} for i, t in enumerate(HEDGED_TALK)],
+                               ensure_ascii=False), encoding="utf-8")
+
+    def candidates(name: str, lines: list[str], decision: str) -> list[list[str]]:
+        md = out_dir / f"{name}.md"
+        md.write_text("\n".join(["# 倉庫の定例会", "【決定事項】", f"- {decision}", "【会議内容】", "## 倉庫/説明：倉庫の状況", *lines, *PLAIN_LINES]) + "\n",
+                      encoding="utf-8")
+        run_cli("src/check_coverage.py", str(talk), str(md))
+        rows = re.findall(r"^\| (.+?) \| (.+?) \| (.+?) \|$", md.with_suffix(".check.md").read_text(encoding="utf-8").split("## 4.")[1], flags=re.M)[1:]
+        assert json.loads(md.with_suffix(".check.json").read_text(encoding="utf-8"))["hedge_candidates"] == len(rows), rows
+        return rows
+
+    kept = candidates("kept", KEPT_LINES, "検品手順の見直しを今週進める(山田)")
+    assert not kept, kept
+    lost = candidates("lost", LOST_LINES, "検品手順の見直しを今週進める(山田)")
+    assert [r[1] for r in lost] == HEDGED_TALK[:4], lost
+    field = candidates("field", KEPT_LINES, "配送ルートの変更を優先する(佐藤)")
+    assert [r[0] for r in field] == ["【決定事項】"], field
+    return "言い切りに変えた本文4件・欄1件をすべて候補に出す。残した md と、意思・丁寧・つなぎ・対応する文のない発言は0件"
+
+
 @item("T-X01", 1)
 def t_x01():
     mds = sorted((ROOT / "output_MeetingMinutes").glob("*/evidence_log/*_議事録.md"))
