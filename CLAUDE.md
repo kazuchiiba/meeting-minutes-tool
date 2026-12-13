@@ -13,6 +13,22 @@
 
 （2026/11/23 Aさんの指示。要件の検討中に、確認なしで実装に入りかけたため）
 
+## コード修正の進め方
+
+コードの修正を頼まれたら、必ず次の流れで進める（上の「実装の前に必ず確認を取る」で承認を得たあとの手順）。
+
+1. **Issue を起票する**：`kazuchiiba/meeting-minutes-tool` に、既存 Issue と同じ【事実】【検討事項】【対応案】の書式で書く。ラベルは付けない。
+2. **main から新しいブランチを切る**：修正を始める前に切る。**main では直接修正しない。**
+3. **ブランチで修正し、テストを実行する**：既存のテスト（`tests/` 配下）も流し、結果を PR に書く。
+4. **Issue にひも付けた PR を作る**：本文に `Closes #番号` などで Issue を書き、記録者（`kazuchiiba`）にレビューを依頼する。
+5. **記録者の OK が出てから main にマージする。** OK なしにマージしない。
+
+### 公開リポジトリに書かない情報
+
+`meeting-minutes-tool` は公開リポジトリで、Issue・PR・コメントは誰でも見られる。人名・顧客名・社名・会議名などの固有名詞や、機微な情報は載せない（人は「Aさん」のような記号に置き換える）。
+
+（2026/12/13 Aさんの指示）
+
 ## ファイルの置き場所と片付け
 
 - 議事録：`output_MeetingMinutes/<名前>/` の直下には最新の Word だけを置く。古い Word は `old/`、md・自己点検の結果・比較実験など Word 以外は `evidence_log/`。
@@ -21,8 +37,9 @@
 
 ## GitHub への push
 
-- リポジトリ：`kazuchiiba/meeting-minutes-tool`（private）。上げるのは公開用のコピー `publish/meeting-minutes-tool/` で、`tools/export_public.py` で作る。実名・社名は `private/公開用の置き換え表.tsv` で置き換える。
+- リポジトリ：`kazuchiiba/meeting-minutes-tool`（公開）。上げるのは公開用のコピー `publish/meeting-minutes-tool/` で、`tools/export_public.py` で作る。実名・社名は `private/公開用の置き換え表.tsv` で置き換える。
 - **コードや資料を変更したら、一連の作業が全部終わった時点で push を提案する**。変更内容の要約を添えて、承認を得てから push する。作業の途中や、承認なしには push しない。
+- 例外：「コード修正の進め方」で PR を作るための作業ブランチの push はしてよい。main への反映は、PR で記録者の OK を得てからマージで行う。
 - 手順：`export_public.py` を実行して置き換え漏れ 0件を確かめる → `publish/meeting-minutes-tool/` で差分を見て、変更内容を commit メッセージに書く → push。
 
 ## その他
