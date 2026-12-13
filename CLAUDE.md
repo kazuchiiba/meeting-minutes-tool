@@ -36,9 +36,9 @@
   - 悪い例：`assign_speaker` が空の入力で例外になる
   - 良い例：話者が検出されない録音などで処理が止まる問題を直す
 
-### 公開リポジトリに書かない情報
+### Issue・PR に書かない情報
 
-`meeting-minutes-tool` は公開リポジトリで、Issue・PR・コメントは誰でも見られる。人名・顧客名・社名・会議名などの固有名詞や、機微な情報は載せない（人は「Aさん」のような記号に置き換える）。
+Issue・PR・コメントには、人名・顧客名・社名・会議名などの固有名詞や、機微な情報は載せない（人は「Aさん」のような記号に置き換える）。
 
 （2026/12/13 Aさんの指示）
 
@@ -50,7 +50,7 @@
 
 ## GitHub への push
 
-- リポジトリ：`kazuchiiba/meeting-minutes-tool`（公開）。上げるのは公開用のコピー `publish/meeting-minutes-tool/` で、`tools/export_public.py` で作る。実名・社名は `private/公開用の置き換え表.tsv` で置き換える。
+- リポジトリ：`kazuchiiba/meeting-minutes-tool`。上げるのは公開用のコピー `publish/meeting-minutes-tool/` で、`tools/export_public.py` で作る。実名・社名は `private/公開用の置き換え表.tsv` で置き換える。
 - **コードや資料を変更したら、一連の作業が全部終わった時点で push を提案する**。変更内容の要約を添えて、承認を得てから push する。作業の途中や、承認なしには push しない。
 - 例外：「コード修正の進め方」で PR を作るための作業ブランチの push はしてよい。main への反映は、PR で記録者の OK を得てからマージで行う。
 - 手順：`export_public.py` を実行して置き換え漏れ 0件を確かめる → `publish/meeting-minutes-tool/` で差分を見て、変更内容を commit メッセージに書く → push。
