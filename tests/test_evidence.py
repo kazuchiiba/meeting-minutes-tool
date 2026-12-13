@@ -367,3 +367,11 @@ def test_T_B08_配布する設定の既定値の列がコードと同じ():
         lo, hi = setting.RANGES[key]
         assert rows[key][header.index("入力できる値")] == f"{lo:g}〜{hi:g}"
     wb.close()
+
+
+def test_T_B09_レビューに渡すのは2章まで(meeting):
+    transcript, minutes = meeting
+    ce.run(transcript, minutes)
+    part = ce.review_part(minutes.with_suffix(".evidence.md").read_text(encoding="utf-8"))
+    assert "## 1. 拾えていない発言" in part and "## 2. 根拠の見つからない行" in part
+    assert ce.PER_LINE not in part and "## 4." not in part

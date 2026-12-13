@@ -24,7 +24,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/13 14:02 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>35</b></div><div class="card">Issue（未完了）<b>14</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/13 14:10 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>35</b></div><div class="card">Issue（未完了）<b>14</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
 <li>版数：Ver0.8（2026/12/13。7章を追加。4章は GitHub Issue #33 の変更で入る）</li>
 <li>位置づけ：ツール全体の要件を1本にまとめる正本（AI が読み書きする。人は HTML で読む）。機能ごとに章を分け、要件には REQ-ID を振る。</li>
 <li>移行中：既存の要件（<code>議事録作成ツール設計書.md</code>、<code>会議パターン対応_要件定義書.md</code>）は、GitHub Issue #18 でこのファイルに移す。それまでは、1章〜3章・5章・6章・7章以外の要件は元のファイルを正とする。</li>
@@ -1604,8 +1604,32 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <h2>ほかの機能との関係</h2>
 <ul>
 <li><code>check_coverage.py</code> の「抜けの候補」は、発言の語が議事録全体のどこかにあるかを見る。この機能は、議事録の行ごとに根拠の発言を決めるので、「拾えていない発言」は抜けの候補より厳しい（語が別々の行に散っていると拾えていない扱いになる）。どちらも機械的な候補で、最後は人が判断する。</li>
-<li>レビュー Agent（<code>minutes-reviewer</code>、OpenAI のときは <code>openai_review.py</code>）は、<code>.evidence.md</code> を自己点検の結果と一緒に読む（観点1「付け足し」・観点4「抜け」の手がかり）。</li>
-</ul></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
+<li>レビュー Agent（<code>minutes-reviewer</code>、OpenAI のときは <code>openai_review.py</code>）は、<code>.evidence.md</code> の冒頭から2章まで（点数・拾えていない発言・根拠の見つからない行）を、自己点検の結果と一緒に読む（観点1「付け足し」・観点4「抜け」の手がかり）。3章（行ごとの根拠）は議事録の行の写しで量が多いので渡さない（<code>check_evidence.review_part</code>）。</li>
+</ul>
+<h2>処理時間とレビューの量（2026/12/13 に測定）</h2>
+<p>実際の会議1件（約65分・561発言、議事録 183行）で測った。測ったのはクラウドの作業環境（4コア）で、用語集なし。</p>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>根拠の結び付けと採点の処理時間</td>
+<td>約0.7〜0.8秒（3回）。自己点検（<code>check_coverage.py</code>）は約0.2秒</td>
+</tr>
+<tr>
+<td><code>.evidence.md</code> 全体</td>
+<td>約3.7万字（うち3章「行ごとの根拠」が約3.4万字）</td>
+</tr>
+<tr>
+<td>レビュー Agent に渡す部分（冒頭〜2章）</td>
+<td>約3,100字。今のレビューの資料（文字起こし約1.8万字・議事録約2.1万字・自己点検ほか）に対して1割未満の増加</td>
+</tr>
+</tbody>
+</table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
 <li>版数：Ver0.8（2026/12/13。7章を追加。4章は GitHub Issue #33 の変更で入る）</li>
 <li>位置づけ：<a href="#requirements">要件定義書</a> の要件を満たすかを確かめるテスト項目の正本（AI が読み書きする。人は HTML で読む）。どの要件も1つ以上のテスト項目で確かめる。</li>
 <li>移行中：既存のテスト項目（<code>会議パターン対応_テスト項目.md</code>）は、GitHub Issue #18 でこのファイルに移す。</li>
@@ -2207,9 +2231,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>T-B09</td>
 <td>REQ-B04・B09</td>
-<td>Agent</td>
+<td>Agent・自動</td>
 <td>議事録作成スキル（⑤）、レビュー Agent の指示、<code>openai_review.py</code> を読む</td>
-<td>⑤で実行する手順があり、書き手はこの結果で議事録を直さないと書いてある。レビュー Agent（Claude・OpenAI の両方）が <code>.evidence.md</code> を読む</td>
+<td>⑤で実行する手順があり、書き手はこの結果で議事録を直さないと書いてある。レビュー Agent（Claude・OpenAI の両方）が <code>.evidence.md</code> の冒頭から2章までを読み、3章（行ごとの根拠）は読まない</td>
 </tr>
 <tr>
 <td>T-B10</td>

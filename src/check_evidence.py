@@ -38,6 +38,7 @@ from paths import OLD, move_into
 from setting import load, number
 
 NONE_WORDS = ("なし", "特になし")
+PER_LINE = "## 3. 行ごとの根拠"  # 報告のうち、レビュー Agent が読むのはこの見出しの前まで（量を抑えるため）
 LINK_SHEET, SEG_SHEET = "結び付け", "発言"
 LINK_HEADER = ("md の行", "欄・見出し", "議事録の行", "自動の根拠", "正解の根拠", "メモ")
 GOLD_COL, MEMO_COL = LINK_HEADER.index("正解の根拠"), LINK_HEADER.index("メモ")
@@ -202,6 +203,11 @@ def cell(s) -> str:
     return str(s).replace("|", "｜")
 
 
+def review_part(text: str) -> str:
+    """報告のうち、レビュー Agent に渡す部分（点数・拾えていない発言・根拠の見つからない行）。"""
+    return text.split(PER_LINE, 1)[0].rstrip() + "\n"
+
+
 def pct(v: float | None) -> str:
     return "—" if v is None else f"{v:.0%}"
 
@@ -279,7 +285,7 @@ def report(minutes: Path, transcript: Path, lines, links, segments, result, conf
             for no in result["missed_segments"]]
     out += ["", "## 2. 根拠の見つからない行", "", "| md の行 | 欄・見出し | 議事録の行 |", "|---|---|---|"]
     out += [f"| {r['line']} | {cell(r['section'])} | {cell(r['text'])} |" for r, ls in zip(lines, links) if not ls]
-    out += ["", "## 3. 行ごとの根拠", "", "| md の行 | 欄・見出し | 議事録の行 | 根拠の発言（番号と時刻） |", "|---|---|---|---|"]
+    out += ["", PER_LINE, "", "| md の行 | 欄・見出し | 議事録の行 | 根拠の発言（番号と時刻） |", "|---|---|---|---|"]
     out += [f"| {r['line']} | {cell(r['section'])} | {cell(r['text'])} | {nos_with_time(ls, by_no)} |"
             for r, ls in zip(lines, links)]
     out += ["", "## 4. 人の正解との比較", ""]
