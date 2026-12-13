@@ -1,4 +1,4 @@
-"""声の登録と確認画面（GitHub Issue #33、要件 REQ-V）のテスト。項目は docs/design/テスト指示書.md の4章。
+"""声の登録と確認画面（GitHub Issue #33、要件 REQ-A）のテスト。項目は docs/design/テスト指示書.md の4章。
 
 氏名は架空。声の特徴と音は計算で作るので、録音もモデルも使わない。
 """
@@ -72,7 +72,7 @@ def answer(name: str, clips: dict[str, bool], kind: str = LIVE) -> dict:
 # --- 照合 ---------------------------------------------------------------------------------------
 
 
-def test_T_V01_区間の選び方と声のまとめ方():
+def test_T_A01_区間の選び方と声のまとめ方():
     turns = [{"speaker": "S0", "start": 0, "end": 20}, {"speaker": "S1", "start": 18, "end": 22.9},  # 重なる
              {"speaker": "S1", "start": 12, "end": 13},  # S0 の発言中の相づち
              {"speaker": "S1", "start": 40, "end": 42},  # 短い
@@ -90,29 +90,29 @@ def test_T_V01_区間の選び方と声のまとめ方():
     assert sorted(sorted(g.tolist()) for g in groups) == [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11]]  # 1区間だけの声は入らない
 
 
-def test_T_V01_話者分離の結果がなければ何もしない(tmp_path, monkeypatch):
+def test_T_A01_話者分離の結果がなければ何もしない(tmp_path, monkeypatch):
     monkeypatch.setattr(voice_match, "transcript_stem", lambda name: tmp_path / name)
     assert voice_match.match(tmp_path / "a.m4a", 0.55, tmp_path / "voices", embed=None) is None
     assert not (tmp_path / "voices").exists()
 
 
 @pytest.mark.parametrize("similarity, status, candidate", [(0.60, MATCH, "山田"), (0.5501, MATCH, "山田"), (0.54, NEW, ""), (0.1, NEW, "")])
-def test_T_V02_基準に届かない声に名前を付けない(similarity, status, candidate):
+def test_T_A02_基準に届かない声に名前を付けない(similarity, status, candidate):
     got = judge(np.array([near(0, similarity)] * 3), LIVE, "", {("山田", LIVE): axis(0)}, 0.55, [])
     assert (got["status"], got["candidate"]) == (status, candidate)
 
 
-def test_T_V02_基準ちょうどは候補を出す():
+def test_T_A02_基準ちょうどは候補を出す():
     vectors = np.array([near(0, 0.6)] * 3)
     score = judge(vectors, LIVE, "", {("山田", LIVE): axis(0)}, 0.0, [])["nearest"][0][1]
     assert judge(vectors, LIVE, "", {("山田", LIVE): axis(0)}, score, [])["candidate"] == "山田"
 
 
-def test_T_V02_登録がなければ新しい():
+def test_T_A02_登録がなければ新しい():
     assert judge(np.array([axis(0)] * 3), LIVE, "", {}, 0.55, [])["status"] == NEW
 
 
-def test_T_V05_近い方の種類と比べる():
+def test_T_A05_近い方の種類と比べる():
     references = {("山田", LIVE): axis(0), ("山田", MIC): axis(1), ("佐藤", LIVE): axis(2)}
     got = judge(np.array([near(1, 0.9)] * 3), MIC, "", references, 0.55, [])
     assert got["status"] == MATCH and got["candidate"] == "山田"
@@ -121,7 +121,7 @@ def test_T_V05_近い方の種類と比べる():
     assert got["status"] == UNSURE and "まだ登録されていません" in got["warnings"][0]
 
 
-def test_T_V05_音の種類を推定する():
+def test_T_A05_音の種類を推定する():
     noise = np.random.default_rng(0).normal(size=RATE * 3)
     freq = np.fft.rfftfreq(len(noise), 1 / RATE)
     spectrum = np.fft.rfft(noise)
@@ -134,7 +134,7 @@ def test_T_V05_音の種類を推定する():
     assert sound_type(shaped(low=0.3, high=0.5)) == MIC
 
 
-def test_T_V06_注意を出す():
+def test_T_A06_注意を出す():
     references = {("山田", LIVE): axis(0), ("佐藤", LIVE): axis(1)}
     both = unit(axis(0) * 1.02 + axis(1))
     alike = judge(np.array([both] * 3), LIVE, "", references, 0.55, [])
@@ -181,12 +181,12 @@ def voice_match_wav(path: Path) -> np.ndarray:
         return np.frombuffer(f.readframes(f.getnframes()), "<i2") / 32768
 
 
-def test_T_V03_並び順と音声の数(matched):
+def test_T_A03_並び順と音声の数(matched):
     _, voices, _ = matched
     data = read_json(review_dir(voices, MEETING) / "候補.json")
     assert [(g["status"], g["candidate"]) for g in data["groups"]] == [(UNSURE, "佐藤"), (NEW, ""), (NEW, ""), (MATCH, "山田")]
     assert [len(g["clips"]) for g in data["groups"]] == [5, 5, 4, 2]
-    assert any("ほかの声も混ざっています" in w for w in data["groups"][0]["warnings"])  # T-V06：S2 に2人の声
+    assert any("ほかの声も混ざっています" in w for w in data["groups"][0]["warnings"])  # T-A06：S2 に2人の声
     for g in data["groups"]:
         assert all((review_dir(voices, MEETING) / "clips" / c["file"]).exists() for c in g["clips"])
     page = voice_review.page(data, ["山田"], [], "t")
@@ -203,7 +203,7 @@ def clips(tmp_path):
     return tmp_path / "clips"
 
 
-def test_T_V07_2つの会議から同じ人を登録する(tmp_path, clips):
+def test_T_A07_2つの会議から同じ人を登録する(tmp_path, clips):
     voices = tmp_path / "voices"
     register(voices, "会議1", "鈴木", [answer("山田さん", {"a.wav": True})], clips)
     register(voices, "会議2", "鈴木", [answer("山田", {"a.wav": True}, MIC)], clips)
@@ -213,12 +213,12 @@ def test_T_V07_2つの会議から同じ人を登録する(tmp_path, clips):
     assert all((voices / s["file"]).exists() for s in people[0]["samples"])
 
 
-def test_T_V07_声は_Git_の対象外():
+def test_T_A07_声は_Git_の対象外():
     for path in ("private/voices/人の台帳.json", "private/voices/samples/P001_x_0.00.wav"):
         assert subprocess.run(["git", "check-ignore", "-q", path], cwd=ROOT, check=False).returncode == 0
 
 
-def test_T_V08_確定し直しても二重に登録しない(tmp_path, clips):
+def test_T_A08_確定し直しても二重に登録しない(tmp_path, clips):
     voices = tmp_path / "voices"
     first = [answer("山田", {"a.wav": True, "b.wav": True, "c.wav": True})]
     register(voices, "会議1", "鈴木", first, clips)
@@ -239,7 +239,7 @@ def test_T_V08_確定し直しても二重に登録しない(tmp_path, clips):
     assert register(voices, "会議1", "高橋", [again], clips)["登録"] == 0
 
 
-def test_T_V05_登録済みの声の特徴は計算し直さない(matched, monkeypatch):
+def test_T_A05_登録済みの声の特徴は計算し直さない(matched, monkeypatch):
     _, voices, _ = matched
     calls = []
     references = voice_match.reference_vectors(voices, calls.append, MEETING)
@@ -248,7 +248,7 @@ def test_T_V05_登録済みの声の特徴は計算し直さない(matched, monk
     assert set(voice_match.reference_vectors(voices, calls.append, "前の会議1")) == {("佐藤", LIVE)}
 
 
-def test_T_V08_照合をやり直しても前の候補が残る(matched):
+def test_T_A08_照合をやり直しても前の候補が残る(matched):
     _, voices, run = matched
     (review_dir(voices, MEETING) / "下書き.json").write_text("[]", encoding="utf-8")
     run()
@@ -256,7 +256,7 @@ def test_T_V08_照合をやり直しても前の候補が残る(matched):
     assert (review_dir(voices, MEETING) / "候補.json").exists()
 
 
-def test_T_V09_話者対応表に入れる():
+def test_T_A09_話者対応表に入れる():
     speakers = {"S0": {"声1": 10}, "S1": {"声2": 5}, "S2": {"声1": 5, "声2": 5}, "S3": {"声3": 9}, "S4": {"声1": 9, "声2": 1}}
     table = speaker_table(speakers, {"声1": "山田", "声2": "佐藤"})
     assert table == {"S0": "山田（声で確認）", "S1": "佐藤（声で確認）", "S2": "山田・佐藤（声で確認。混在）", "S3": "", "S4": "山田（声で確認）"}
@@ -272,7 +272,7 @@ def test_T_V09_話者対応表に入れる():
 # --- 設定と処理の流れ -----------------------------------------------------------------------------
 
 
-def test_T_V10_設定の値を確かめる():
+def test_T_A10_設定の値を確かめる():
     assert {"voice_match": "使う", "voice_threshold": 0.55}.items() <= setting.load().items()  # 配布する setting.xlsx
     sheet = load_workbook(setting.SETTING)["話者分離"]
     assert {"voice_match", "voice_threshold"} <= {row[0].value for row in sheet.iter_rows()}
@@ -316,7 +316,7 @@ def run_steps(tmp_path: Path, monkeypatch, env: bool) -> list[str]:
 
 @pytest.mark.parametrize("people, enabled, env, runs", [
     (["山田"], True, True, True), ([], True, True, False), (["山田"], False, True, False), (["山田"], True, False, False)])
-def test_T_V10_照合の工程(people, enabled, env, runs, tmp_path, monkeypatch, capsys):
+def test_T_A10_照合の工程(people, enabled, env, runs, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(run_pipeline, "voice_match_enabled", lambda values: enabled)
     monkeypatch.setattr(run_pipeline, "load_ledger", lambda voices: {"people": people})
     done = run_steps(tmp_path, monkeypatch, env)  # 照合が失敗しても止まらない
@@ -325,7 +325,7 @@ def test_T_V10_照合の工程(people, enabled, env, runs, tmp_path, monkeypatch
     assert "完了" in out and ("声の照合が失敗しました" in out) == runs
 
 
-def test_T_V10_台帳が読めなくても文字起こしは止まらない(tmp_path, monkeypatch, capsys):
+def test_T_A10_台帳が読めなくても文字起こしは止まらない(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(run_pipeline, "VOICES", tmp_path / "voices")
     (tmp_path / "voices").mkdir()
     (tmp_path / "voices" / "人の台帳.json").write_text("{壊れた", encoding="utf-8")
@@ -358,7 +358,7 @@ def request(url: str, data=None) -> tuple[int, str]:
         return e.code, e.read().decode()
 
 
-def test_T_V04_確定した声だけを登録する(screen):
+def test_T_A04_確定した声だけを登録する(screen):
     audio, voices, _, url = screen
     base, query = url.split("?")
     groups = read_json(review_dir(voices, MEETING) / "候補.json")["groups"]
@@ -389,7 +389,7 @@ def test_T_V04_確定した声だけを登録する(screen):
     assert "S0: 山田（声で確認）\nS1: 高橋\nS2: 佐藤・G（声で確認。混在）" in info
 
 
-def test_T_V11_合言葉を知らない要求に答えない(screen):
+def test_T_A11_合言葉を知らない要求に答えない(screen):
     _, voices, server, url = screen
     base, query = url.split("?")
     assert server.server_address[0] == "127.0.0.1"
@@ -404,7 +404,7 @@ def test_T_V11_合言葉を知らない要求に答えない(screen):
     assert request(f"{base}save?t=x", [])[0] == 404
 
 
-def test_T_V04_古い候補では確認画面を開かない(matched, tmp_path, monkeypatch):
+def test_T_A04_古い候補では確認画面を開かない(matched, tmp_path, monkeypatch):
     audio, voices, _ = matched
     stem, ran = tmp_path / "transcripts" / MEETING, []
     monkeypatch.setattr(voice_review, "transcript_stem", lambda name: stem)
@@ -420,7 +420,7 @@ def test_T_V04_古い候補では確認画面を開かない(matched, tmp_path, 
         voice_review.ensure_candidates(audio, voices)
 
 
-def test_T_V09_話者対応表がなければ画面で知らせる(screen):
+def test_T_A09_話者対応表がなければ画面で知らせる(screen):
     audio, voices, _, url = screen
     audio.with_name(f"{MEETING}.会議情報.txt").unlink()
     groups = read_json(review_dir(voices, MEETING) / "候補.json")["groups"]
@@ -429,7 +429,7 @@ def test_T_V09_話者対応表がなければ画面で知らせる(screen):
     assert status == 200 and "会議情報に入れていません" in message
 
 
-def test_T_V04_ファイルに書けなければ理由を返す(screen, monkeypatch):
+def test_T_A04_ファイルに書けなければ理由を返す(screen, monkeypatch):
     _, _, _, url = screen
 
     def locked(*_):

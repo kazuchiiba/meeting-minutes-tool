@@ -1,4 +1,4 @@
-"""声の確認画面を開き、記録者が確定した声を台帳に登録する（GitHub Issue #33、要件 REQ-V）。
+"""声の確認画面を開き、記録者が確定した声を台帳に登録する（GitHub Issue #33、要件 REQ-A）。
 
 使い方（プロジェクトルートで。確定するか Ctrl+C を押すと終わる）:
     .venv/Scripts/python src/voice_review.py input/<名前>.m4a

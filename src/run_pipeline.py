@@ -1,7 +1,7 @@
 """音声から話者付き文字起こしまでを一括で実行し、工程ごとの処理時間を記録する。
 
 工程：① 文字起こし（.venv）→ ② 話者分離（.venv-diar4 か .venv-diar）→ ③ 抜けの補完（.venv）→ 声の照合（.venv-diar）
-声の照合は、②を行い、登録済みの声があるときだけ行う（REQ-V10）。
+声の照合は、②を行い、登録済みの声があるときだけ行う（REQ-A10）。
 実行中は Windows のスリープを抑止する（検証時、スリープで約7.5時間止まったため）。
 ②を行うかは、会議情報ファイルの「話者分離」欄 ＞ setting/setting.xlsx の順で決める（既定は「しない」。ISSUE-024）。
 ②のモデル（4.x / 3.1）・窓のずらし幅などは setting/setting.xlsx で変えられる（src/setting.py）。
@@ -260,7 +260,7 @@ def main() -> None:
                 print(f"{VOICE}：人の台帳を読めないので行いません（{e}）", flush=True)
             if people and not PY_DIAR.exists():
                 print(f"{VOICE}：{PY_DIAR.parents[1].name} がないので行いません", flush=True)
-            elif people:  # 登録済みの声がなければ今までどおり（REQ-V10）
+            elif people:  # 登録済みの声がなければ今までどおり（REQ-A10）
                 steps.append((VOICE, voice_match_command(audio, values)))
 
     # Whisper に渡す語（会議情報ファイル ＞ setting.xlsx。docs/issue/issue_md/ISSUE-025）
@@ -295,7 +295,7 @@ def main() -> None:
                 timing["gap_fill_vad"] += "（区間検出が失敗したため Silero）"
                 Path(f"{stem}.speech.json").unlink(missing_ok=True)
                 continue
-            if result.returncode != 0 and step_name == VOICE:  # 文字起こしの結果は使えるので止めない（REQ-V10）
+            if result.returncode != 0 and step_name == VOICE:  # 文字起こしの結果は使えるので止めない（REQ-A10）
                 print(f"{VOICE}が失敗しました。文字起こしの結果はそのまま使えます", flush=True)
                 continue
             if result.returncode != 0:

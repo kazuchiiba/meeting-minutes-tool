@@ -49,6 +49,17 @@ FIXED = {
     "setting.DEFAULT_MODELS": "「モデル一覧」シートがないときの既定の一覧",
     "setting.WINDOW_SEC": "pyannote のモデル（segmentation-3.0）の窓の長さ",
     "setting.DEFAULT_RATIOS": "処理時間の見込みの初期値。過去の記録がない工程だけで使う",
+    "voice_match.MODEL": "声の特徴を出すモデル名（モデルの決まり）。登録済みの声の特徴の控えとも対応する",
+    "voice_match.MIN_SEC": "照合の条件。基準 0.55（setting.xlsx の voice_threshold）はこの条件で決めたので、変えると基準の意味が変わる",
+    "voice_match.WINDOW_SEC": "照合の条件。基準 0.55（setting.xlsx の voice_threshold）はこの条件で決めたので、変えると基準の意味が変わる",
+    "voice_match.SAME_VOICE": "照合の条件。基準 0.55（setting.xlsx の voice_threshold）はこの条件で決めたので、変えると基準の意味が変わる",
+    "voice_match.MIN_GROUP": "照合の条件。基準 0.55（setting.xlsx の voice_threshold）はこの条件で決めたので、変えると基準の意味が変わる",
+    "voice_match.MAX_PER_SPEAKER": "処理時間とメモリを抑えるための上限",
+    "voice_match.CLIPS": "要件（REQ-A03）で決めた音声の数",
+    "voice_match.CLIPS_MATCH": "要件（REQ-A03）で決めた音声の数",
+    "voice_match.CLIP_GAP": "確認画面に同じ発言ばかり並べないための間隔",
+    "voice_review.MAX_BODY": "確認画面が受け取るデータの大きさの上限（安全のための決まり）",
+    "voice_store.MARGIN": "「迷う」とみなす差。照合の条件。基準 0.55（setting.xlsx の voice_threshold）はこの条件で決めたので、変えると基準の意味が変わる",
     "export_public.MAX_BYTES": "公開用の検査の決まり。弱めるときは記録者の OK が要る",
 }
 

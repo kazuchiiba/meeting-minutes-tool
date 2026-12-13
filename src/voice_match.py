@@ -1,4 +1,4 @@
-"""録音の声を登録済みの声と照合し、確認画面に出す候補を作る（GitHub Issue #33、要件 REQ-V）。
+"""録音の声を登録済みの声と照合し、確認画面に出す候補を作る（GitHub Issue #33、要件 REQ-A）。
 
 使い方（.venv-diar で動かす。話者分離をした会議だけが対象。ふだんは run_pipeline.py か voice_review.py から呼ぶ）:
     .venv-diar/Scripts/python src/voice_match.py input/<名前>.m4a --threshold 0.55
@@ -90,7 +90,7 @@ class Embedder:
 
 
 def reference_vectors(voices: Path, embed, meeting: str) -> dict[tuple[str, str], np.ndarray]:
-    """登録済みの声の特徴。人と音の種類（生の声・マイク越し）ごとに1つにまとめる（REQ-V05）。
+    """登録済みの声の特徴。人と音の種類（生の声・マイク越し）ごとに1つにまとめる（REQ-A05）。
 
     照合する会議（meeting）から登録した声は、自分どうしの比較になって誤った登録に気づけないので使わない。
     登録が増えても照合が遅くならないよう、声ごとの特徴は 特徴.json に残し、新しく登録された声の分だけ計算する。

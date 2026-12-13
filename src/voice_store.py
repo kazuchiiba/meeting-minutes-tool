@@ -1,4 +1,4 @@
-"""声の台帳（人ごとの声のサンプル）と、声の照合の計算。torch を使わない部分（GitHub Issue #33、要件 REQ-V）。
+"""声の台帳（人ごとの声のサンプル）と、声の照合の計算。torch を使わない部分（GitHub Issue #33、要件 REQ-A）。
 
 private/voices/ に置く（声と氏名は個人の情報なので GitHub に上げない）：
     人の台帳.json                 人の ID・氏名・声のサンプル・登録の履歴
@@ -96,7 +96,7 @@ def unit(v: np.ndarray) -> np.ndarray:
 
 
 def similarities(vector: np.ndarray, references: dict[tuple[str, str], np.ndarray]) -> list[tuple[str, float]]:
-    """登録済みの人ごとの似ている度合いを、高い順に返す。生の声とマイク越しの声は平均せず、近いほうを使う（REQ-V05）。"""
+    """登録済みの人ごとの似ている度合いを、高い順に返す。生の声とマイク越しの声は平均せず、近いほうを使う（REQ-A05）。"""
     best: dict[str, float] = {}
     for (name, _), reference in references.items():
         best[name] = max(best.get(name, -1.0), float(unit(vector) @ reference))
@@ -105,7 +105,7 @@ def similarities(vector: np.ndarray, references: dict[tuple[str, str], np.ndarra
 
 def judge(vectors: np.ndarray, kind: str, table_name: str, references: dict, threshold: float,
           mixed: list[str]) -> dict:
-    """1つの声のまとまりを登録済みの声と比べ、候補の氏名・状態・注意を返す（REQ-V02・V06）。
+    """1つの声のまとまりを登録済みの声と比べ、候補の氏名・状態・注意を返す（REQ-A02・A06）。
 
     vectors：区間ごとの声の特徴。table_name：会議情報の話者対応表にある名前（なければ空）。
     mixed：ほかの声も混ざっている話者記号。
@@ -133,7 +133,7 @@ def judge(vectors: np.ndarray, kind: str, table_name: str, references: dict, thr
 
 
 def register(voices: Path, meeting: str, by: str, answers: list[dict], clips: Path) -> dict:
-    """確認画面で確定した声を台帳に登録し、件数を返す（REQ-V04・V07・V08）。
+    """確認画面で確定した声を台帳に登録し、件数を返す（REQ-A04・A07・A08）。
 
     answers：[{"name", "type", "clips": [{"file", "start", "end", "use"}]}]
     同じ会議の同じ区間は1人にしか登録しない。確定し直したときは、付け替え・取り消しとして履歴に残す（声のファイルは消さない）。
