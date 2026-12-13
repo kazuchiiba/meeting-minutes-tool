@@ -10,7 +10,7 @@
 input/<名前>.m4a（録音）＋ input/<名前>.会議情報.txt（会議名・会議パターン・参加者など）
    │ ⓪ 会議パターンの確認・見込みの処理時間   src/meeting_info.py / src/run_pipeline.py --estimate
    │ ① 文字起こし        src/transcribe.py   faster-whisper large-v3-turbo（CPU）
-   │ ② 話者分離（任意）  src/diarize.py      pyannote 3.1（CPU）。ON/OFF を設定で切り替える
+   │ ② 話者分離（任意）  src/diarize.py      pyannote（CPU）。ON/OFF とモデル（4.x / 3.1）を設定で切り替える
    │ ③ 抜けの補完        src/fill_gaps.py    Whisper が取りこぼした発言を探し直す
    ▼                     （①〜③は src/run_pipeline.py でまとめて実行する）
 transcripts/<名前>/<名前>.speakers.txt
@@ -38,7 +38,7 @@ output_MeetingMinutes/<名前>/<名前>_議事録[_VerN.0].docx（記録者が�
 
 ## 環境の作り方
 
-faster-whisper と pyannote は依存ライブラリのバージョンが衝突するため、Python 環境を2つに分けます。
+faster-whisper と pyannote は依存ライブラリのバージョンが衝突するため、Python 環境を分けます。話者分離は、モデル（4.x と 3.1）ごとに環境が要ります。既定は 4.x です。
 
 ```powershell
 # 1. 文字起こしなど用（.venv）
@@ -46,13 +46,19 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install --upgrade pip
 .venv\Scripts\python -m pip install -r requirements-whisper.txt
 
-# 2. 話者分離用（.venv-diar）。torch は CPU 版の配布元を指定する
+# 2. 話者分離の 3.1 と、話者分離をしないときの区間検出用（.venv-diar）。torch は CPU 版の配布元を指定する
 py -3.12 -m venv .venv-diar
 .venv-diar\Scripts\python -m pip install --upgrade pip
 .venv-diar\Scripts\python -m pip install -r requirements-diar.txt --extra-index-url https://download.pytorch.org/whl/cpu
 
+#    話者分離の 4.x 用（.venv-diar4）
+py -3.12 -m venv .venv-diar4
+.venv-diar4\Scripts\python -m pip install --upgrade pip
+.venv-diar4\Scripts\python -m pip install -r requirements-diar4.txt --extra-index-url https://download.pytorch.org/whl/cpu
+
 # 3. Hugging Face の準備（話者分離を使う場合、初回のみ）
-#    (a) https://huggingface.co/pyannote/speaker-diarization-3.1 と
+#    (a) https://huggingface.co/pyannote/speaker-diarization-community-1（4.x）、
+#        https://huggingface.co/pyannote/speaker-diarization-3.1、
 #        https://huggingface.co/pyannote/segmentation-3.0 で利用規約に同意する
 #    (b) https://huggingface.co/settings/tokens で Read 権限のトークンを作る
 #    (c) トークンを保存する

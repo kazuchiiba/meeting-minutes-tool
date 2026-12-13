@@ -17,6 +17,7 @@ docs/design/議事録作成用の用語集.xlsx
 # Python の環境・キャッシュ（環境ごとに作り直す。設計書 2.4）
 .venv/
 .venv-diar/
+.venv-diar4/
 __pycache__/
 *.pyc
 
