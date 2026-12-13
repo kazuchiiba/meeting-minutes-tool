@@ -158,6 +158,32 @@ def parse(text: str) -> dict:
     return info
 
 
+def table_name(value: str) -> str:
+    """話者対応表の値から氏名の部分だけを取り出す（「A（AI推定）」→「A」。「不明」は空にする）。"""
+    name = re.split(r"[（(]", value or "")[0].strip()
+    return "" if name == "不明" else name
+
+
+def update_table(text: str, table: dict[str, str]) -> str:
+    """会議情報ファイルの話者対応表に、声で確認した氏名を入れる。記録者が書いた行は変えない（REQ-V09）。
+
+    確定を取り消した話者記号（table の値が空）は、前に声で確認した行だけを空欄に戻す。
+    """
+    head, mark, tail = text.partition("[話者対応表]")
+    if not mark:
+        return text
+    rest, lines = dict(table), []
+    for line in tail.strip("\n").splitlines():
+        key, _, value = line.partition(":")
+        key, value = key.strip(), value.strip()
+        new = rest.pop(key, None)
+        if (new and (not value or "AI推定" in value)) or (new is not None and "声で確認" in value):
+            line = f"{key}: {new}"
+        lines.append(line)
+    lines += [f"{k}: {v}" for k, v in sorted(rest.items()) if v]
+    return f"{head}{mark}\n" + "\n".join(lines) + "\n"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     sub = parser.add_subparsers(dest="cmd", required=True)
