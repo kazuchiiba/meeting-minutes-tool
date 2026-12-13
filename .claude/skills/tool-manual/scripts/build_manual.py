@@ -1,6 +1,6 @@
 """docs 配下の md・JSON から、人が読むツール説明書（docs/ツール説明書.html）を1ファイルで作る。
 
-md（設計書・詳細設計書・評価・Issue）は AI が読むもの、HTML は人が読むもの。
+md（設計書・要件定義書・テスト指示書・詳細設計書・評価・Issue）は AI が読むもの、HTML は人が読むもの。
 このスクリプトは md を変換して並べるだけで、Claude が中身を読む必要はない。
 外部の CDN は使わない（社内情報を含むため、オフラインで開ける1ファイルにする）。
 
@@ -158,6 +158,8 @@ def main() -> None:
         ("overview", "概要", f'<div class="cards">{cards}</div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。'
                              f'内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p>'),
         ("design", "設計書", md_to_html(strip_h1(design))),
+        ("requirements", "要件定義書", md_to_html(strip_h1(read(DOCS / "design" / "会議パターン対応_要件定義書.md")))),
+        ("tests", "テスト指示書", md_to_html(strip_h1(read(DOCS / "design" / "会議パターン対応_テスト項目.md")))),
         ("detail", "詳細設計書", design_detail_section()),
         ("verification", "評価（テスト結果）", verification_section()),
         ("issue", "Issue", issues_html),

@@ -125,7 +125,7 @@ def split_meetings(text: str) -> list[dict]:
             item = s[2:].strip()
             if item and item not in ("なし", "特になし"):
                 cur["fields"][section].append(item)
-        elif section == CONTENT and s and s[0] not in ">|[":  # 注記・表・画像の枠は除く
+        elif section == CONTENT and s and s[0] not in ">|[※":  # 注記・表・画像の枠は除く
             cur["body"].append(s)
     return [m for m in meetings if m["title"] or m["headings"] or any(m["fields"].values())]
 
@@ -195,15 +195,15 @@ def check_format(text: str) -> list[tuple[str, str, str, str]]:
 
 # 話し手の推測・意見の言い方（REQ-W21）
 HEDGE = re.compile(
-    r"かも(?:しれ|です|ね|[。、\s]|$)|多分|たぶん|おそらく|恐らく|気がし|気がする|はず(?:で|だ|な|[。、\s]|$)|だろう|でしょう(?!か)|らしい|っぽい|可能性"
-    r"|と思(?:う|い|っ|わ)|かな(?:と|って|[ぁあ。、\s]|$)"
+    r"かも(?:しれ|です|って|[ねなー。、\s]|$)|多分|たぶん|おそらく|恐らく|気がし|気がする|はず(?:で|だ|な|[。、\s]|$)|だろう|でしょう(?!か)"
+    r"|(?<!晴)(?<!ば)らしい|っぽい|可能性|(?:と|って)思(?:う|い|っ|わ)|かな(?:と|って|[ぁあー。、\s]|$)"
 )
-# 推測ではない言い方。話の間をつなぐだけの語と、意思・丁寧な言い回し（〜したいと思います、〜ればと思います。REQ-W24）
-NOT_HEDGE = re.compile(r"なん(?:だろう|でしょう|て言うん(?:だろう|でしょう|ですか))(?:な|ね)?|(?:たい|れば)(?:かな|な)?と思(?:う|い|っ|わ)")
+# 推測ではない言い方。話の間をつなぐだけの「なんだろう」と、意思・丁寧な言い回し（〜したいと思います、〜ればと思います。REQ-W24）
+NOT_HEDGE = re.compile(r"(?:^|(?<=[、。\s]))なん(?:だろう|でしょう|て言うん(?:だろう|でしょう|ですか))(?:な|ね)?|(?:たい|れば)(?:かな|な)?(?:と|って)思(?:う|い|っ|わ)")
 # 議事録の文に、推測・伝聞・問いの言い方が残っているとみなす語（同じ強さの言い換えを含む）
 KEPT = re.compile(
-    HEDGE.pattern + r"|と考え|考えて|推測|認識|印象|感じ|見込|とのこと|聞いて|ではないか|みたい|よう(?:だ|で|に見|に思)"
-    r"|(?<=[ぁ-ん一-鿿])そう(?:だ|で|な)|要確認|聞き取り不明|か(?:[。、]|$)"
+    HEDGE.pattern + r"|思(?:う|い|っ|わ)|と考え|考えて|推測|と認識|認識(?:で|だ|し)|印象|感じ(?:が|で|だ|て|た|[。、]|$)|見込み(?:で|だ|[。、]|$)|とのこと|と聞い|ではないか"
+    r"|(?<!て)(?<!で)みたい|よう(?:だ|で|に見|に思)|(?<=[ぁ-ん一-鿿])そう(?:だ|で|な)|要確認|聞き取り不明|か(?:。|$)"
 )
 MATCH_MIN = 2  # 発言と議事録の文が、同じ内容だとみなすのに必要な共通の内容語の数
 MATCH_RATIO = 0.5  # 同じく、発言の内容語のうち議事録の文に含まれる割合
@@ -226,37 +226,28 @@ def best_match(toks: set[str], sentences: list[str], weight: dict[str, float], a
 def check_hedges(segments: list[dict], minutes_text: str, pairs: list[tuple[str, str]]) -> tuple[list[dict], int]:
     """推測の言い方が言い切りになった候補と、突き合わせた発言・項目の数（REQ-K05）。"""
     meetings = split_meetings(re.sub(r"【推定[^】]*】", "", minutes_text))
-    sentences = [norm(s) for m in meetings for line in m["body"] for s in re.split(r"(?<=。)", SPEAKER.sub("", line)) if s.strip()]
+    bodies = [[norm(s) for line in m["body"] for s in re.split(r"(?<=。)", SPEAKER.sub("", line)) if s.strip()] for m in meetings]
+    sentences = [s for body in bodies for s in body]
     counts = Counter(t for s in sentences for t in set(tokens(s)))
     weight = {t: math.log(1 + len(sentences) / n) for t, n in counts.items()}  # 珍しい語の一致を重くみる
-    found, matched = [], 0
-    end = max((seg["end"] for seg in segments), default=0) or 1
-    for seg in segments:
+    compared = []  # (場所, 推測の言い方の文, 対応する議事録の文)
+    for i, seg in enumerate(segments):
         for part in re.split(r"(?<=[。？?])|\s+", correct(seg["text"], pairs)):
             said = NOT_HEDGE.sub("", part)
-            if not HEDGE.search(said):
-                continue
-            toks = {t for t in tokens(said) if not HEDGE.fullmatch(t)}
-            s = best_match(toks, sentences, weight, seg["start"] / end) if toks else None
-            if s is None:
-                continue
-            matched += 1
-            if not KEPT.search(s):
-                found.append({"where": fmt_ts(seg["start"]), "said": part, "written": s})
-    for m in meetings:
+            if HEDGE.search(said):  # 時刻のない文字起こしもあるので、話された位置は並び順でみる
+                compared.append((fmt_ts(seg["start"]), part, best_match(set(tokens(HEDGE.sub(" ", said))), sentences, weight, i / len(segments))))
+    for m, body in zip(meetings, bodies):
         for field, items in m["fields"].items():
             if field == "【TODO】":  # 動詞で終える欄なので対象外
                 continue
             for item in items:
                 text = norm(SPEAKER.sub("", item))
-                toks = set(tokens(text))
-                s = best_match(toks, sentences, weight) if toks else None
-                if s is None or not HEDGE.search(s):
-                    continue
-                matched += 1
-                if not KEPT.search(text):
-                    found.append({"where": field, "said": s, "written": text})
-    return found, matched
+                source = best_match(set(tokens(text)), body, weight)
+                if source and HEDGE.search(NOT_HEDGE.sub("", source)):
+                    compared.append((field, source, text))
+    matched = [(where, said, written) for where, said, written in compared if written]
+    found = [{"where": w, "said": s, "written": t} for w, s, t in matched if not KEPT.search(t)]
+    return found, len(matched)
 
 
 def fmt_ts(sec: float) -> str:
