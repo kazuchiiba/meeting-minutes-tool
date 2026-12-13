@@ -19,14 +19,18 @@ from faster_whisper import WhisperModel
 from audio_io import SAMPLE_RATE, load_audio
 from merge_speakers import fmt_ts, merge
 from paths import transcript_stem
+from setting import load, number
 from transcribe import SETTINGS, confidence
 
-MERGE_GAP = 1.0  # この秒数以内の話者区間はつなげて1つの発話区間とみなす
-MIN_SPAN = 3.0  # これより短い区間は補わない
-MAX_COVERAGE = 0.2  # Whisper のセグメントが区間のこの割合未満しか覆っていなければ「抜け」とみなす
-PAD = 0.5
-SPARSE_MIN_SEC = 10.0  # 疎なセグメントとみなす最小の長さ
-SPARSE_MAX_CPS = 1.5  # 1秒あたりの文字数がこれ未満なら疎とみなす (通常の日本語の発話は 5〜8 字/秒)
+# 基準は setting.xlsx の「抜けの補完」シート（GitHub Issue #37。意味は setting.py の DEFAULTS の説明）
+_SETTING = load()
+MERGE_GAP = number("gap_merge_sec", _SETTING)
+MIN_SPAN = number("gap_min_span_sec", _SETTING)
+MAX_COVERAGE = number("gap_max_coverage", _SETTING)
+PAD = number("gap_pad_sec", _SETTING)
+SPARSE_MIN_SEC = number("gap_sparse_min_sec", _SETTING)
+SPARSE_MAX_CPS = number("gap_sparse_max_cps", _SETTING)
+CHUNK_SEC = number("gap_chunk_sec", _SETTING)
 
 
 def speech_spans(turns: list[dict]) -> list[tuple[float, float]]:
@@ -57,9 +61,6 @@ def speech_within(start: float, end: float, turns: list[dict]) -> tuple[float, f
     if not inside:
         return None
     return max(start, min(t["start"] for t in inside)), min(end, max(t["end"] for t in inside))
-
-
-CHUNK_SEC = 25.0  # 補完で一度に Whisper に渡す長さの上限（これより長いと潰れやすい）
 
 
 def chunks(start: float, end: float, turns: list[dict]) -> list[tuple[float, float]]:
@@ -184,6 +185,9 @@ def main() -> None:
         ),
         "spans": [[fmt_ts(s), fmt_ts(e), "置換" if o else "追加"] for (s, e), o in targets],
         "segments_from_refill": sum(1 for s in added if s.get("filled")),
+        "settings": {"gap_merge_sec": MERGE_GAP, "gap_min_span_sec": MIN_SPAN, "gap_max_coverage": MAX_COVERAGE,
+                     "gap_pad_sec": PAD, "gap_sparse_min_sec": SPARSE_MIN_SEC, "gap_sparse_max_cps": SPARSE_MAX_CPS,
+                     "gap_chunk_sec": CHUNK_SEC},  # 使った基準（setting.xlsx の「抜けの補完」シート。REQ-V10）
     }
     meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"done: {sum(1 for s in added if s.get('filled'))} refilled segments")

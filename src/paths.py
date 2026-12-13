@@ -12,6 +12,7 @@
 """
 
 import glob
+import os
 import re
 from datetime import datetime
 from pathlib import Path
@@ -20,6 +21,8 @@ ROOT = Path(__file__).resolve().parent.parent
 TRANSCRIPTS = ROOT / "transcripts"
 MINUTES = ROOT / "output_MeetingMinutes"
 LOGS = ROOT / "logs"
+# 用語集。場所はここだけに書く（REQ-V09）。テストでは環境変数 GLOSSARY_PATH で差し替える
+GLOSSARY = Path(os.environ.get("GLOSSARY_PATH", ROOT / "docs" / "design" / "議事録作成用の用語集.xlsx"))
 OLD = "old"
 EVIDENCE = "evidence_log"
 

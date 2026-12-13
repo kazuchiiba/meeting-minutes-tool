@@ -14,13 +14,12 @@
     推定        議事録で【推定：「元の語」】とした語（文字起こしの誤変換と、Claude が推定した正式表記の組）
     聞き取り不明  議事録で【聞き取り不明：「元の語」】とした語（正式表記を人に確認したい）
     人名        議事録で 氏名【要確認：人名】 とした、名簿にない人名
-    頻出語      文字起こしに3回以上出るカタカナ・英字の語で、用語集にないもの
+    頻出語      文字起こしに一定の回数（setting.xlsx の glossary_frequent_min。既定3回）以上出るカタカナ・英字の語で、用語集にないもの
 候補は「候補」シートに「未確認」で追記する。記録者が確認し、登録先（用語 / 人名 / 不要）を選ぶ。
 """
 
 import argparse
 import json
-import os
 import re
 import unicodedata
 from collections import Counter
@@ -31,13 +30,13 @@ from openpyxl import load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.datavalidation import DataValidation
 
-ROOT = Path(__file__).resolve().parent.parent
-GLOSSARY = Path(os.environ.get("GLOSSARY_PATH", ROOT / "docs" / "design" / "議事録作成用の用語集.xlsx"))  # テスト時は環境変数で差し替え
+from paths import GLOSSARY, ROOT
+from setting import number
+
 CANDIDATE_SHEET = "候補"
 RECOMMEND_HEADER = "Claudeの推奨"
 CANDIDATE_HEADER = ["No.", "種類", "文字起こしでの表記", "推定した表記", "議事録の該当箇所", "出典", "抽出日",
                     "登録先", "正式表記（確認後）", "意味", "確認", "修正・コメント"]
-FREQUENT_MIN = 3
 COMMON = {"ありがとうございます", "ございます", "スケジュール", "データ", "システム", "ツール", "メール", "チーム", "メーカー",
           "マネージャー", "リスト", "ルール", "フロー", "パターン", "イメージ", "スタート", "チェック", "エクセル", "ファイル",
           "グループ", "コード", "トラブル", "タイミング", "センター", "アレンジ", "OK", "ケース", "フォーマット", "ベース",
@@ -100,8 +99,9 @@ def candidates(transcript: Path, minutes: Path) -> None:
 
     segments = json.loads(transcript.read_text(encoding="utf-8"))
     counts = Counter(t for s in segments for t in re.findall(r"[A-Za-z]?[゠-ヿー]{3,}|[A-Za-z][A-Za-z0-9]{1,}", s["text"]))
+    frequent_min = number("glossary_frequent_min")
     for term, n in counts.most_common():
-        if n < FREQUENT_MIN:
+        if n < frequent_min:
             break
         if term in COMMON or any(norm(term) in k for k in known if len(k) >= len(term)):
             continue
