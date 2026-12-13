@@ -125,7 +125,7 @@ description: 会議の録音（.m4a など）から、人手版と同じ書式�
 
 - 文字起こし（`.speakers.txt`）の文字数が setting.xlsx の `split_chars`（既定 20,000字。話している時間で約60分）以下なら「分けない」と表示される。**そのまま本体（このセッション）が書く**（REQ-L01・L03）。
 - 超えたら、区間ごとのファイル（`transcripts/<名前>/split/<名前>.part<N>.txt`）と区間の一覧が作られる。区間は長い無音か話題の切り替わりらしい所で切り、前後を少し重ねてある。
-  1. **区間ごとに Agent を Opus で並行で起動する**（Agent ツール、`model: opus`、`subagent_type: general-purpose`。1回のメッセージで全区間分を呼ぶ）。依頼文には、区間ファイルのパス、会議パターン、会議情報ファイルのパス、`writing-rules.md`・`format-spec.md` のパス、用語集の dump の出力ファイルのパス、出力先 `output_MeetingMinutes/<名前>/evidence_log/split/<名前>_part<N>.md` を書き、「【会議内容】の本文だけを書く。1ページ目の欄・タイトル・表は書かない。重なり部分の発言は、前の区間の最後の見出しに続くものとして書いてよい」と伝える。
+  1. **区間ごとに Agent を並行で起動する**（Agent ツール、`subagent_type: general-purpose`。モデルは、区間に分けたときに表示される `model=…` を Agent ツールの `model` に指定する（setting.xlsx の `section_writer_model`。既定は opus）。「指定しない」と表示されたら `model` を指定しない。1回のメッセージで全区間分を呼ぶ）。依頼文には、区間ファイルのパス、会議パターン、会議情報ファイルのパス、`writing-rules.md`・`format-spec.md` のパス、用語集の dump の出力ファイルのパス、出力先 `output_MeetingMinutes/<名前>/evidence_log/split/<名前>_part<N>.md` を書き、「【会議内容】の本文だけを書く。1ページ目の欄・タイトル・表は書かない。重なり部分の発言は、前の区間の最後の見出しに続くものとして書いてよい」と伝える。
   2. 全区間が終わったら、本体が区間の md をつなぐ。**重なり部分の重複を除き、境目で発言が抜けていないかを文字起こしで確かめる**（REQ-L02）。
   3. つないだ本文全体から、本体が1ページ目の欄・タイトル・表を書く。
   - 用語集の dump は先にファイルに出しておく：`.venv\Scripts\python src\glossary_tool.py dump > logs\glossary_<名前>.txt`
