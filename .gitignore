@@ -30,7 +30,7 @@ transcripts/
 logs/
 *.log
 
-# 公開用コピーの作業場所と、置き換え表（実名の一覧）。tools/export_public.py
+# 旧い公開用コピーの作業場所と、置き換え表（実名の一覧）。公開用コピーは作業フォルダの外に置く（tools/export_public.py）
 publish/
 private/
 

@@ -403,6 +403,18 @@ def t_k01():
     return "見本は指摘0件。不合格の md で仕込んだ違反（見出し・依頼・論点・TODO・推定・字数・数値 350）を全部見つけた"
 
 
+@item("T-W21", 1)
+def t_w21():
+    skill = ROOT / ".claude" / "skills" / "minutes"
+    rules = (skill / "references" / "writing-rules.md").read_text(encoding="utf-8")
+    section = rules.split("### 1.1 推測の言い方")[1].split("\n## ")[0]
+    for word in ("かもしれない", "と思う", "多分", "足さない", "【決定事項】", "〜したいと思います"):
+        assert word in section, word
+    writing = (skill / "SKILL.md").read_text(encoding="utf-8").split("### 4. ④")[1].split("### 5. ⑤")[0]
+    assert "writing-rules 1.1" in writing
+    return "writing-rules 1.1 にルール・例・足さない場合があり、SKILL.md の④から指示している"
+
+
 @item("T-X01", 1)
 def t_x01():
     mds = sorted((ROOT / "output_MeetingMinutes").glob("*/evidence_log/*_議事録.md"))
