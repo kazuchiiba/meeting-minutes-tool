@@ -24,7 +24,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/13 14:10 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>35</b></div><div class="card">Issue（未完了）<b>14</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/13 14:11 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>35</b></div><div class="card">Issue（未完了）<b>14</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
 <li>版数：Ver0.8（2026/12/13。7章を追加。4章は GitHub Issue #33 の変更で入る）</li>
 <li>位置づけ：ツール全体の要件を1本にまとめる正本（AI が読み書きする。人は HTML で読む）。機能ごとに章を分け、要件には REQ-ID を振る。</li>
 <li>移行中：既存の要件（<code>議事録作成ツール設計書.md</code>、<code>会議パターン対応_要件定義書.md</code>）は、GitHub Issue #18 でこのファイルに移す。それまでは、1章〜3章・5章・6章・7章以外の要件は元のファイルを正とする。</li>
@@ -917,7 +917,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </thead>
 <tbody>
 <tr>
-<td><code>README.md</code>・<code>CLAUDE.md</code>・<code>.gitignore</code>・<code>requirements-diar.txt</code>・<code>requirements-diar4.txt</code>・<code>requirements-whisper.txt</code>・<code>setting/setting.xlsx</code>・<code>.claude/settings.json</code></td>
+<td><code>README.md</code>・<code>CLAUDE.md</code>・<code>.gitignore</code>・<code>requirements-diar.txt</code>・<code>requirements-diar4.txt</code>・<code>requirements-whisper.txt</code>・<code>setting/setting.xlsx</code>・<code>.claude/settings.json</code>・<code>.github/pull_request_template.md</code>（PR のひな形。GitHub Issue #50）</td>
 <td>（このファイルだけ）</td>
 </tr>
 <tr>
@@ -1630,7 +1630,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver0.8（2026/12/13。7章を追加。4章は GitHub Issue #33 の変更で入る）</li>
+<li>版数：Ver0.9（2026/12/13。7章を追加。1章の T-E01 に PR のひな形の書き出しを追加（GitHub Issue #50）。4章は GitHub Issue #33 の変更で入る）</li>
 <li>位置づけ：<a href="#requirements">要件定義書</a> の要件を満たすかを確かめるテスト項目の正本（AI が読み書きする。人は HTML で読む）。どの要件も1つ以上のテスト項目で確かめる。</li>
 <li>移行中：既存のテスト項目（<code>会議パターン対応_テスト項目.md</code>）は、GitHub Issue #18 でこのファイルに移す。</li>
 <li>種類：自動（pytest。関数名に T-ID を入れる）／Agent（<code>minutes-test-checker</code> が判定）／人（記録者が判定）</li>
@@ -1653,8 +1653,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>T-E01</td>
 <td>REQ-E02</td>
 <td>自動</td>
-<td>上げてよいファイルと、録音・ログ・置き換え表・用語集・許可リストにないファイルを混ぜた作業フォルダを書き出す</td>
-<td>書き出されたのが許可リストのファイルだけ</td>
+<td>上げてよいファイル（PR のひな形を含む）と、録音・ログ・置き換え表・用語集・許可リストにないファイル（<code>.github/</code> の下のほかのファイルを含む）を混ぜた作業フォルダを書き出す</td>
+<td>書き出されたのが許可リストのファイルだけ（PR のひな形は書き出され、<code>.github/</code> の下のほかのファイルは書き出されない）（2026/12/13 変更。GitHub Issue #50）</td>
 </tr>
 <tr>
 <td>T-E02</td>
