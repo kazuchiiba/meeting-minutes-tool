@@ -24,7 +24,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/13 16:47 生成</div><a href="#overview">概要</a><a href="#design">設計書</a><a href="#requirements">要件定義書</a><a href="#tests">テスト指示書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>28</b></div><div class="card">Issue（未完了）<b>9</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="design"><h2>設計書</h2><ul>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/13 16:56 生成</div><a href="#overview">概要</a><a href="#design">設計書</a><a href="#requirements">要件定義書</a><a href="#tests">テスト指示書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>28</b></div><div class="card">Issue（未完了）<b>9</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="design"><h2>設計書</h2><ul>
 <li>版数：Ver0.11（2026/11/24）</li>
 <li>対象：<code>20261122_Voice_Translate_2</code></li>
 <li>位置づけ：検証段階の構成をそのまま記録したもの。今後の決定（docs/issue/issue_md/ISSUE-017 など）で変わる。</li>
@@ -4630,6 +4630,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <ul>
 <li>各条件1回ずつの比較。書くたびに結果は揺れるので、件数の差はおおよその目安として見る。会議4は2件→3件と減っていない。</li>
 <li>点検した Agent の判定にも誤りがありうる。指摘の一部は文字起こしと見比べて確かめた。</li>
+<li>テスト担当 Agent が追加後の会議3・4を別に確認したところ、会議3は合格、会議4は不合格だった。会議4の【決定事項】に、1人の依頼・希望だけのものが2件あると判定した（上の表の件数には入っていない）。追加前の議事録は同じ確認をしていないので、差の大きさには影響しうる。「引き受けた・合意した」とみなす線引きで件数は変わる。</li>
 <li>過去のレビューの「高」の指摘とは数え方が違うので、直接は比べられない。</li>
 </ul>
 <h2>5. 推奨</h2>
