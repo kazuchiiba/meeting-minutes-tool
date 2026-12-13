@@ -60,7 +60,11 @@ def plan(lines: list[str], limit: int) -> list[int]:
         target = size * k
         cands = [i for i in range(1, len(lines)) if abs(cum[i - 1] - target) <= size * WINDOW and (not cuts or i > cuts[-1])]
         if not cands:
-            cands = [min(range(1, len(lines)), key=lambda i: abs(cum[i - 1] - target))]
+            # 前の切れ目より後ろの行から、目標に最も近い所を選ぶ。選べる行がなければ（1行が長すぎるなど）ここで止める（GitHub Issue #10）
+            rest = range(cuts[-1] + 1 if cuts else 1, len(lines))
+            if not rest:
+                break
+            cands = [min(rest, key=lambda i: abs(cum[i - 1] - target))]
 
         def gap(i: int) -> float:
             a, b = times[i - 1], times[i]
@@ -86,7 +90,8 @@ def main() -> None:
     total = sum(len(l) for l in lines)
     cuts = plan(lines, limit)
     if not cuts:
-        print(f"分けない：{src.name} は {total:,}字（基準 {limit:,}字以下）。本体がそのまま書く")
+        why = f"基準 {limit:,}字以下" if total <= limit else f"基準 {limit:,}字を超えるが、切れる行の境目がない"
+        print(f"分けない：{src.name} は {total:,}字（{why}）。本体がそのまま書く")
         return
 
     folder = stem.parent / "split"

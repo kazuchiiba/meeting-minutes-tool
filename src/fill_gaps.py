@@ -40,6 +40,8 @@ def speech_spans(turns: list[dict]) -> list[tuple[float, float]]:
 
 
 def coverage(start: float, end: float, segments: list[dict]) -> float:
+    if end <= start:  # 長さ0の区間は補う所がないので「覆われている」とみなす（GitHub Issue #10）
+        return 1.0
     covered = sum(max(0.0, min(end, s["end"]) - max(start, s["start"])) for s in segments)
     return covered / (end - start)
 
@@ -65,6 +67,10 @@ def chunks(start: float, end: float, turns: list[dict]) -> list[tuple[float, flo
     inside = sorted((max(start, t["start"]), min(end, t["end"])) for t in turns if t["end"] > start and t["start"] < end)
     pieces: list[list[float]] = []
     for s, e in inside:
+        if pieces:  # 話者区間が重なっている（同時に話している）とき、前の区切りと重なる部分は除く（GitHub Issue #10）
+            s = max(s, pieces[-1][1])
+            if e <= s:
+                continue
         while e - s > CHUNK_SEC:  # 1つの発話区間が長すぎる場合は分割する
             pieces.append([s, s + CHUNK_SEC])
             s += CHUNK_SEC

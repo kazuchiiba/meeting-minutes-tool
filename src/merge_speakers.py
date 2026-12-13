@@ -13,8 +13,13 @@ def fmt_ts(sec: float) -> str:
     return f"{h:02}:{m:02}:{s:02}"
 
 
+UNKNOWN_SPEAKER = "不明"  # 話者区間がないとき（speaker_samples.py の「不明」に合わせる。GitHub Issue #10）
+
+
 def assign_speaker(start: float, end: float, turns: list[dict]) -> str:
-    """セグメントと最も長く重なる話者を返す。重なりがなければ最寄りの話者。"""
+    """セグメントと最も長く重なる話者を返す。重なりがなければ最寄りの話者。話者区間がなければ「不明」。"""
+    if not turns:
+        return UNKNOWN_SPEAKER
     overlap: dict[str, float] = {}
     for t in turns:
         o = min(end, t["end"]) - max(start, t["start"])
