@@ -92,7 +92,7 @@ GitHub に push する前に毎回（作業ブランチへの push も含む）�
 - 検査では、音声・動画のファイル（拡張子を変えたものも）、5MB を超えるファイル、`input/`・`output_MeetingMinutes/`・`transcripts/`・`logs/`・`private/` のファイル、許可リストにないファイル、置き換え表の語が1つでもあれば止める。公開用コピーには、push の直前に同じ検査を走らせる仕組み（pre-push フック）を入れる。
 - 検査で引っかかったら push しない。検査を飛ばす・弱める変更は、記録者の OK を得てから PR で行う。
 - **コードや資料を変更したら、一連の作業が全部終わった時点で push を提案する**。変更内容の要約を添えて、承認を得てから push する。作業の途中や、承認なしには push しない。例外として、PR を作るための作業ブランチの push はしてよい。main への反映は、PR で記録者の OK を得てからマージで行う。
-- **公開用コピーの置き場所**：作業フォルダと同じ階層（作業フォルダの1つ上のフォルダ）に `meeting-minutes-tool-public/` として置く。作業フォルダの中には置かない。OneDrive の同期と git がぶつかる（ファイルの重複・競合）ときは、push の間だけ同期を一時停止する。
+- **公開用コピーの置き場所**：作業フォルダの1つ上のフォルダに、公開用リポジトリをまとめる `GitHub_Repositories/` フォルダを作り、その下に `meeting-minutes-tool-public/` として置く（`GitHub_Repositories/meeting-minutes-tool-public/`）。リポジトリが増えたら、同じ `GitHub_Repositories/` の下にリポジトリごとのフォルダを作る。`GitHub_Repositories/` の下は、いつも GitHub に上げた最新の状態にしておく。作業フォルダの中には置かない。OneDrive の同期と git がぶつかる（ファイルの重複・競合）ときは、push の間だけ同期を一時停止する。
 - 上の仕組みができるまでは、push するファイルを1つずつ指定して commit し（`git add .` を使わない）、commit に含まれるファイルを一覧で確かめてから push する。
 
 ## その他
