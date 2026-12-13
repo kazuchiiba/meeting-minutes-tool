@@ -1,6 +1,6 @@
 """docs 配下の md・JSON から、人が読むツール説明書（docs/ツール説明書.html）を1ファイルで作る。
 
-md（設計書・要件定義書・テスト指示書・詳細設計書・評価・Issue）は AI が読むもの、HTML は人が読むもの。
+md（要件定義書・仕様書・テスト指示書・設計書・詳細設計書・評価・Issue）は AI が読むもの、HTML は人が読むもの。
 このスクリプトは md を変換して並べるだけで、Claude が中身を読む必要はない。
 外部の CDN は使わない（社内情報を含むため、オフラインで開ける1ファイルにする）。
 
@@ -35,6 +35,9 @@ def md_to_html(text: str) -> str:
     body = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])
     # Issue の md へのリンクは、このページ内の該当箇所へのリンクに置き換える
     body = re.sub(r'href="[^"]*?(ISSUE-(\d+))[^"]*?\.md"', lambda m: f'href="#issue-{m.group(2)}"', body)
+    body = re.sub(r'href="仕様書/([^"]+)\.md"', r'href="#spec-\1"', body)
+    for name, anchor in (("要件定義書", "requirements"), ("テスト指示書", "tests")):
+        body = re.sub(rf'href="(?:\.\./)?{name}\.md"', f'href="#{anchor}"', body)
     return body
 
 
@@ -101,11 +104,11 @@ def verification_section() -> str:
             f'<h3>回ごとの報告</h3>{reports or "<p>（なし）</p>"}<h3>検証計画・比較資料</h3>{others}')
 
 
-def design_detail_section() -> str:
-    files = sorted((DOCS / "design" / "design_detail").glob("*.md"))
+def docs_section(folder: str, prefix: str, empty: str) -> str:
+    files = sorted((DOCS / "design" / folder).glob("*.md"))
     if not files:
-        return "<p>（詳細設計書はまだありません。開発サイクルの最後に design-detail スキルで作成します）</p>"
-    return "".join(details(f"detail-{p.stem}", title_of(read(p), p.stem), md_to_html(strip_h1(read(p)))) for p in files)
+        return f"<p>（{empty}）</p>"
+    return "".join(details(f"{prefix}-{p.stem}", title_of(read(p), p.stem), md_to_html(strip_h1(read(p)))) for p in files)
 
 
 CSS = """
@@ -140,7 +143,7 @@ document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('clic
   const f=b.dataset.filter;document.querySelectorAll('table.issues tbody tr').forEach(r=>{r.style.display=!f||r.dataset.status===f?'':'none'});
 }));
 // ページ内リンクで閉じた details を開く
-function openTarget(){const id=location.hash.slice(1);if(!id)return;const el=document.getElementById(id);if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}}
+function openTarget(){const id=decodeURIComponent(location.hash.slice(1));if(!id)return;const el=document.getElementById(id);if(el&&el.tagName==='DETAILS'){el.open=true;el.scrollIntoView();}}
 window.addEventListener('hashchange',openTarget);openTarget();
 """
 
@@ -157,10 +160,14 @@ def main() -> None:
     sections = [
         ("overview", "概要", f'<div class="cards">{cards}</div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。'
                              f'内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p>'),
+        ("requirements", "要件定義書", md_to_html(strip_h1(read(DOCS / "design" / "要件定義書.md")))),
+        ("spec", "仕様書", docs_section("仕様書", "spec", "仕様書はまだありません")),
+        ("tests", "テスト指示書", md_to_html(strip_h1(read(DOCS / "design" / "テスト指示書.md")))),
+        ("patterns", "要件定義書（会議パターン）", md_to_html(strip_h1(read(DOCS / "design" / "会議パターン対応_要件定義書.md")))),
+        ("patterns-tests", "テスト項目（会議パターン）", md_to_html(strip_h1(read(DOCS / "design" / "会議パターン対応_テスト項目.md")))),
         ("design", "設計書", md_to_html(strip_h1(design))),
-        ("requirements", "要件定義書", md_to_html(strip_h1(read(DOCS / "design" / "会議パターン対応_要件定義書.md")))),
-        ("tests", "テスト指示書", md_to_html(strip_h1(read(DOCS / "design" / "会議パターン対応_テスト項目.md")))),
-        ("detail", "詳細設計書", design_detail_section()),
+        ("detail", "詳細設計書", docs_section("design_detail", "detail",
+                                          "詳細設計書はまだありません。開発サイクルの最後に design-detail スキルで作成します")),
         ("verification", "評価（テスト結果）", verification_section()),
         ("issue", "Issue", issues_html),
     ]
