@@ -19,8 +19,6 @@ import re
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from setting import number
-
 ROOT = Path(__file__).resolve().parent.parent
 WEEKDAYS = "月火水木金土日"
 FIELDS = ["会議名", "日時", "場所", "会議の種類", "記録者", "参加者", "資料", "会議の開始位置", "会議の終了位置", "話者分離", "Whisperに用語集を渡す", "Whisperに渡す追加の語"]
@@ -50,6 +48,8 @@ def audio_seconds(audio: Path) -> float | None:
 
 def local_time(utc: datetime, values: dict | None = None) -> datetime:
     """UTC の日時を、setting.xlsx の時差（timezone_hours）の日時にする（REQ-V15）。"""
+    from setting import number  # 照合（.venv-diar）もこのファイルを読む。openpyxl がない環境でも起動するよう、ここで読む（REQ-A12）
+
     return utc.astimezone(timezone(timedelta(hours=number("timezone_hours", values))))
 
 
