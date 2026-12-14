@@ -24,11 +24,12 @@ from urllib.parse import unquote
 from meeting_info import info_path, parse, update_table
 from merge_speakers import fingerprint, fmt_ts, merge, split_path
 from paths import ROOT, transcript_stem
-from setting import voice_match_command
+from setting import voice_match_command, voice_split_enabled
 from voice_store import (
     LIVE,
     MATCH,
     MIC,
+    SPLIT_HINT,
     NEW,
     UNSURE,
     VOICES,
@@ -95,7 +96,8 @@ def page(data: dict, names: list[str], draft: list[dict], token: str) -> str:
     """確認画面の HTML。録音の文字起こしや氏名は、必ずエスケープして入れる。"""
     h = html.escape
     saved = {d["id"]: d for d in draft}
-    body, heading = [], None
+    body = [f'<p class="w">{SPLIT_HINT}</p>'] if data["mixed"] and not data["split"] else []
+    heading = None
     for g in data["groups"]:
         if g["status"] != heading:
             heading = g["status"]
@@ -262,17 +264,17 @@ def make_server(audio: Path, voices: Path = VOICES) -> tuple[ThreadingHTTPServer
 
 
 def ensure_candidates(audio: Path, voices: Path = VOICES) -> None:
-    """今の話者分離の結果から作った候補がなければ、先に照合する。"""
+    """今の話者分離の結果と、今の「混ざった話者を声で分ける」の設定で作った候補がなければ、先に照合する。"""
     source = Path(f"{transcript_stem(audio.stem)}.diarization.json")
     if not source.exists():
         raise SystemExit("確認する声がありません（話者分離をした会議だけが対象です）")
     found = read_json(review_dir(voices, audio.stem) / "候補.json", {})
-    if found.get("diarization") == fingerprint(source) and "pieces" in found:  # pieces がない候補は、発言ごとに分ける前の版で作ったもの
+    if found.get("diarization") == fingerprint(source) and found.get("split") == voice_split_enabled():
         return
     command = voice_match_command(audio)
     if not Path(command[0]).exists():
         raise SystemExit(f"声の照合に使う {Path(command[0]).parents[1].name} がありません。README の「環境の作り方」で作ってください")
-    print("今の話者分離の結果に合う候補がないので、先に声の照合をします（数分かかります）", flush=True)
+    print("今の話者分離の結果と設定に合う候補がないので、先に声の照合をします（数分かかります）", flush=True)
     if subprocess.run(command, cwd=ROOT, env={**os.environ, "PYTHONUTF8": "1"}, check=False).returncode:
         raise SystemExit("声の照合が失敗しました。上の表示を確かめてください")
 

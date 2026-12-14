@@ -25,6 +25,7 @@ from voice_store import (
     MATCH,
     MIC,
     ORDER,
+    SPLIT_HINT,
     VOICES,
     judge,
     load_ledger,
@@ -167,7 +168,8 @@ def write_clip(path: Path, x: np.ndarray) -> None:
         f.writeframes((x * 32767).astype("<i2").tobytes())
 
 
-def match(audio: Path, threshold: float, voices: Path = VOICES, embed=None) -> Path | None:
+def match(audio: Path, threshold: float, voices: Path = VOICES, embed=None, split: bool = False) -> Path | None:
+    """候補.json を作る。split なら、2人以上の声が入っている話者の発言を1つずつ確かめる（時間がかかる。REQ-A15）。"""
     name = audio.stem
     stem = transcript_stem(name)
     source = Path(f"{stem}.diarization.json")
@@ -217,7 +219,7 @@ def match(audio: Path, threshold: float, voices: Path = VOICES, embed=None) -> P
             clips.append({"file": file, "start": w["start"], "end": w["end"], "text": spoken(w), "suspect": i in suspects})
         models[voice] = [unit(vectors[members].mean(0)), *(v for (person, _), v in references.items() if person == verdict["candidate"])]
         result.append({"id": voice, **verdict, "type": kind, "clips": clips})
-    pieces = split_mixed(audio, turns, mixed, models, {g["id"]: g["candidate"] for g in result}, threshold, embed)
+    pieces = split_mixed(audio, turns, mixed, models, {g["id"]: g["candidate"] for g in result}, threshold, embed) if split else []
     unsure = sorted((p for p in pieces if not p["voice"]), key=lambda p: p["start"] - p["end"])[:HELD_CLIPS]
     held = [{"file": f"迷う発言_{number}.wav", "start": p["start"], "end": p["end"], "text": spoken(p), "voices": mixed[p["speaker"]]}
             for number, p in enumerate(sorted(unsure, key=lambda p: p["start"]), 1)]
@@ -229,9 +231,11 @@ def match(audio: Path, threshold: float, voices: Path = VOICES, embed=None) -> P
     write_json(path, {"meeting": name, "created_at": datetime.now().isoformat(timespec="seconds"), "model": MODEL,
                       "diarization": fingerprint(source),
                       "threshold": threshold, "speakers": speakers, "groups": result,
-                      "pieces": pieces, "held": held,
+                      "mixed": bool(mixed), "split": split, "pieces": pieces, "held": held,
                       "unused_windows": len(windows) - sum(map(len, groups))})
     print(f"声の照合：{'、'.join(f'{s} {sum(g['status'] == s for g in result)}' for s in ORDER)} → {path}")
+    if mixed and not split:
+        print(SPLIT_HINT)
     return path
 
 
@@ -239,8 +243,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("audio", type=Path)
     parser.add_argument("--threshold", type=float, required=True, help="似ている度合いの基準（setting.xlsx の voice_threshold）")
+    parser.add_argument("--split", action="store_true", help="2人以上の声が入っている話者の発言を、1つずつ確かめて分ける（setting.xlsx の voice_split）")
     args = parser.parse_args()
-    if match(args.audio, args.threshold):
+    if match(args.audio, args.threshold, split=args.split):
         print(f'確認画面を開く：.venv\\Scripts\\python src\\voice_review.py "{args.audio}"')
 
 

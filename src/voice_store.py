@@ -22,6 +22,8 @@ LIVE, MIC = "生の声", "マイク越し"
 MATCH, UNSURE, NEW = "一致", "迷う", "新しい"
 ORDER = (UNSURE, NEW, MATCH)  # 確認画面に並べる順
 MARGIN = 0.05  # 1位と2位の差がこれより小さければ「迷う」
+SPLIT_HINT = ("2人以上の声が、1人の話者にまとまっています。発言ごとに分けるには、setting.xlsx の「混ざった話者を声で分ける」を「使う」にして、"
+              "確認画面を開き直してください（照合が数分延びます）。")
 
 
 def ledger_path(voices: Path) -> Path:

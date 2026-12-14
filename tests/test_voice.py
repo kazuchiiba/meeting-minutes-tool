@@ -171,11 +171,12 @@ def matched(tmp_path, monkeypatch):
                         lambda audio, windows: (np.full(RATE, voice_at[w["start"]] / 32768) for w in windows))
     monkeypatch.setattr(voice_match, "sound_type", lambda x: LIVE)
     monkeypatch.setattr(voice_match, "load_audio", voice_match_wav)
+    monkeypatch.setattr(voice_review, "voice_split_enabled", lambda: True)
     audio.with_name(f"{MEETING}.会議情報.txt").write_text(
         "会議名: 架空の会議\n記録者: 鈴木\n参加者: 山田、佐藤\n\n[話者対応表]\nS0: \nS1: 高橋\nS2: 佐藤（AI推定）\n", encoding="utf-8")
 
-    def run():
-        return voice_match.match(audio, 0.55, voices, embed=lambda x: axis(round(float(x[0]) * 32768)))
+    def run(split: bool = True):
+        return voice_match.match(audio, 0.55, voices, embed=lambda x: axis(round(float(x[0]) * 32768)), split=split)
 
     run()
     return audio, voices, run
@@ -352,7 +353,7 @@ def test_T_A09_話者対応表に入れる():
 def test_T_A10_設定の値を確かめる():
     assert {"voice_match": "使う", "voice_threshold": 0.55}.items() <= setting.load().items()  # 配布する setting.xlsx
     sheet = load_workbook(setting.SETTING)["話者分離"]
-    assert {"voice_match", "voice_threshold"} <= {row[0].value for row in sheet.iter_rows()}
+    assert {"voice_match", "voice_split", "voice_threshold"} <= {row[0].value for row in sheet.iter_rows()}
     values = dict(setting.DEFAULTS)
     assert setting.voice_match_enabled(values) and setting.voice_match_command("a.m4a", values)[-3:] == ["a.m4a", "--threshold", "0.55"]
     assert not setting.voice_match_enabled({**values, "voice_match": "使わない"})
@@ -589,6 +590,45 @@ def test_T_A18_画面から迷う発言を聞いて確定する(screen):
     assert save("unknown") == 200  # 選ばなくても確定できる
 
 
+def test_T_A21_既定では発言ごとに分けない(matched, tmp_path, monkeypatch, capsys):
+    values = dict(setting.DEFAULTS)
+    assert setting.load()["voice_split"] == values["voice_split"] == "使わない"  # 配布する setting.xlsx とコードの既定値
+    assert "--split" not in setting.voice_match_command("a.m4a", values)
+    assert setting.voice_match_command("a.m4a", {**values, "voice_split": "使う"})[-1] == "--split"
+    with pytest.raises(SystemExit, match="使わない"):
+        setting.voice_match_command("a.m4a", {**values, "voice_split": "はい"})
+
+    audio, voices, run = matched
+    with monkeypatch.context() as m:
+        m.setattr(voice_match, "split_mixed", lambda *_: pytest.fail("発言ごとの声を計算した"))
+        run(split=False)
+    assert "「混ざった話者を声で分ける」を「使う」に" in capsys.readouterr().out
+    data = read_json(review_dir(voices, MEETING) / "候補.json")
+    assert (data["mixed"], data["split"], data["pieces"], data["held"]) == (True, False, [], [])
+    hint = "「混ざった話者を声で分ける」を「使う」に"
+    assert hint in voice_review.page(data, [], [], "t")
+    assert hint not in voice_review.page({**data, "split": True}, [], [], "t") + voice_review.page({**data, "mixed": False}, [], [], "t")
+    answers = [{"id": g["id"], "name": g["candidate"] or f"新しい人{g['id']}", "type": g["type"],
+                "clips": {c["file"]: "use" for c in g["clips"]}} for g in data["groups"]]
+    stem = tmp_path / "transcripts" / MEETING
+    before = Path(f"{stem}.json").read_bytes()
+    voice_review.confirm(voices, audio, data, answers)
+    assert Path(f"{stem}.json").read_bytes() == before and not split_path(stem).exists()
+
+
+def test_T_A21_設定を変えたら照合し直す(matched, monkeypatch):
+    audio, voices, _ = matched
+    path, ran = review_dir(voices, MEETING) / "候補.json", []
+    monkeypatch.setattr(voice_review, "voice_match_command", lambda a: [sys.executable, "match"])
+    monkeypatch.setattr(voice_review.subprocess, "run", lambda cmd, **_: ran.append(cmd) or subprocess.CompletedProcess(cmd, 0))
+    for made, now, times in ((True, True, 0), (True, False, 1), (False, False, 0), (False, True, 1)):
+        write_json(path, {**read_json(path), "split": made})
+        monkeypatch.setattr(voice_review, "voice_split_enabled", lambda now=now: now)
+        ran.clear()
+        voice_review.ensure_candidates(audio, voices)
+        assert len(ran) == times, (made, now)
+
+
 def test_T_A11_合言葉を知らない要求に答えない(screen):
     _, voices, server, url = screen
     base, query = url.split("?")
@@ -614,7 +654,7 @@ def test_T_A04_古い候補では確認画面を開かない(matched, tmp_path, 
     assert not ran
     path = review_dir(voices, MEETING) / "候補.json"
     data = read_json(path)
-    write_json(path, {k: v for k, v in data.items() if k != "pieces"})  # 発言ごとに分ける前の版で作った候補
+    write_json(path, {k: v for k, v in data.items() if k not in ("split", "pieces", "held")})  # 前の版で作った候補
     voice_review.ensure_candidates(audio, voices)
     assert len(ran) == 1
     write_json(path, data)
