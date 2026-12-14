@@ -1,0 +1,64 @@
+# PR と main への push のたびに動く自動のチェック（GitHub Issue #49・#29・#30）。
+# ブランチ保護で必須にするのは、まとめ役の「すべてのチェック」だけ。ジョブを足すときは、
+# all-checks の needs に足せば、ブランチ保護の設定は変えなくてよい。
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    name: テスト
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      # 重いモデル（faster-whisper・pyannote など）は入れない。tests/conftest.py が空のモジュールで代わりにする
+      - run: pip install pytest hypothesis openpyxl numpy scipy python-docx
+      - run: python -m pytest -q tests
+
+  alloy:
+    name: Alloyの検査
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/alloy
+          key: alloy-6.2.0  # tools/run_alloy.py の ALLOY_VERSION と合わせる
+      - run: pip install pytest
+      # 決定台帳の約束のモデル（docs/verification/decision_ledger.als）の全部の検査と、決まりを外したときに不合格になるか
+      - run: python -m pytest -q tests/test_alloy.py
+        env:
+          RUN_ALLOY: "1"
+
+  all-checks:
+    name: すべてのチェック
+    if: always()
+    needs: [pytest, alloy]
+    runs-on: ubuntu-latest
+    steps:
+      - name: どれか1つでも合格でなければ失敗にする
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "結果：$RESULTS"
+          for r in $RESULTS; do
+            if [ "$r" != "success" ]; then exit 1; fi
+          done
