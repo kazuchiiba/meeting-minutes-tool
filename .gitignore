@@ -40,3 +40,26 @@ private/
 
 # API キー（OpenAI など）。src/openai_review.py が読む
 .env
+
+# 議事録の保管場所（REQ-M02・M09）。GitHub で管理するのは外枠（src/archive.py の FRAME）だけ。中身は一切上げない
+# 下を全部除外してから、外枠のファイルだけを1つずつ戻す（サンプルの中に足したファイルも上がらない）
+MeetingMinutesFiles/*
+!MeetingMinutesFiles/README.md
+!MeetingMinutesFiles/_sample_管理台帳.csv
+!MeetingMinutesFiles/_template/
+MeetingMinutesFiles/_template/*
+!MeetingMinutesFiles/_template/会議の種類.json
+!MeetingMinutesFiles/_template/会議体の定義.json
+!MeetingMinutesFiles/_template/会議情報.json
+!MeetingMinutesFiles/_sample_会議体/
+MeetingMinutesFiles/_sample_会議体/*
+!MeetingMinutesFiles/_sample_会議体/会議体の定義.json
+!MeetingMinutesFiles/_sample_会議体/決定台帳.csv
+!MeetingMinutesFiles/_sample_会議体/20260105_サンプルの週次定例/
+MeetingMinutesFiles/_sample_会議体/20260105_サンプルの週次定例/*
+!MeetingMinutesFiles/_sample_会議体/20260105_サンプルの週次定例/会議情報.json
+!MeetingMinutesFiles/_sample_会議体/20260105_サンプルの週次定例/決定台帳.csv
+!MeetingMinutesFiles/_sample_会議体/20260105_サンプルの週次定例/20260105_サンプルの週次定例_議事録.docx
+!MeetingMinutesFiles/_sample_会議体/20260105_サンプルの週次定例/evidence_log/
+MeetingMinutesFiles/_sample_会議体/20260105_サンプルの週次定例/evidence_log/*
+!MeetingMinutesFiles/_sample_会議体/20260105_サンプルの週次定例/evidence_log/20260105_サンプルの週次定例_議事録.md

@@ -70,6 +70,8 @@ FIXED = {
     "voice_match.CLIPS_MATCH": "要件（REQ-A03）で決めた音声の数",
     "voice_match.CLIP_GAP": "確認画面に同じ発言ばかり並べないための間隔",
     "voice_review.MAX_BODY": "確認画面が受け取るデータの大きさの上限（安全のための決まり）",
+    "body_candidates.FREQUENCY_DAYS": "頻度の名前（週次・隔週・月次）と日数の対応。言葉の意味そのもので、運用で変える値ではない",
+    "body_review.MAX_BODY": "確認画面が受け取るデータの大きさの上限（安全のための決まり。声の確認画面と同じ）",
     "voice_store.MARGIN": "「迷う」とみなす差。照合の条件。基準 0.55（setting.xlsx の voice_threshold）はこの条件で決めたので、変えると基準の意味が変わる",
 }
 
