@@ -6,7 +6,7 @@
 | 状態 | 検討中 |
 | 起票日 | 2026/11/23 |
 | 対象会議 | 11/20 Cさん（一括受電） |
-| 関連 | ISSUE-011（抜けの補完）、ISSUE-019（ノイズ）、src/fill_gaps.py、GitHub Issue #1、REQ-N01〜N10、T-N01〜T-N11、docs/verification/20261213_作られた文を見分ける基準の比較.md |
+| 関連 | ISSUE-011（抜けの補完）、ISSUE-019（ノイズ）、src/fill_gaps.py、GitHub Issue #1、REQ-N01〜N10、T-N01〜T-N11、docs/verification/Issue1_作られた文を見分ける基準の比較_20261213.md |
 
 ## 何が起きているか・何が分からないか
 
