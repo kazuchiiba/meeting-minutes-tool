@@ -14,6 +14,7 @@
 import glob
 import os
 import re
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -58,6 +59,23 @@ def meeting_folder_of(path: Path) -> Path:
     return path.parent.parent if path.parent.name in (EVIDENCE, OLD) else path.parent
 
 
+def patiently(action):
+    """ファイルの入れ替え・移動を行う。OneDrive などが使っていて失敗したら、少し待ってやり直す。"""
+    for wait in (0.2, 0.5, 1.0):
+        try:
+            return action()
+        except PermissionError:
+            time.sleep(wait)
+    return action()
+
+
+def replace_text(path: Path, text: str) -> None:
+    """書いている途中で止まっても元のファイルが壊れないよう、別名で書いてから入れ替える。"""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    patiently(lambda: tmp.replace(path))
+
+
 def move_into(src: Path, folder: Path) -> Path:
     """src を folder へ移す。同じ名前が既にあれば、名前の末尾に日時を付けて移す（上書きしない・消さない）。"""
     folder.mkdir(parents=True, exist_ok=True)
@@ -65,7 +83,7 @@ def move_into(src: Path, folder: Path) -> Path:
     if dst.exists():
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         dst = folder / f"{src.stem}_{stamp}{src.suffix}" if src.is_file() else folder / f"{src.name}_{stamp}"
-    src.rename(dst)
+    patiently(lambda: src.rename(dst))
     return dst
 
 

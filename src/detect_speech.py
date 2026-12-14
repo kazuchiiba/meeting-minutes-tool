@@ -24,6 +24,7 @@ from pyannote.audio import Model
 from pyannote.audio.pipelines import VoiceActivityDetection
 
 from audio_io import SAMPLE_RATE, load_audio
+from errors import ToolError, step_main
 from paths import transcript_stem
 
 
@@ -40,6 +41,8 @@ def main() -> None:
     stem = transcript_stem(args.name or args.audio.stem)
     started = time.time()
     model = Model.from_pretrained(args.model, use_auth_token=os.environ.get("HF_TOKEN") or True)
+    if model is None:  # 利用の許可がないときは、例外を出さず None が返る
+        raise ToolError("S202")
     pipeline = VoiceActivityDetection(segmentation=model)
     pipeline.instantiate(params)
     waveform = torch.from_numpy(load_audio(args.audio)).unsqueeze(0)
@@ -64,4 +67,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    step_main(main)

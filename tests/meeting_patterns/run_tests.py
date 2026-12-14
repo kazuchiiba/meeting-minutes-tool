@@ -14,6 +14,7 @@
 import argparse
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -27,6 +28,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 FIX = Path(__file__).resolve().parent / "fixtures"
 sys.path.insert(0, str(ROOT / "src"))
+os.environ["MINUTES_NO_POPUP"] = "1"  # テストでは、お知らせの窓を出さない
+
+from docx import Document  # noqa: E402
 
 import check_coverage  # noqa: E402
 import make_docx  # noqa: E402
@@ -34,7 +38,6 @@ import meeting_info  # noqa: E402
 import patterns  # noqa: E402
 import setting  # noqa: E402
 import split_transcript  # noqa: E402
-from docx import Document  # noqa: E402
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 RESULTS: list[dict] = []
