@@ -6,7 +6,7 @@
 | 状態 | 済 |
 | 起票日 | 2026/12/14 |
 | 対象会議 | 会議の抜粋4本（計44分） |
-| 関連 | GitHub Issue #44（結果の詳細）、GitHub Issue #3、ISSUE-001（話者分離）、ISSUE-022（2名の会議）、ISSUE-025（用語の受け渡し）、ISSUE-041、比較レポート：`docs/verification/20261214_文字起こしの方法の比較.html` |
+| 関連 | GitHub Issue #44（結果の詳細）、GitHub Issue #3、ISSUE-001（話者分離）、ISSUE-022（2名の会議）、ISSUE-025（用語の受け渡し）、ISSUE-041、比較レポート：`docs/verification/Issue42_文字起こしの方法の比較_20261214.html` |
 
 ## 何が起きているか・何が分からないか
 

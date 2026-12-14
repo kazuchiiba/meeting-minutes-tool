@@ -74,7 +74,7 @@ DEFAULTS = {
     "timezone_hours": 9.0,  # 共通：録音の開始日時を表す時差（日本時間）
     "keep_awake": "する",  # 共通：処理中に PC のスリープを止めるか
     "publish_max_mb": 5.0,  # 共通：公開前の検査のファイルの大きさの上限（MB。5 より大きくはできない。REQ-V13）
-    # 作られた文の見分け（GitHub Issue #1。REQ-N08。根拠は docs/verification/20261213_作られた文を見分ける基準の比較.md）
+    # 作られた文の見分け（GitHub Issue #1。REQ-N08。根拠は docs/verification/Issue1_作られた文を見分ける基準の比較_20261213.md）
     "suspect_mark": "付ける",  # 作られた文らしい文に印を付けるか
     "suspect_logprob_in": -1.1,  # 会議中：Whisper の自信の度合いがこれ未満の文に印を付ける
     "suspect_target_in": "補完した文だけ",  # 会議中：印を付ける対象
