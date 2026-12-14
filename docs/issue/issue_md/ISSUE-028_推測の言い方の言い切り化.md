@@ -7,7 +7,7 @@
 | 起票日 | 2026/12/13 |
 | 完了日 | 2026/12/13 |
 | 対象会議 | 全般 |
-| 関連 | GitHub Issue #7、ISSUE-014（印なしの言い換え）、ISSUE-027（レビュー Agent）、docs/verification/20261213_推測の言い方の比較.md |
+| 関連 | GitHub Issue #7、ISSUE-014（印なしの言い換え）、ISSUE-027（レビュー Agent）、docs/verification/Issue7_推測の言い方の比較_20261213.md |
 
 ## 何が起きているか・何が分からないか
 
