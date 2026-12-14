@@ -24,8 +24,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 12:12 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>50</b></div><div class="card">Issue（未完了）<b>23</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.11（2026/12/14。決定台帳の約束を Alloy で確かめた結果を反映。REQ-M13〜M15 を変更し、REQ-M19・M20・M24 と 2.9（REQ-M25〜M29、表 M-7）を追加。1章に CI の REQ-E09 を追加。未決事項 4・7・8 を決定。8章の REQ-F04 の対象外に Alloy のモデルを追加（GitHub Issue #29））</li>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 12:23 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>50</b></div><div class="card">Issue（未完了）<b>23</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.11（2026/12/14。決定台帳の約束を Alloy で確かめた結果を反映。REQ-M13〜M15 を変更し、REQ-M19・M20・M24 と 2.9（REQ-M25〜M29、表 M-7）を追加。1章に CI の REQ-E09 を追加。未決事項 4・7・8 を決定。8章の REQ-F04 の対象外に Alloy のモデルを追加。REQ-M13・M19 に、モデルとそろえる文を追加（GitHub Issue #29））</li>
 <li>前の版：Ver1.10（2026/12/14。3章に REQ-N11 を追加し、抜けの補完に軽いモデルを使わないことを決定（GitHub Issue #59））</li>
 <li>前の版：Ver1.9（2026/12/14。3章の補完する最短の長さを3秒に決定（GitHub Issue #1））</li>
 <li>前の版：Ver1.8（2026/12/14。2章の保管の仕組みと会議体の候補を実装し、状態を書き直した。会議の種類を会議情報では「会議の区分」の欄に持つことにした（ISSUE-047）（GitHub Issue #4・#35））</li>
@@ -248,7 +248,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-M13</td>
-<td>1行に次を持つ：番号、種類（決定事項・TODO・残論点）、内容、状態、決めた日、出典の会議、テーマのタグ、置き換えた先の番号、備考、候補への判断。TODO には担当と期限も持つ。種類ごとに表を分けず、1つの一覧の「種類」の列で絞り込んで見る</td>
+<td>1行に次を持つ：番号、種類（決定事項・TODO・残論点）、内容、状態、決めた日、出典の会議、テーマのタグ、置き換えた先の番号、備考、候補への判断。TODO には担当と期限も持つ。種類ごとに表を分けず、1つの一覧の「種類」の列で絞り込んで見る。決めた日は、出典の会議の日とする。担当と期限は TODO の行だけに持ち、ほかの種類の行には持たない</td>
 <td>2026/12/14（変更）</td>
 </tr>
 <tr>
@@ -278,7 +278,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-M19</td>
-<td>食い違いの候補は、状態を「有効」のままにして、両方の行の備考に「食い違いの候補あり（相手の番号）」と機械的に書く。候補を出すのは、同じ種類で、どちらも「有効」か「保留」の行の組だけにする。行が置き換え済み・完了・取り下げになったら、その行の候補は備考から消す</td>
+<td>食い違いの候補は、状態を「有効」のままにして、両方の行の備考に「食い違いの候補あり（相手の番号）」と機械的に書く。候補を出すのは、同じ種類で、どちらも「有効」か「保留」の行の組だけにする。同じ2行の組には、向きを問わず候補を1つだけ出す。行が置き換え済み・完了・取り下げになったら、その行の候補は備考から消す</td>
 <td>2026/12/14</td>
 </tr>
 <tr>
