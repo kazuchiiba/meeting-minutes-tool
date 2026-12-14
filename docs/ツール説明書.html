@@ -24,8 +24,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 11:37 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>48</b></div><div class="card">Issue（未完了）<b>23</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.9（2026/12/14。3章に REQ-N11 を追加し、抜けの補完に軽いモデルを使わないことを決定（GitHub Issue #59））</li>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 11:35 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>48</b></div><div class="card">Issue（未完了）<b>24</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.9（2026/12/14。3章の補完する最短の長さを3秒に決定（GitHub Issue #1））</li>
 <li>前の版：Ver1.8（2026/12/14。2章の保管の仕組みと会議体の候補を実装し、状態を書き直した。会議の種類を会議情報では「会議の区分」の欄に持つことにした（ISSUE-047）（GitHub Issue #4・#35））</li>
 <li>前の版：Ver1.7（2026/12/14。8章 確認用ファイルの名前（REQ-F01〜F05）を追加（GitHub Issue #61））</li>
 <li>前の版：Ver1.5（2026/12/14。保管場所を作業フォルダの中の <code>MeetingMinutesFiles/</code> に置き、外枠（説明・ひな形・サンプル）だけを GitHub で管理する形にした。REQ-M02・M41・E04 を変更し、REQ-M09〜M10・M59 と表 M-6 を追加。未決事項 2 を決定（GitHub Issue #35・#4））</li>
@@ -826,11 +826,6 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>③抜けの補完で文字起こしし直す合計時間の上限を設定できるようにする（<code>gap_limit_min</code>。初めの値は 0＝上限なし）。上限を決めたときは長い区間から先に直し、直さなかった区間の時刻を知らせて記録する</td>
 <td>2026/12/14</td>
 </tr>
-<tr>
-<td>REQ-N11</td>
-<td>③抜けの補完は、①文字起こしと同じエンジン・同じモデルで行う。別の軽いモデルの文を足さない（3.1 の5）</td>
-<td>2026/12/14</td>
-</tr>
 </tbody>
 </table>
 <h3>3.1 決めたこと（2026/12/13 記録者の OK）</h3>
@@ -859,9 +854,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>会議情報ファイルに、録音の中の位置（再生したときの時間）を書く。空欄なら全体を会議中とする</td>
 </tr>
 <tr>
-<td>5</td>
-<td>抜けの補完に軽いモデル（parakeet-ja）を使うか</td>
-<td>使わない（2026/12/14）。足される81文を記録者が聞いた結果、本物は20、余計な文は61だった。余計な文の4割は、文字だけを読む AI には見分けられなかった（<a href="../verification/Issue42_文字起こしの方法の比較_20261214.html">比較レポート</a>、ISSUE-044）</td>
+<td>4</td>
+<td>補完する発話区間の最短の長さ</td>
+<td>3秒のままにする（2026/12/14）。3秒より短い声9か所を文字起こしし直し、記録者が聞いた結果、合っていた文は0件だった（声はあるが内容が違う 2件、声がない 7件）。1秒に縮めると処理時間も録音1本あたり約0.5〜13分延びる。値は <code>gap_min_span_sec</code> で変えられる。短い返事を拾う別の方法は GitHub Issue #59 で確かめる</td>
 </tr>
 </tbody>
 </table>
@@ -877,11 +872,6 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tbody>
 <tr>
 <td>1</td>
-<td>補完する発話区間の最短の長さ</td>
-<td>初めの値は今までと同じ3秒。1秒に縮めると、録音1本あたり1〜28か所増え、約0.5〜13分延びる（実測で1か所 約28秒）。拾えた9か所のうち、本物の返事がいくつあるかを記録者が聞いて決める（T-N11）</td>
-</tr>
-<tr>
-<td>2</td>
 <td>会議の開始・終了を自動で見つけるか</td>
 <td>会議の前後を含む録音が集まってから検討する</td>
 </tr>
@@ -2430,7 +2420,34 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tbody>
 </table>
 <p>使った値、会議の開始・終了（秒）、印の数は <code>.meta.json</code> の <code>suspect</code> に残す。</p>
-<p>短い返事を補完で拾う長さは「抜けの補完」シートの <code>gap_min_span_sec</code>。初めの値は3秒のまま。</p>
+<p>短い返事を補完で拾う長さは「抜けの補完」シートの <code>gap_min_span_sec</code>。初めの値は3秒のまま（要件定義書 3.1）。3秒より短い声9か所を文字起こしし直し、2026/12/14 に記録者が聞いて確かめた結果は次のとおり。</p>
+<table>
+<thead>
+<tr>
+<th>聞いた結果</th>
+<th>件数</th>
+<th>出た文の例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>合っている</td>
+<td>0</td>
+<td></td>
+</tr>
+<tr>
+<td>声はあるが内容が違う</td>
+<td>2</td>
+<td>「感じだったんですよ」</td>
+</tr>
+<tr>
+<td>声がない（作られた文）</td>
+<td>7</td>
+<td>「はい」「うん」「おやすみなさい」</td>
+</tr>
+</tbody>
+</table>
+<p>「はい」「うん」のような、ありそうな返事も、声のない所から作られていた。9件のうち4件は今の基準では印が付かないので、短い区間まで補うと、印のない誤った文が議事録に渡る。9か所は録音4本の抜粋で、数は少ない。</p>
 <p>文字起こしし直す時間は、区間の長さではなく回数で決まる（Whisper は短い音声も30秒分に伸ばして計算するため）。2026/12/14 の実測（録音4本の抜粋、この PC）：</p>
 <table>
 <thead>
@@ -2465,7 +2482,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </table>
 <ul>
 <li>最短を1秒に縮めると、過去の録音16本では1本あたり1〜28か所増える。約0.5〜13分延びる計算になる。</li>
-<li>つなげると回数は減るが、4か所を1つにつなげた録音では、別々なら出た「はい」「うん」が消えた。短い返事を拾う目的に合わないので使わない。</li>
+<li>つなげると回数は減るが、4か所をつなげた録音で出た文は1つだけだった。短い区間を補わないことにしたので使わない。</li>
 <li>やり直しなしにしても速くならないので使わない。</li>
 </ul>
 <p>時間を抑えたいときは、同じシートの <code>gap_limit_min</code>（直す合計時間の上限。分。初めの値 0＝上限なし）を使う。上限を決めると長い区間から先に直し、上限に達したら残りは直さない。直さなかった区間は元の文を残し、時刻を画面と <code>.meta.json</code> の <code>gap_fill.skipped_by_limit</code> に出す。1つの区間の途中では止めないので、上限を少し超えることがある。</p></div></details><details id="spec-確認用ファイルの名前" class="doc"><summary>仕様書：確認用ファイルの名前</summary><div class="doc-body"><ul>
@@ -2911,7 +2928,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.9（2026/12/14。3章に T-N13 を追加（GitHub Issue #59））</li>
+<li>版数：Ver1.9（2026/12/14。3章の T-N11 の結果を記録（GitHub Issue #1））</li>
 <li>前の版：Ver1.8（2026/12/14。2章の実装に合わせて状態とテストコードを書いた。T-M21 の確かめ方を「会議の区分」に合わせた（GitHub Issue #4・#35））</li>
 <li>前の版：Ver1.7（2026/12/14。8章に確認用ファイルの名前の T-F01〜T-F06 を追加（GitHub Issue #61））</li>
 <li>前の版：Ver1.5（2026/12/14。保管場所の中身を GitHub に上げないことを確かめる T-M81〜T-M88 を追加し、T-M01・T-M02 を変更（GitHub Issue #35・#4））</li>
@@ -3539,7 +3556,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>REQ-N09</td>
 <td>人</td>
 <td>短い返事を含む録音で、最短の長さを変えた前後の文字起こしを聞き比べる</td>
-<td>取り戻せた返事と、増えた作られた文の数が記録され、記録者が値を決めている</td>
+<td>取り戻せた返事と、増えた作られた文の数が記録され、記録者が値を決めている。結果（2026/12/14）：3秒より短い9か所で、取り戻せた返事 0、作られた文・内容の違う文 9。3秒のままに決定</td>
 </tr>
 <tr>
 <td>T-N12</td>
@@ -3547,13 +3564,6 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>自動</td>
 <td>合計時間の上限を決めて、途中で上限に達する③を実行する。上限 0 でも実行する</td>
 <td>長い区間から先に直す。直さなかった区間は、元の文が残り、時刻が画面と <code>.meta.json</code> に出る。上限 0 なら全部直す</td>
-</tr>
-<tr>
-<td>T-N13</td>
-<td>REQ-N11</td>
-<td>Agent</td>
-<td>①（<code>src/transcribe.py</code>）と③（<code>src/fill_gaps.py</code>）が使うエンジンとモデルの設定を読む</td>
-<td>どちらも faster-whisper で、同じ設定 <code>whisper_model</code> のモデルを使う。③に、ほかのモデルの文を足す処理がない</td>
 </tr>
 </tbody>
 </table>
@@ -9327,7 +9337,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 3. 抜けをなくす自己点検の段を設ける：ISSUE-015
 4. 会議の種類ごとの書式：ISSUE-003、ISSUE-013
 5. 処理時間と実行環境：ISSUE-012、ISSUE-002</p>
-<p><strong>次の検証</strong>：用語集を確認したうえで、用語集＋話者対応表を渡す追加試行を行い、上の表がどこまで改善するかを測る。</p></div></details></section><section id="issue"><h2>Issue</h2><ul class="legend"><li><span class="st st-未着手">未着手</span> 起票しただけ</li><li><span class="st st-検討中">検討中</span> 選択肢を出して議論している</li><li><span class="st st-決定">決定</span> 方針は決まったが、対応が残っている</li><li><span class="st st-済">済</span> 対応まで終わった</li><li><span class="st st-保留">保留</span> 今は決めない</li></ul><div class="filters"><button data-filter="">すべて（48）</button><button data-filter="未着手">未着手（6）</button><button data-filter="検討中">検討中（11）</button><button data-filter="決定">決定（6）</button><button data-filter="済">済（24）</button><button data-filter="保留">保留（1）</button></div><table class="issues"><thead><tr><th>ID</th><th>題名</th><th>区分</th><th>状態</th></tr></thead><tbody><tr data-status="済"><td><a href="#issue-001">ISSUE-001</a></td><td>話者分離をどう行うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-002">ISSUE-002</a></td><td>文字起こしの入力元（Whisper / Teams）</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-003">ISSUE-003</a></td><td>議事録の書式（見出し・発言者表記・文体）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-004">ISSUE-004</a></td><td>何を書き、何を省くか（取捨選択の基準）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-005">ISSUE-005</a></td><td>社内用語・略称の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-006">ISSUE-006</a></td><td>人名の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-007">ISSUE-007</a></td><td>不確かさの印（【推定】【要確認】など）をどう扱うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-008">ISSUE-008</a></td><td>会議情報（日時・場所・所属・資料）の入手元</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-009">ISSUE-009</a></td><td>決定事項・宿題の欄を設けるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-010">ISSUE-010</a></td><td>人手版（R）を正解とみなせるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-011">ISSUE-011</a></td><td>文字起こしの取りこぼし（長い発言が数文字に潰れる）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-012">ISSUE-012</a></td><td>処理時間（CPU だけでは会議の数倍かかる）</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-013">ISSUE-013</a></td><td>画面共有された資料をどう議事録に入れるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-014">ISSUE-014</a></td><td>Claude が印を付けずに誤った語に言い換えた（無断推定）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-015">ISSUE-015</a></td><td>聞き取りにくい箇所・短い発言の拾い漏れ</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-016">ISSUE-016</a></td><td>Bさんヒアリングの人手版（R）で確認したい箇所</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-017">ISSUE-017</a></td><td>議事録作成（Claude）をどこで動かすか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-018">ISSUE-018</a></td><td>処理の高速化</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="保留"><td><a href="#issue-019">ISSUE-019</a></td><td>ノイズの多い音声・テキストへの対応</td><td>論点</td><td><span class="st st-保留">保留</span></td></tr><tr data-status="未着手"><td><a href="#issue-020">ISSUE-020</a></td><td>議事録作成（④）を Claude 以外で代替できるか</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="検討中"><td><a href="#issue-021">ISSUE-021</a></td><td>無音・雑音の区間に Whisper が文を作り出す（幻覚）</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-022">ISSUE-022</a></td><td>2名の会議で話者分離がほぼ機能しない</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-023">ISSUE-023</a></td><td>やり取りの字下げ・画像の枠の位置・話者の【推定】の付け方</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-024">ISSUE-024</a></td><td>話者分離（pyannote）は議事録の精度にどこまで貢献しているか</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-025">ISSUE-025</a></td><td>Whisper に用語集を渡すか（文字起こしの段階で誤変換を減らす）</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-026">ISSUE-026</a></td><td>話者分離をしない会議で、抜けの補完が働かない・補完でまた潰れる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-027">ISSUE-027</a></td><td>議事録のレビュー Agent（書き手と独立した点検）と Agent の設定</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-028">ISSUE-028</a></td><td>推測の言い方が議事録で言い切りに変わる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-029">ISSUE-029</a></td><td>会議音声の保管場所</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="検討中"><td><a href="#issue-030">ISSUE-030</a></td><td>決定台帳の運用ルール</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-031">ISSUE-031</a></td><td>声の照合の基準と運用ルール</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="決定"><td><a href="#issue-032">ISSUE-032</a></td><td>話者分離のモデルの選択</td><td>要件</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-033">ISSUE-033</a></td><td>設定値の外出し</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-034">ISSUE-034</a></td><td>議事録の各行を根拠の発言と結び付けて採点する</td><td>要件</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="未着手"><td><a href="#issue-035">ISSUE-035</a></td><td>複数の発言をまとめた行が「根拠の見つからない行」になりやすい</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="未着手"><td><a href="#issue-036">ISSUE-036</a></td><td>議事録 md の欄と見出しの読み方が2か所にある</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="済"><td><a href="#issue-037">ISSUE-037</a></td><td>残した固定値の外出し</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-038">ISSUE-038</a></td><td>main を仕組みで守るブランチ保護</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="検討中"><td><a href="#issue-039">ISSUE-039</a></td><td>会議の種類と置き方の決まり</td><td>要件</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-040">ISSUE-040</a></td><td>会議体の候補の出し方</td><td>要件</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-041">ISSUE-041</a></td><td>文字起こしのエンジンを sherpa-onnx に替えるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-042">ISSUE-042</a></td><td>WhisperX のやり方（単語ごとに話者を付けて区切り直す）を取り入れるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="未着手"><td><a href="#issue-043">ISSUE-043</a></td><td>重い処理が重なると、測定がほとんど進まなくなる</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="済"><td><a href="#issue-044">ISSUE-044</a></td><td>軽いモデル（parakeet-ja）で、短い返事の抜けを補うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-046">ISSUE-046</a></td><td>確認用ファイルの名前から、何の確認か分からない</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="決定"><td><a href="#issue-047">ISSUE-047</a></td><td>会議の種類の欄の名前</td><td>誤り</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="未着手"><td><a href="#issue-048">ISSUE-048</a></td><td>確認画面の共通化</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="未着手"><td><a href="#issue-049">ISSUE-049</a></td><td>保管と候補の仕組みの直しやすさ</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr></tbody></table><h3>Issue の内容</h3><details id="issue-001" class="doc"><summary>ISSUE-001　話者分離をどう行うか（済）</summary><div class="doc-body"><table>
+<p><strong>次の検証</strong>：用語集を確認したうえで、用語集＋話者対応表を渡す追加試行を行い、上の表がどこまで改善するかを測る。</p></div></details></section><section id="issue"><h2>Issue</h2><ul class="legend"><li><span class="st st-未着手">未着手</span> 起票しただけ</li><li><span class="st st-検討中">検討中</span> 選択肢を出して議論している</li><li><span class="st st-決定">決定</span> 方針は決まったが、対応が残っている</li><li><span class="st st-済">済</span> 対応まで終わった</li><li><span class="st st-保留">保留</span> 今は決めない</li></ul><div class="filters"><button data-filter="">すべて（48）</button><button data-filter="未着手">未着手（6）</button><button data-filter="検討中">検討中（12）</button><button data-filter="決定">決定（6）</button><button data-filter="済">済（23）</button><button data-filter="保留">保留（1）</button></div><table class="issues"><thead><tr><th>ID</th><th>題名</th><th>区分</th><th>状態</th></tr></thead><tbody><tr data-status="済"><td><a href="#issue-001">ISSUE-001</a></td><td>話者分離をどう行うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-002">ISSUE-002</a></td><td>文字起こしの入力元（Whisper / Teams）</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-003">ISSUE-003</a></td><td>議事録の書式（見出し・発言者表記・文体）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-004">ISSUE-004</a></td><td>何を書き、何を省くか（取捨選択の基準）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-005">ISSUE-005</a></td><td>社内用語・略称の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-006">ISSUE-006</a></td><td>人名の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-007">ISSUE-007</a></td><td>不確かさの印（【推定】【要確認】など）をどう扱うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-008">ISSUE-008</a></td><td>会議情報（日時・場所・所属・資料）の入手元</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-009">ISSUE-009</a></td><td>決定事項・宿題の欄を設けるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-010">ISSUE-010</a></td><td>人手版（R）を正解とみなせるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-011">ISSUE-011</a></td><td>文字起こしの取りこぼし（長い発言が数文字に潰れる）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-012">ISSUE-012</a></td><td>処理時間（CPU だけでは会議の数倍かかる）</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-013">ISSUE-013</a></td><td>画面共有された資料をどう議事録に入れるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-014">ISSUE-014</a></td><td>Claude が印を付けずに誤った語に言い換えた（無断推定）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-015">ISSUE-015</a></td><td>聞き取りにくい箇所・短い発言の拾い漏れ</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-016">ISSUE-016</a></td><td>Bさんヒアリングの人手版（R）で確認したい箇所</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-017">ISSUE-017</a></td><td>議事録作成（Claude）をどこで動かすか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-018">ISSUE-018</a></td><td>処理の高速化</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="保留"><td><a href="#issue-019">ISSUE-019</a></td><td>ノイズの多い音声・テキストへの対応</td><td>論点</td><td><span class="st st-保留">保留</span></td></tr><tr data-status="未着手"><td><a href="#issue-020">ISSUE-020</a></td><td>議事録作成（④）を Claude 以外で代替できるか</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="検討中"><td><a href="#issue-021">ISSUE-021</a></td><td>無音・雑音の区間に Whisper が文を作り出す（幻覚）</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-022">ISSUE-022</a></td><td>2名の会議で話者分離がほぼ機能しない</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-023">ISSUE-023</a></td><td>やり取りの字下げ・画像の枠の位置・話者の【推定】の付け方</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-024">ISSUE-024</a></td><td>話者分離（pyannote）は議事録の精度にどこまで貢献しているか</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-025">ISSUE-025</a></td><td>Whisper に用語集を渡すか（文字起こしの段階で誤変換を減らす）</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-026">ISSUE-026</a></td><td>話者分離をしない会議で、抜けの補完が働かない・補完でまた潰れる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-027">ISSUE-027</a></td><td>議事録のレビュー Agent（書き手と独立した点検）と Agent の設定</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-028">ISSUE-028</a></td><td>推測の言い方が議事録で言い切りに変わる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-029">ISSUE-029</a></td><td>会議音声の保管場所</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="検討中"><td><a href="#issue-030">ISSUE-030</a></td><td>決定台帳の運用ルール</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-031">ISSUE-031</a></td><td>声の照合の基準と運用ルール</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="決定"><td><a href="#issue-032">ISSUE-032</a></td><td>話者分離のモデルの選択</td><td>要件</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-033">ISSUE-033</a></td><td>設定値の外出し</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-034">ISSUE-034</a></td><td>議事録の各行を根拠の発言と結び付けて採点する</td><td>要件</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="未着手"><td><a href="#issue-035">ISSUE-035</a></td><td>複数の発言をまとめた行が「根拠の見つからない行」になりやすい</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="未着手"><td><a href="#issue-036">ISSUE-036</a></td><td>議事録 md の欄と見出しの読み方が2か所にある</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="済"><td><a href="#issue-037">ISSUE-037</a></td><td>残した固定値の外出し</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-038">ISSUE-038</a></td><td>main を仕組みで守るブランチ保護</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="検討中"><td><a href="#issue-039">ISSUE-039</a></td><td>会議の種類と置き方の決まり</td><td>要件</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-040">ISSUE-040</a></td><td>会議体の候補の出し方</td><td>要件</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-041">ISSUE-041</a></td><td>文字起こしのエンジンを sherpa-onnx に替えるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-042">ISSUE-042</a></td><td>WhisperX のやり方（単語ごとに話者を付けて区切り直す）を取り入れるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="未着手"><td><a href="#issue-043">ISSUE-043</a></td><td>重い処理が重なると、測定がほとんど進まなくなる</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="検討中"><td><a href="#issue-044">ISSUE-044</a></td><td>軽いモデル（parakeet-ja）で、短い返事の抜けを補うか</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="決定"><td><a href="#issue-046">ISSUE-046</a></td><td>確認用ファイルの名前から、何の確認か分からない</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="決定"><td><a href="#issue-047">ISSUE-047</a></td><td>会議の種類の欄の名前</td><td>誤り</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="未着手"><td><a href="#issue-048">ISSUE-048</a></td><td>確認画面の共通化</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="未着手"><td><a href="#issue-049">ISSUE-049</a></td><td>保管と候補の仕組みの直しやすさ</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr></tbody></table><h3>Issue の内容</h3><details id="issue-001" class="doc"><summary>ISSUE-001　話者分離をどう行うか（済）</summary><div class="doc-body"><table>
 <thead>
 <tr>
 <th>項目</th>
@@ -11421,7 +11431,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 </tr>
 <tr>
 <td>関連</td>
-<td>ISSUE-011（抜けの補完）、ISSUE-019（ノイズ）、src/fill_gaps.py、GitHub Issue #1、REQ-N01〜N10、T-N01〜T-N11、docs/verification/Issue1_作られた文を見分ける基準の比較_20261213.md</td>
+<td>ISSUE-011（抜けの補完）、ISSUE-019（ノイズ）、src/fill_gaps.py、GitHub Issue #1、REQ-N01〜N10、T-N01〜T-N12、docs/verification/Issue1_作られた文を見分ける基準の比較_20261213.md</td>
 </tr>
 </tbody>
 </table>
@@ -11487,7 +11497,8 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <h2>決定内容</h2>
 <p>2026/12/13：信頼度の保存だけを先に入れた（REQ-N01・N02）。見分ける基準の値と印の使い方は、この後で決めた。</p>
 <p>2026/12/13（記録者の方針）：本物の短い返事を落とさないことを、作られた文を減らすことより優先する（REQ-N06）。会議の前後は厳しく、会議中はゆるくする（REQ-N07）。基準の値は設定で変えられるようにする（REQ-N08）。会議の前後の印の付いた文は、議事録に渡すテキストから外し、<code>.json</code> には残す（要件定義書 3.1）。</p>
-<p>2026/12/13：上の方針で印を付ける機能を作った（<code>src/suspect.py</code>）。検証データで、会議中の声がない文 26件中19件に印が付き、本物 211件への誤った印は 0件。新しい録音で基準の値を確かめるまで「検討中」のままにする。</p></div></details><details id="issue-022" class="doc"><summary>ISSUE-022　2名の会議で話者分離がほぼ機能しない（検討中）</summary><div class="doc-body"><table>
+<p>2026/12/13：上の方針で印を付ける機能を作った（<code>src/suspect.py</code>）。検証データで、会議中の声がない文 26件中19件に印が付き、本物 211件への誤った印は 0件。新しい録音で基準の値を確かめるまで「検討中」のままにする。</p>
+<p>2026/12/14：3秒より短い声9か所を文字起こしし直し、記録者が聞いた結果、合っていた文は0件（声はあるが内容が違う 2件、声がない 7件）。補完する最短の長さは3秒のままにする（要件定義書 3.1）。短い返事を別の方法で拾えるかは ISSUE-044（GitHub Issue #59）で確かめる。</p></div></details><details id="issue-022" class="doc"><summary>ISSUE-022　2名の会議で話者分離がほぼ機能しない（検討中）</summary><div class="doc-body"><table>
 <thead>
 <tr>
 <th>項目</th>
@@ -13450,7 +13461,7 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 <td>A</td>
 <td>今のエンジンを続ける</td>
 <td>用語を渡せる。声のない所に文を書きにくい</td>
-<td>短い返事の一部が落ちたまま</td>
+<td>短い返事の約3割が落ちたまま</td>
 </tr>
 <tr>
 <td>B</td>
@@ -13470,8 +13481,7 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 <h2>ソフトへの影響</h2>
 <p>A なら変わらない。C なら、抜けの補完（<code>src/fill_gaps.py</code>）と、必要な環境・モデルが変わる。</p>
 <h2>決定内容</h2>
-<p>2026/12/14 記録者が決定：A。今のエンジン（faster-whisper）を続け、sherpa-onnx には切り替えない。理由は比較レポートのとおり。今のままなので、要件定義書・テスト指示書・設計書の変更はない（使うエンジンは設計書に書いてある）。GitHub Issue #42 はクローズした。軽いモデルを抜けの補完に使う案（C）は ISSUE-044 で確かめ、入れないと決めた。</p>
-<p>数字の訂正（2026/12/14）：今のツールが落としたとしていた48か所のうち42か所を記録者が聞いたところ、16か所には声がなかった。上の表の「拾えた所」は、声のない所が混ざった値。複数のモデルの一致を、声があることの代わりに使わない。</p></div></details><details id="issue-042" class="doc"><summary>ISSUE-042　WhisperX のやり方（単語ごとに話者を付けて区切り直す）を取り入れるか（済）</summary><div class="doc-body"><table>
+<p>2026/12/14 記録者が決定：A。今のエンジン（faster-whisper）を続け、sherpa-onnx には切り替えない。理由は比較レポートのとおり。今のままなので、要件定義書・テスト指示書・設計書の変更はない（使うエンジンは設計書に書いてある）。GitHub Issue #42 はクローズした。軽いモデルを抜けの補完に使う案（C）は ISSUE-044 で続ける。</p></div></details><details id="issue-042" class="doc"><summary>ISSUE-042　WhisperX のやり方（単語ごとに話者を付けて区切り直す）を取り入れるか（済）</summary><div class="doc-body"><table>
 <thead>
 <tr>
 <th>項目</th>
@@ -13642,7 +13652,7 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 <p>推奨：C をすぐ行い、繰り返すようなら B。</p>
 <h2>ソフトへの影響</h2>
 <p>B なら <code>src/run_pipeline.py</code> に待つ処理が入る。C なら進め方の決まり（CLAUDE.md）だけ。</p>
-<h2>決定内容</h2></div></details><details id="issue-044" class="doc"><summary>ISSUE-044　軽いモデル（parakeet-ja）で、短い返事の抜けを補うか（済）</summary><div class="doc-body"><table>
+<h2>決定内容</h2></div></details><details id="issue-044" class="doc"><summary>ISSUE-044　軽いモデル（parakeet-ja）で、短い返事の抜けを補うか（検討中）</summary><div class="doc-body"><table>
 <thead>
 <tr>
 <th>項目</th>
@@ -13656,7 +13666,7 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 </tr>
 <tr>
 <td>状態</td>
-<td>済</td>
+<td>検討中</td>
 </tr>
 <tr>
 <td>起票日</td>
@@ -13668,47 +13678,18 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 </tr>
 <tr>
 <td>関連</td>
-<td>GitHub Issue #59、REQ-N11、T-N13、比較レポート：<code>docs/verification/Issue42_文字起こしの方法の比較_20261214.html</code>、ISSUE-041（エンジンの選択）、ISSUE-011（取りこぼし）、ISSUE-021（無音区間の幻覚）</td>
+<td>GitHub Issue #59、ISSUE-041（エンジンの選択）、ISSUE-011（取りこぼし）、ISSUE-021（無音区間の幻覚）</td>
 </tr>
 </tbody>
 </table>
 <h2>何が起きているか・何が分からないか</h2>
-<p>今のツールは短い返事の一部を落としている。軽いモデルはその一部を拾うが、本物の発言がどれくらいあるかと、余計な文（聞き違い・作られた文・繰り返し）が増えすぎて後の工程で AI が直せなくならないかが、分かっていない。</p>
+<p>今のツールは短い返事の約3割を落としている。軽いモデルはその一部を拾うが、本物の発言がどれくらいあるかと、余計な文（聞き違い・作られた文・繰り返し）が増えすぎて後の工程で AI が直せなくならないかが、分かっていない。</p>
 <h2>根拠</h2>
 <p>2026/12/14 に、会議の抜粋4本で、今のツールの文と読みが5割以上合わない軽いモデルの文を数えた。</p>
 <ul>
 <li>補う役にすると、81文（約550字）が足される。1時間の会議あたり約110文。今のツールの文字数に対して約1割。</li>
 <li>そのうち3字以下の文が33。同じ語を延々と繰り返す文はなかった。</li>
-<li>記録者が86か所を聞いた結果（確認ページと結果は PC の中だけに置く）：</li>
-</ul>
-<table>
-<thead>
-<tr>
-<th></th>
-<th>合っている</th>
-<th>声はあるが内容が違う</th>
-<th>声がない</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>軽いモデルだけが拾った38か所</td>
-<td>18</td>
-<td>6</td>
-<td>14</td>
-</tr>
-<tr>
-<td>ほかに足される48か所</td>
-<td>5</td>
-<td>12</td>
-<td>31</td>
-</tr>
-</tbody>
-</table>
-<ul>
-<li>今のツールが近い内容を書いていた5か所を除くと、足される81文のうち本物は20、余計な文は61（1時間の会議あたり約27文と約83文）。</li>
-<li>音声を聞かずに文字だけで AI が先に判定すると、余計な61文のうち25文を「残す」とし、本物の20文のうち5文を「捨てる」とした。</li>
-<li>条件で絞っても（ほかのモデルと一致し、AI が「残す」とした文だけ）、21文のうち9文が余計な文だった。</li>
+<li>本物かどうかは、記録者が聞いて確かめる（軽いモデルだけが拾った38か所と、ほかに足される48か所。確認ページは PC の中だけに置く）。</li>
 </ul>
 <h2>選択肢</h2>
 <table>
@@ -13741,11 +13722,10 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 </tr>
 </tbody>
 </table>
-<p>推奨：A。</p>
+<p>推奨：聞き取りの結果を見てから決める。</p>
 <h2>ソフトへの影響</h2>
 <p>B・C なら、抜けの補完（<code>src/fill_gaps.py</code>）と、必要な環境・モデルが変わる。</p>
-<h2>決定内容</h2>
-<p>2026/12/14 記録者が決定：A。入れない。余計な文が本物の約3倍増え、後の工程の AI では捨てきれないため。処理が増えるだけになる。要件定義書 REQ-N11・3.1 と、テスト指示書 T-N13 に反映した。</p></div></details><details id="issue-046" class="doc"><summary>ISSUE-046　確認用ファイルの名前から、何の確認か分からない（決定）</summary><div class="doc-body"><table>
+<h2>決定内容</h2></div></details><details id="issue-046" class="doc"><summary>ISSUE-046　確認用ファイルの名前から、何の確認か分からない（決定）</summary><div class="doc-body"><table>
 <thead>
 <tr>
 <th>項目</th>
