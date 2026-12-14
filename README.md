@@ -203,11 +203,15 @@ SPEAKER_00: 氏名
 
 ## 画面（統合アプリケーション・作成中）
 
-ツールの機能を1つの画面から使えるようにする統合アプリケーションを、作れる画面から順に作っています（GitHub Issue #71）。今使えるのはホーム（保管されている会議の一覧）だけで、ほかの画面は「作成中」と表示されます。できるまでは、上のコマンドで使ってください。
+ツールの機能を1つの画面から使えるようにする統合アプリケーションを、作れる画面から順に作っています（GitHub Issue #71）。今使えるのは、ホーム（保管されている会議の一覧）、録音ステータス確認、処理の記録と精度、設定、ユーザーと管理者の通知先です。ほかの画面は「作成中」と表示されます。できるまでは、上のコマンドで使ってください。
 
 ```powershell
 .venv\Scripts\python src\app.py          # 画面を開く（この PC の中だけで動く。Ctrl+C で終わる）
 .venv\Scripts\python src\app.py list     # ホームと同じ会議の一覧をコマンドで出す
+.venv\Scripts\python src\run_status.py --all  # 録音ステータス確認と同じ一覧
+.venv\Scripts\python src\records.py      # 処理の記録と精度と同じ一覧
+.venv\Scripts\python src\setting.py show  # 設定の一覧
+.venv\Scripts\python src\setting.py set gap_min_span_sec 4  # 設定を変える（前の設定は setting\old\ に残る）
 ```
 
 ## テスト
