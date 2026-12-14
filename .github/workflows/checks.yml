@@ -21,8 +21,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      # 重いモデル（faster-whisper・pyannote など）は入れない。tests/conftest.py が空のモジュールで代わりにする
-      - run: pip install pytest hypothesis openpyxl numpy scipy python-docx
+      # 重いモデル（faster-whisper・pyannote など）は入れない。tests/conftest.py が空のモジュールで代わりにする。av は別のプロセスで読み込むテスト（T-A14）があるので入れる
+      - run: pip install pytest hypothesis openpyxl numpy scipy python-docx av
       - run: python -m pytest -q tests
 
   alloy:
