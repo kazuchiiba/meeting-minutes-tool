@@ -210,10 +210,14 @@ def table_name(value: str) -> str:
     return "" if name == "不明" else name
 
 
+SPLIT = re.compile(r".+-\d+")  # 2人以上の声が入っていた話者を、声で分けた記号（SPEAKER_01-1 など。REQ-A13）
+
+
 def update_table(text: str, table: dict[str, str]) -> str:
     """会議情報ファイルの話者対応表に、声で確認した氏名を入れる。記録者が書いた行は変えない（REQ-A09）。
 
     確定を取り消した話者記号（table の値が空）は、前に声で確認した行だけを空欄に戻す。
+    声で分けた記号（SPLIT）は、氏名が決まっていなくても行を足し、table にない前の記号の行は除く。
     """
     head, mark, tail = text.partition("[話者対応表]")
     if not mark:
@@ -222,11 +226,13 @@ def update_table(text: str, table: dict[str, str]) -> str:
     for line in tail.strip("\n").splitlines():
         key, _, value = line.partition(":")
         key, value = key.strip(), value.strip()
+        if SPLIT.fullmatch(key) and key not in table and (not value or "声で確認" in value):
+            continue
         new = rest.pop(key, None)
         if (new and (not value or "AI推定" in value)) or (new is not None and "声で確認" in value):
             line = f"{key}: {new}"
         lines.append(line)
-    lines += [f"{k}: {v}" for k, v in sorted(rest.items()) if v]
+    lines += [f"{k}: {v}" for k, v in sorted(rest.items()) if v or SPLIT.fullmatch(k)]
     return f"{head}{mark}\n" + "\n".join(lines) + "\n"
 
 

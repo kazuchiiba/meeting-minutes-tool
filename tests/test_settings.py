@@ -68,6 +68,8 @@ FIXED = {
     "voice_match.MAX_PER_SPEAKER": "処理時間とメモリを抑えるための上限",
     "voice_match.CLIPS": "要件（REQ-A03）で決めた音声の数",
     "voice_match.CLIPS_MATCH": "要件（REQ-A03）で決めた音声の数",
+    "voice_match.PIECE_MIN_SEC": "照合の条件。1秒より短い声では、だれの声かを決められない（GitHub Issue #38 で測った）",
+    "voice_match.HELD_CLIPS": "確認の手間を抑えるための、画面に出す音声の数（REQ-A14）",
     "voice_match.CLIP_GAP": "確認画面に同じ発言ばかり並べないための間隔",
     "voice_review.MAX_BODY": "確認画面が受け取るデータの大きさの上限（安全のための決まり）",
     "body_candidates.FREQUENCY_DAYS": "頻度の名前（週次・隔週・月次）と日数の対応。言葉の意味そのもので、運用で変える値ではない",
