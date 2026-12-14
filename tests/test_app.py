@@ -1,7 +1,9 @@
 """統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31）。"""
 
+import json
 import re
 import shutil
+import subprocess
 import sys
 import threading
 import urllib.error
@@ -16,6 +18,7 @@ import app
 import app_screens
 import archive
 import meeting_info
+import minutes_check
 import new_meeting
 import patterns
 import records
@@ -524,7 +527,7 @@ def put(url: str, name: str, data: bytes, token: str) -> tuple[int, str]:
 
 @pytest.fixture
 def inbox_server(inbox, tmp_path):
-    places = app.Places(archive=tmp_path / "なし", transcripts=tmp_path / "transcripts", input=inbox, logs=tmp_path / "logs")
+    places = app.Places(archive=tmp_path / "なし", transcripts=tmp_path / "transcripts", minutes=tmp_path / "minutes", input=inbox, logs=tmp_path / "logs")
     server, url = app.make_server(places)
     threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
     yield url, url.partition("t=")[2], places
@@ -660,3 +663,95 @@ def test_T_U31_minutes_button_runs_claude_code_with_chosen_model(inbox_server, i
     assert "（S103）" in post(url, base)[1] and len(started) == 1
     models = [n for n, _ in new_meeting.claude_models()]
     assert "sonnet" in models and all(m in get(f"{url}&p=new_meeting&f={urllib.parse.quote('20261210_定例.m4a')}")[1] for m in models)
+
+
+DRAFT = "# 週次の定例\n\n【決定事項】\n- 次回は対面で行う(P001)\n- 雑談の行\n"
+
+
+@pytest.fixture
+def drafted(inbox_server):
+    """議事録の叩き・Word・根拠の結び付け・文字起こしのある会議（20261210_定例）。"""
+    url, token, places = inbox_server
+    folder = places.minutes / "20261210_定例"
+    (folder / "evidence_log").mkdir(parents=True)
+    md = folder / "evidence_log" / "20261210_定例_議事録.md"
+    md.write_text(DRAFT, encoding="utf-8")
+    (folder / "20261210_定例_議事録.docx").write_bytes(b"PK-word")
+    md.with_suffix(".evidence.json").write_text(json.dumps({"links": [{"line": 4, "segments": [2]}]}), encoding="utf-8")
+    (places.transcripts / "20261210_定例").mkdir(parents=True)
+    (places.transcripts / "20261210_定例" / "20261210_定例.json").write_text(json.dumps([
+        {"id": 1, "start": 1.0, "end": 2.0, "text": "おはようございます", "speaker": "P002"},
+        {"id": 2, "start": 75.5, "end": 80.0, "text": "次回は対面にしましょう", "speaker": "P001"}], ensure_ascii=False), encoding="utf-8")
+    return url, token, places, folder
+
+
+def test_T_U32_minutes_check_lists_drafts_with_evidence_and_audio(drafted):
+    url, token, places, _ = drafted
+    page = get(f"{url}&p=minutes")[1]
+    assert "20261210_定例" in page and "20261210_定例_議事録.docx" in page and "作成中" not in page.split("<main")[-1][:400]
+    page = get(f"{url}&p=minutes&m={urllib.parse.quote('20261210_定例')}")[1]
+    assert "<th>会議名</th><td>20261210_定例</td>" in page and "<th>参加者</th><td>P001、P002</td>" in page and "file?" in page
+    assert "<details class=mline><summary>- 次回は対面で行う(P001)</summary>" in page
+    assert "data-t='75.5'" in page and "00:01:15" in page and "P001：次回は対面にしましょう" in page
+    assert "<div class=mline>- 雑談の行</div>" in page and "media?" in page and urllib.parse.quote("20261210_定例.m4a") in page
+    with urllib.request.urlopen(f"{url.partition('?')[0]}file?{urllib.parse.urlencode({'t': token, 'm': '20261210_定例'})}") as r:
+        assert r.read() == b"PK-word" and "attachment" in r.headers["Content-Disposition"]
+    before = snapshot(places.minutes)
+    for bad in ("ない会議", "../minutes", ".."):
+        assert "（U101）" in get(f"{url}&p=minutes&m={urllib.parse.quote(bad)}")[1]
+        assert get(f"{url.partition('?')[0]}file?{urllib.parse.urlencode({'t': token, 'm': bad})}")[0] == 404
+    assert get(f"{url.partition('?')[0]}file?{urllib.parse.urlencode({'m': '20261210_定例'})}")[0] == 404
+    assert snapshot(places.minutes) == before
+
+
+def test_T_U33_minutes_check_saves_draft_and_keeps_old(drafted):
+    url, token, _, folder = drafted
+    base = {"t": token, "r": USER, "p": "minutes", "op": "save", "m": "20261210_定例", "k": "m"}
+    page = post(url, base | {"text": DRAFT + "- 足した行\r\n"})[1]
+    assert "叩きを保存しました" in page and "足した行" in page  # 保存の後も同じ叩きを開いている
+    md = folder / "evidence_log" / "20261210_定例_議事録.md"
+    assert md.read_text(encoding="utf-8") == DRAFT + "- 足した行\n"
+    assert [p.read_text(encoding="utf-8") for p in (folder / "evidence_log" / "old").iterdir()] == [DRAFT]
+    before = snapshot(folder)
+    assert "（U101）" in post(url, base | {"text": "  "})[1] and snapshot(folder) == before
+
+
+def test_T_U34_minutes_check_remakes_and_opens_word(drafted, monkeypatch):
+    url, token, places, folder = drafted
+    calls = []
+
+    def fake_run(cmd, **kw):
+        calls.append(cmd)
+        (folder / "20261210_定例_議事録_Ver2.0.docx").write_bytes(b"PK-new")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(minutes_check.subprocess, "run", fake_run)
+    base = {"t": token, "r": USER, "p": "minutes", "m": "20261210_定例", "k": "m"}
+    info = meeting_info.info_path(places.input / "20261210_定例.m4a")
+    info.write_text(info.read_text(encoding="utf-8").replace("会議の種類: ", "会議の種類: F、A"), encoding="utf-8")
+    page = post(url, base | {"op": "docx"})[1]
+    assert "Word を出し直しました" in page and len(calls) == 1
+    assert calls[0][-3:] == [str(folder / "evidence_log" / "20261210_定例_議事録.md"), "--type", "F、A"]
+    opened = []
+    monkeypatch.setattr(minutes_check.os, "startfile", opened.append, raising=False)
+    assert "Word で開きました" in post(url, base | {"op": "open"})[1] and len(opened) == 1 and opened[0].endswith(".docx")
+    for word in folder.glob("*.docx"):
+        word.rename(folder / f"{word.name}.bak")
+    assert "（A102）" in post(url, base | {"op": "open"})[1] and len(opened) == 1
+
+
+def test_T_U35_audio_range_comes_before_new_meeting_and_takes_uploads(inbox_server, inbox):
+    url, token, places = inbox_server
+    ids = [s["id"] for s in SCREENS if s["役割"] == USER]
+    assert ids.index("audio_range") < ids.index("new_meeting")
+    home = app.home(places, app.View(token, USER, "home"))
+    assert home.index("p=audio_range") < home.index("p=new_meeting") and home.index("「録音の範囲の編集」で録音を置き") < home.index("「新しい会議」でその録音を選び")
+    page = get(f"{url}&p=audio_range")[1]
+    assert "<input type=file id=up>" in page and "upload?" in page
+    assert put(url, "20261212_朝会.m4a", bytes(range(256)) * 8, token)[0] == 200
+    assert "20261212_朝会.m4a" in get(f"{url}&p=audio_range")[1]
+    base = {"t": token, "r": USER, "p": "audio_range", "op": "range", "f": "20261212_朝会.m4a"}
+    page = post(url, base | {"k": "f", "start": "0:30", "end": "8:00"})[1]
+    assert "保存しました" in page and "新しい会議</a>で会議情報を入れて" in page  # 保存の後も同じ録音を開いていて、次の画面へ進める
+    page = get(f"{url}&p=new_meeting&f={urllib.parse.quote('20261212_朝会.m4a')}")[1]
+    assert "会議の開始位置：0:30" in page and "終了位置：8:00" in page
