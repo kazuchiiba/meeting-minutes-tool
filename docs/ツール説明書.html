@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 14:25 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>54</b></div><div class="card">Issue（未完了）<b>26</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.15（2026/12/14。9章 処理の再開とエラーコード（REQ-R01〜R21）を追加（GitHub Issue #73））</li>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 14:56 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>55</b></div><div class="card">Issue（未完了）<b>26</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.16（2026/12/14。表 M-7 に、約束ごとの要件・Alloy の検査・Lean の約束の対応と P11・P12 を追加し、対応を自動で確かめる REQ-M81 を追加。決定台帳の処理と採点役を、REQ-M14・M15・M19・M20・M24 の決まりに合わせた（REQ-M25・M26・M29・M74〜M78 を変更。GitHub Issue #76））</li>
+<li>前の版：Ver1.15（2026/12/14。9章 処理の再開とエラーコード（REQ-R01〜R21）を追加（GitHub Issue #73））</li>
 <li>前の版：Ver1.14（2026/12/14。2章に 2.10 決定台帳の処理と約束の確かめ（REQ-M73〜M80）を追加（GitHub Issue #30））</li>
 <li>前の版：Ver1.13（2026/12/14。決定台帳の約束を Alloy で確かめた結果を反映。REQ-M13〜M15 を変更し、REQ-M19・M20・M24 と 2.9（REQ-M25〜M29、表 M-7）を追加。1章に CI の REQ-E09 を追加。未決事項 4・7・8 を決定。8章の REQ-F04 の対象外に Alloy のモデルを追加。REQ-M13・M14・M18・M19 に、モデルとそろえる文を追加（GitHub Issue #29））</li>
 <li>前の版：Ver1.12（2026/12/14。4章に、発言の少ない人の声も候補に出す REQ-A16 を追加（GitHub Issue #70））</li>
@@ -792,7 +793,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tbody>
 </table>
 <h3>2.9 決定台帳の約束の検査（GitHub Issue #29）</h3>
-<p>状態：REQ-M25〜M28 は実装済み（モデル <code>docs/verification/decision_ledger.als</code> と、実行する <code>tools/run_alloy.py</code>）。REQ-M29 は台帳の処理を作るときに実装する。仕様書：<a href="#spec-会議データの保管と決定台帳">会議データの保管と決定台帳</a></p>
+<p>状態：REQ-M25〜M28 は実装済み（モデル <code>docs/verification/decision_ledger.als</code> と、実行する <code>tools/run_alloy.py</code>）。REQ-M29 は、P8・P10 のほかを実装した（P8・P10 は、候補の処理を作るときに足す。GitHub Issue #5）。仕様書：<a href="#spec-会議データの保管と決定台帳">会議データの保管と決定台帳</a></p>
 <p>台帳の約束は事前に決まっているので、作る前に「約束どうしが矛盾しないか」「ありえない状態が作れないか」を、Alloy（データのつながりと決まりを書き、反例を自動で探す道具）で確かめる。2026/12/14 に、直す前の要件で5つの穴が見つかり、REQ-M13〜M15・M19・M20・M24 に反映した。</p>
 <table>
 <thead>
@@ -805,13 +806,13 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tbody>
 <tr>
 <td>REQ-M25</td>
-<td>決定台帳の約束（REQ-M13〜M16・M18〜M20・M24）を Alloy のモデルに書き、表 M-7 の性質ごとに検査を1つ置く。守るべき性質は「反例なし」、起こせるべきことは「例あり」で合格とする</td>
-<td>2026/12/14</td>
+<td>決定台帳の約束（REQ-M13〜M16・M18〜M20・M24）を Alloy のモデルに書き、表 M-7 の性質ごとに検査を1つ置く（P11 は、モデルで書き換えられない項目として書くので検査を置かない）。守るべき性質は「反例なし」、起こせるべきことは「例あり」で合格とする</td>
+<td>2026/12/14（変更）</td>
 </tr>
 <tr>
 <td>REQ-M26</td>
-<td>モデルには要件に書いてあることだけを決まりとして書く。要件を変えたら、同じ PR でモデルも直す</td>
-<td>2026/12/14</td>
+<td>モデルには要件に書いてあることだけを決まりとして書く。決定台帳の約束の要件を変えたら、同じ PR で Alloy のモデルと Lean の採点役（ランダムな操作のテストを含む）も直す</td>
+<td>2026/12/14（変更）</td>
 </tr>
 <tr>
 <td>REQ-M27</td>
@@ -825,17 +826,21 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-M29</td>
-<td>台帳の処理を作るときは、表 M-7 の性質を性質ベースのテスト（PBT。ランダムな操作の並びを与えて、毎回の台帳が性質を満たすかを見る）でも確かめ、モデルの決まりと実装の動きが一致することを確かめる</td>
-<td>2026/12/14</td>
+<td>台帳の処理を作るときは、表 M-7 の性質を性質ベースのテスト（PBT。ランダムな操作の並びを与えて、毎回の台帳が性質を満たすかを見る）でも確かめ、モデルの決まりと実装の動きが一致することを確かめる。P1〜P7・P9・P11・P12 は 2.10 の採点役で確かめる。P8・P10 は、候補の処理（GitHub Issue #5）と一緒に足す</td>
+<td>2026/12/14（変更）</td>
 </tr>
 </tbody>
 </table>
-<p><strong>表 M-7 Alloy で確かめる性質</strong></p>
+<p><strong>表 M-7 決定台帳の約束と、要件・Alloy の検査・Lean の約束の対応</strong></p>
+<p>「Lean の約束」は、2.10 の採点役（<code>docs/verification/LedgerJudge.lean</code>）の約束の名前。P は守る約束、R は起こせるべきこと。</p>
 <table>
 <thead>
 <tr>
 <th>#</th>
 <th>性質</th>
+<th>要件</th>
+<th>Alloy の検査</th>
+<th>Lean の約束</th>
 <th>合格</th>
 </tr>
 </thead>
@@ -843,87 +848,151 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>P1</td>
 <td>置き換えがぐるぐる回らない</td>
+<td>REQ-M15・M24</td>
+<td><code>NoCycle</code></td>
+<td><code>ChainEnds</code></td>
 <td>反例なし</td>
 </tr>
 <tr>
 <td>P2</td>
-<td>置き換え済みの行には置き換え先があり、置き換え先は台帳の行</td>
+<td>置き換え済みの行にだけ置き換え先があり、置き換え先は台帳の行</td>
+<td>REQ-M15</td>
+<td><code>ReplacedHasTarget</code></td>
+<td><code>SupersededLinked</code></td>
 <td>反例なし</td>
 </tr>
 <tr>
 <td>P3</td>
 <td>置き換えをたどると、置き換え済みでない行（その話の今の状態）に行き着く</td>
+<td>REQ-M15・M24</td>
+<td><code>ChainEnds</code></td>
+<td><code>ChainEnds</code></td>
 <td>反例なし</td>
 </tr>
 <tr>
 <td>P4</td>
 <td>置き換え先は、古い行と同じ日か後に決まった、同じ種類の行</td>
+<td>REQ-M24</td>
+<td><code>ReplaceForwardSameKind</code></td>
+<td><code>ForwardSameKind</code></td>
 <td>反例なし</td>
 </tr>
 <tr>
 <td>P5</td>
 <td>置き換え済みは戻らず、置き換えた先の番号も変わらない</td>
+<td>REQ-M15・M24</td>
+<td><code>ReplacedIsFinal</code></td>
+<td><code>SupersededFinal</code></td>
 <td>反例なし</td>
 </tr>
 <tr>
 <td>P6</td>
 <td>行は台帳から消えない</td>
+<td>REQ-M15・M24</td>
+<td><code>RowsNeverDeleted</code></td>
+<td><code>RowsKept</code></td>
 <td>反例なし</td>
 </tr>
 <tr>
 <td>P7</td>
 <td>決定事項は完了にならない</td>
+<td>REQ-M14・M24</td>
+<td><code>DecisionNeverDone</code></td>
+<td><code>DecisionNotDone</code></td>
 <td>反例なし</td>
 </tr>
 <tr>
 <td>P8</td>
 <td>食い違いの候補は、同じ種類で、有効か保留の行どうしにだけある</td>
+<td>REQ-M19</td>
+<td><code>CandidatesOnlyOpen</code></td>
+<td>なし（候補の処理と一緒に作る。GitHub Issue #5）</td>
 <td>反例なし</td>
 </tr>
 <tr>
 <td>P9</td>
 <td>AI の操作では、どの行の状態も置き換え先も変わらない</td>
+<td>REQ-M16</td>
+<td><code>AiNeverChangesStatus</code></td>
+<td><code>UnconfirmedKeepsStatus</code></td>
 <td>反例なし</td>
 </tr>
 <tr>
 <td>P10</td>
 <td>「違う」とした組は、もう候補に出ない</td>
+<td>REQ-M20</td>
+<td><code>RejectedNotProposed</code></td>
+<td>なし（候補の処理と一緒に作る。GitHub Issue #5）</td>
+<td>反例なし</td>
+</tr>
+<tr>
+<td>P11</td>
+<td>行の中身（種類・内容・決めた日）は変わらない</td>
+<td>REQ-M15・M24</td>
+<td>なし（モデルでは、書き換えられない項目として書いてある）</td>
+<td><code>ContentKept</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>P12</td>
+<td>置き換えられるのは有効か保留の行で、置き換え先はその時に有効な行</td>
+<td>REQ-M19・M20・M24</td>
+<td><code>OpenReplacedByActive</code></td>
+<td><code>OpenReplacedByActive</code></td>
 <td>反例なし</td>
 </tr>
 <tr>
 <td>R1</td>
 <td>TODO を完了にできる</td>
+<td>REQ-M14</td>
+<td><code>TodoCanFinish</code></td>
+<td>なし（起こせることの確かめ）</td>
 <td>例あり</td>
 </tr>
 <tr>
 <td>R2</td>
 <td>残論点を完了にできる</td>
+<td>REQ-M14</td>
+<td><code>OpenIssueCanFinish</code></td>
+<td>なし（起こせることの確かめ）</td>
 <td>例あり</td>
 </tr>
 <tr>
 <td>R3</td>
 <td>候補を確定して置き換えられる</td>
+<td>REQ-M20</td>
+<td><code>ReplaceCanHappen</code></td>
+<td>なし（起こせることの確かめ）</td>
 <td>例あり</td>
 </tr>
 <tr>
 <td>R4</td>
 <td>候補を「違う」とできる</td>
+<td>REQ-M20</td>
+<td><code>RejectCanHappen</code></td>
+<td>なし（起こせることの確かめ）</td>
 <td>例あり</td>
 </tr>
 <tr>
 <td>R5</td>
 <td>完了・取り下げを有効に戻せる</td>
+<td>REQ-M24</td>
+<td><code>ReopenCanHappen</code></td>
+<td>なし（起こせることの確かめ）</td>
 <td>例あり</td>
 </tr>
 <tr>
 <td>R6</td>
 <td>置き換え先を取り下げてから戻しても、置き換えのつながりが残る</td>
+<td>REQ-M15・M24</td>
+<td><code>ReopenTargetKeepsChain</code></td>
+<td>なし（起こせることの確かめ）</td>
 <td>例あり</td>
 </tr>
 </tbody>
 </table>
 <h3>2.10 決定台帳の処理と約束の確かめ（GitHub Issue #30）</h3>
-<p>状態：REQ-M73〜M80 は実装済み（2026/12/14）。ここで作ったのは土台だけで、REQ-M14・M15・M24 で足した決まり（状態の「完了」「取り下げ」、置き換え済みの行をもう一度置き換えない、置き換え先は同じ種類で同じ日か後の有効な行だけ）と REQ-M29 は、まだ処理に入っていない（ISSUE-053。GitHub Issue #5 の書き出しを作る前に足す）。仕様書：<a href="#spec-決定台帳">決定台帳</a></p>
+<p>状態：REQ-M73〜M81 は実装済み（2026/12/14）。食い違いの候補の処理（REQ-M19・M20）と、前回の台帳と比べて反する変更を止める処理（REQ-M24）は、書き出しと一緒に作る（GitHub Issue #5）。仕様書：<a href="#spec-決定台帳">決定台帳</a></p>
 <p>決定台帳の土台になる3つの処理（追加・置き換え・状態の変更）を先に作り、約束を守っているかを自動で確かめる。確かめ方は、Lean で書いた採点役と、ランダムな操作のテストとする（2026/12/14 記録者。Dafny で証明する案と試作で比べて選んだ）。台帳のファイルの読み書きと、議事録からの書き出しは、ここでは扱わない（GitHub Issue #5）。</p>
 <table>
 <thead>
@@ -941,28 +1010,28 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-M74</td>
-<td><strong>置き換え</strong>：人の確定があるときだけ、古い行の状態を「置き換え済み」にし、新しい行の番号とつなぐ。古い行の中身（種類・内容・決めた日）は変えない。古い行か新しい行の番号が台帳にないとき、2つの番号が同じときは受け付けない</td>
-<td>2026/12/14</td>
+<td><strong>置き換え</strong>：人の確定があるときだけ、古い行の状態を「置き換え済み」にし、新しい行の番号とつなぐ。古い行の中身（種類・内容・決めた日）は変えない。受け付けるのは、古い行が「有効」か「保留」で、新しい行が、同じ種類で、同じ日か後に決まった、「有効」な別の行のときだけとする（REQ-M15・M19・M20・M24）。どちらかの番号が台帳にないときも受け付けない</td>
+<td>2026/12/14（変更）</td>
 </tr>
 <tr>
 <td>REQ-M75</td>
-<td><strong>状態の変更</strong>：人の確定があるときだけ、行の状態を「有効」と「保留」の間で切り替える。「置き換え済み」の行は変えない。「置き換え済み」への変更は、置き換え（REQ-M74）でだけ行う</td>
-<td>2026/12/14</td>
+<td><strong>状態の変更</strong>：人の確定があるときだけ、行の状態を「有効」「保留」「完了」「取り下げ」の間で変える。「完了」は TODO と残論点だけに使い、決定事項には受け付けない。「置き換え済み」の行は変えない。「置き換え済み」への変更は、置き換え（REQ-M74）でだけ行う（REQ-M14・M15・M24）</td>
+<td>2026/12/14（変更）</td>
 </tr>
 <tr>
 <td>REQ-M76</td>
-<td><strong>採点役</strong>：更新の前と後の台帳を見て、次の4つの約束を守ったかを判定するものを Lean で作る。判定が約束とちょうど一致することを Lean で証明する。約束1：行を消さない。約束2：前からある行の中身（種類・内容・決めた日）を変えない。約束3：「置き換え済み」の行は、必ず台帳にある別の行とつながる。約束4：人の確定なしに、行の状態とつながり先を変えない</td>
-<td>2026/12/14</td>
+<td><strong>採点役</strong>：更新の前と後の台帳を見て、表 M-7 の「Lean の約束」の欄にある約束を全部守ったかを判定するものを Lean で作る。判定が約束とちょうど一致することを Lean で証明する</td>
+<td>2026/12/14（変更）</td>
 </tr>
 <tr>
 <td>REQ-M77</td>
-<td><strong>ランダムな操作での確かめ</strong>：ランダムに作った操作の並びを台帳の処理に通し、1手ごとに採点役に判定させる。1手でも約束を破れば不合格とする。操作で指す番号は、台帳にある行を指すことが多くなるように選び、操作の並びは、行が増えてからだけ現れる誤りも見つかる長さにする（ISSUE-052）</td>
-<td>2026/12/14</td>
+<td><strong>ランダムな操作での確かめ</strong>：ランダムに作った操作の並びを台帳の処理に通し、1手ごとに採点役に判定させる。1手でも約束を破れば不合格とする。操作は、ランダムなままよりも受け付けられるものが多くなるように選び、受け付けられた割合が下がりすぎていないことも確かめる。操作の並びは、行が増えてからだけ現れる誤りや、決まった順に操作が続いたときだけ現れる誤りも見つかる長さにする（ISSUE-052・053）</td>
+<td>2026/12/14（変更）</td>
 </tr>
 <tr>
 <td>REQ-M78</td>
-<td><strong>確かめの仕組みの確かめ</strong>：約束を破る誤りを、わざと処理に入れて確かめ、全部見つかることを確かめる。誤りの種類はテスト指示書 T-M78 で決める</td>
-<td>2026/12/14</td>
+<td><strong>確かめの仕組みの確かめ</strong>：約束を破る誤りを、わざと処理に入れて確かめ、全部見つかることを確かめる。採点役の約束を足したら、それを破る誤りも足す。誤りの種類はテスト指示書 T-M78 で決める</td>
+<td>2026/12/14（変更）</td>
 </tr>
 <tr>
 <td>REQ-M79</td>
@@ -972,6 +1041,11 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>REQ-M80</td>
 <td>PR ごとの自動の確かめ（CI）に「Leanの検査」を足す。Lean の版を固定して入れ、<code>docs/verification/</code> の Lean のファイルの型検査と、決定台帳のテストを流す。CI では、Lean がなくても飛ばさずに不合格にする。まとめ役の「すべてのチェック」（REQ-E09）の依存に足す</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-M81</td>
+<td><strong>対応の確かめ</strong>：表 M-7 と、Alloy のモデル・Lean の採点役がそろっているかを、CI の「テスト」で自動で確かめる。表にある検査・約束がモデルか採点役にない、検査・約束のコメントの REQ-ID が表と違う、モデルか採点役にある検査・約束が表にない、のどれかなら不合格にする。相手が「なし」でよいものは、テストに決めたものだけとする。要件の文の意味が変わったことまでは自動では分からないので、REQ-M26 の決まりとテスト担当 Agent の読み比べ（T-M25）で確かめる</td>
 <td>2026/12/14</td>
 </tr>
 </tbody>
@@ -2221,6 +2295,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <h2>約束の検査（Alloy）</h2>
 <ul>
 <li>モデル：<code>docs/verification/decision_ledger.als</code>。上の作り直しと確かめの決まりを、行の追加・候補の提示（AI）と、確定する・違う・状態を選ぶ（人）の操作として書いている。</li>
+<li>検査の名前と、要件・Lean の採点役との対応は、要件定義書の表 M-7 にある。そろっているかは <code>tests/test_promise_table.py</code> が確かめる（仕様書「<a href="決定台帳.md">決定台帳</a>」の「対応表の確かめ」）。</li>
 <li>実行：<code>python tools/run_alloy.py</code>。Alloy 6.2.0 の jar を Maven Central から取り、ハッシュを確かめてから <code>~/.cache/alloy/</code> に置く。Java 17 以上が要る。検査の範囲は、各種類の要素が4つまで、操作の並びが8手（R6 は10手）まで。今の範囲で約2分半かかる。</li>
 <li>CI：<code>.github/workflows/checks.yml</code> の「Alloyの検査」ジョブが、<code>RUN_ALLOY=1</code> を付けて <code>tests/test_alloy.py</code> を動かす。まとめ役の「すべてのチェック」がこのジョブに依存する。</li>
 </ul>
@@ -3345,9 +3420,9 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <li>やり直しなしにしても速くならないので使わない。</li>
 </ul>
 <p>時間を抑えたいときは、同じシートの <code>gap_limit_min</code>（直す合計時間の上限。分。初めの値 0＝上限なし）を使う。上限を決めると長い区間から先に直し、上限に達したら残りは直さない。直さなかった区間は元の文を残し、時刻を画面と <code>.meta.json</code> の <code>gap_fill.skipped_by_limit</code> に出す。1つの区間の途中では止めないので、上限を少し超えることがある。</p></div></details><details id="spec-決定台帳" class="doc"><summary>仕様書：決定台帳の処理と約束の確かめ</summary><div class="doc-body"><ul>
-<li>状態：<strong>実装済み</strong>（2026/12/14）。ただし、REQ-M14・M15・M24 で足した決まりと REQ-M29 は、まだ処理に入っていない（ISSUE-053）</li>
-<li>満たす要件：REQ-M73〜M80（<a href="#requirements">要件定義書</a> 2.10）。土台になる要件は REQ-M15・M16</li>
-<li>テスト項目：T-M73〜T-M80（<a href="#tests">テスト指示書</a> 2章）、<code>tests/test_decision_ledger.py</code></li>
+<li>状態：<strong>実装済み</strong>（2026/12/14）。食い違いの候補の処理（表 M-7 の P8・P10）は、書き出しと一緒に作る（GitHub Issue #5）</li>
+<li>満たす要件：REQ-M73〜M81（<a href="#requirements">要件定義書</a> 2.10）、REQ-M29（P8・P10 を除く）。土台になる要件は REQ-M14〜M16・M19・M20・M24</li>
+<li>テスト項目：T-M73〜T-M80・T-M89・T-M90（<a href="#tests">テスト指示書</a> 2章）、<code>tests/test_decision_ledger.py</code>・<code>tests/test_promise_table.py</code></li>
 <li>対象のコード：<code>src/decision_ledger.py</code>（処理）、<code>docs/verification/LedgerJudge.lean</code>（採点役）、<code>.github/workflows/checks.yml</code> の「Leanの検査」（CI）</li>
 <li>台帳のファイルの形・保管場所・議事録からの書き出しは「<a href="会議データの保管と決定台帳.md">会議データの保管と決定台帳</a>」で扱う。この処理は、まだほかのコードから呼ばれていない（GitHub Issue #5 で使う）</li>
 </ul>
@@ -3369,12 +3444,12 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 <tr>
 <td><code>kind</code>・<code>content</code>・<code>date</code></td>
-<td>種類・内容・決めた日</td>
+<td>種類（決定事項・TODO・残論点）・内容・決めた日。決めた日は <code>YYYY-MM-DD</code> の文字で持ち、文字の順で前後を比べる。ほかの書き方（<code>YYYYMMDD</code> など）の日付は、書き出し（GitHub Issue #5）がこの形に直して渡す</td>
 <td>なし</td>
 </tr>
 <tr>
 <td><code>status</code></td>
-<td>状態（有効・置き換え済み・保留）</td>
+<td>状態（有効・置き換え済み・保留・完了・取り下げ）</td>
 <td>有効</td>
 </tr>
 <tr>
@@ -3384,7 +3459,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table>
-<p>REQ-M13 の残りの項目（出典の会議・テーマのタグ・担当・期限）は、書き出しを作るとき（GitHub Issue #5）に足す。採点役は種類・内容・決めた日だけを見て、知らない項目は読み飛ばすので、項目を足すときは採点役の約束2も一緒に直す。</p>
+<p>REQ-M13 の残りの項目（出典の会議・テーマのタグ・担当・期限）は、書き出しを作るとき（GitHub Issue #5）に足す。採点役は種類・内容・決めた日だけを見て、知らない項目は読み飛ばすので、項目を足すときは採点役の <code>ContentKept</code> も一緒に直す。</p>
 <h2>処理</h2>
 <p>どの処理も元の台帳を変えず、新しい台帳を返す。受け付けない操作では、元の台帳をそのまま返す（エラーにはしない）。</p>
 <table>
@@ -3404,21 +3479,23 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <tr>
 <td><code>supersede(ledger, old_id, new_id, confirmed)</code></td>
 <td>古い行の状態を「置き換え済み」、置き換えた先の番号を <code>new_id</code> にする</td>
-<td>人の確定がない／どちらかの番号が台帳にない／2つの番号が同じ</td>
+<td>人の確定がない／どちらかの番号が台帳にない／2つの番号が同じ／古い行が「有効」「保留」でない／新しい行が「有効」でない／種類が違う／新しい行のほうが前に決まった（同じ日は受け付ける）</td>
 </tr>
 <tr>
 <td><code>set_status(ledger, row_id, status, confirmed)</code></td>
-<td>状態を「有効」か「保留」にする</td>
-<td>人の確定がない／指定した状態が「有効」「保留」以外／その行が「置き換え済み」／番号が台帳にない</td>
+<td>状態を「有効」「保留」「完了」「取り下げ」のどれかにする</td>
+<td>人の確定がない／指定した状態がこの4つ以外／その行が「置き換え済み」／決定事項を「完了」にする／番号が台帳にない</td>
 </tr>
 </tbody>
 </table>
-<p>行を消す処理と、行の中身を変える処理は用意しない。</p>
+<p>行を消す処理と、行の中身を変える処理は用意しない。置き換え先は「有効」な行だけなので、2行が互いに置き換えることや、置き換えが輪になることは起きない。置き換え先の行は、あとで取り下げや完了にしたり、さらに別の行に置き換えたりできる（つながりは残る）。</p>
 <h2>採点役（<code>LedgerJudge.lean</code>）</h2>
-<p>更新の前と後の台帳、人の確定の有無を受け取り、約束1〜4（要件定義書 REQ-M76）を全部守っていれば合格とする。</p>
+<p>更新の前と後の台帳、人の確定の有無を受け取り、約束を全部守っていれば合格とする。約束の中身は、要件定義書の表 M-7（「Lean の約束」の欄に名前があるもの）のとおり。</p>
 <ul>
-<li>約束は命題 <code>Promises</code> に書き、判定 <code>check</code> はそこから自動で作る。判定が約束とちょうど一致することは、定理 <code>check_correct</code> で示してある。約束を変えるときは <code>Promises</code> だけを直す。</li>
-<li>ファイルの中では、約束1〜4を P1〜P4 と書く。</li>
+<li>約束は1つずつ名前を付けて書き、コメントに表 M-7 の番号と REQ-ID を書く。</li>
+<li>前の台帳と比べる約束（P5・P6・P9・P11・P12）と、後の台帳だけを見る約束（P1〜P4・P7）がある。後の台帳だけを見る約束は、足したばかりの行にも当てはまる。</li>
+<li>P1 と P3 は、1つの約束 <code>ChainEnds</code>（置き換えをたどると、台帳の行の数までに、置き換え済みでない行に着く）で確かめる。置き換えが輪になれば着かない。</li>
+<li>約束は命題 <code>Promises</code> に書き、判定 <code>check</code> はそこから自動で作る。判定が約束とちょうど一致することは、定理 <code>check_correct</code> で示してある。約束を変えるときは、その約束と <code>Promises</code> だけを直す。</li>
 <li>起動：<code>lean --run docs/verification/LedgerJudge.lean</code>。標準入力に1行1件の JSON を渡すと、1行に1つ答える。</li>
 </ul>
 <table>
@@ -3431,7 +3508,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <tbody>
 <tr>
 <td>入力</td>
-<td><code>{"before": [行, …], "after": [行, …], "confirmed": true か false}</code>。行のキーは上の「台帳の形」と同じで、<code>superseded_by</code> はなければ <code>null</code></td>
+<td><code>{"before": [行, …], "after": [行, …], "confirmed": true か false}</code>。行のキーは上の「台帳の形」と同じで、<code>superseded_by</code> はなければ <code>null</code>（番号でも <code>null</code> でもなければ、読めない入力とする）</td>
 </tr>
 <tr>
 <td>出力</td>
@@ -3441,13 +3518,52 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </table>
 <h2>ランダムな操作での確かめ</h2>
 <ol>
-<li>操作（追加・置き換え・状態の変更）を 10〜40 個並べたものをランダムに作る（Hypothesis。1回のテストで300組）。</li>
+<li>操作（追加・置き換え・状態の変更）を並べたものをランダムに作る。はじめに行を 0〜6 個足し、続けて 20〜50 個の操作をする（Hypothesis。1回のテストで300組）。</li>
 <li>空の台帳から順に操作し、1手ごとに、前後の台帳と確定の有無を採点役に渡す。追加は「確定なし」として渡す。</li>
 <li>1手でも不合格なら、その操作と前後の台帳を示してテストを不合格にする。採点役が答えられないときは、約束の破れとは別のエラーにする。</li>
 </ol>
-<p><strong>番号の選び方</strong>：置き換えと状態の変更で指す番号は、4回に3回は台帳にある行から選び、4回に1回は 0〜40 から選ぶ（台帳にない番号も試すため）。番号を完全にランダムにすると、台帳の行をほとんど指さず、誤りを見落とす（ISSUE-052）。</p>
-<p><strong>並びの長さ</strong>：10個以上にする。短い並びが多いと、行が増えてからだけ現れる誤りを見落とす（ISSUE-052）。1手ごとに判定するので、短い並びの確かめも含まれる。</p>
-<p><strong>わざと入れる誤り</strong>：確かめの仕組みが働いていることを、誤りを入れた処理6種類（テスト指示書 T-M78）が全部不合格になることで確かめる。処理や番号の選び方を変えたときも、この6種類が見つかることを確かめる。</p>
+<p><strong>操作の選び方</strong>：完全にランダムにすると、ほとんどの操作が受け付けられず、誤りを見落とす（ISSUE-052・053）。そこで、受け付けられる操作が増えるように選ぶ。受け付けられた割合は、置き換えで約13%、状態の変更で約35%。割合が下がりすぎると（5%・20%以下）、テストが不合格になる。</p>
+<table>
+<thead>
+<tr>
+<th>選ぶもの</th>
+<th>選び方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>置き換える行、状態を変える行</td>
+<td>5回に3回は台帳の行、1回は置き換え済みの行、1回は 0〜40 の番号（台帳にない番号も試すため）</td>
+</tr>
+<tr>
+<td>置き換え先の行</td>
+<td>6回に3回は、置き換える行と同じ種類の別の行。残りは、台帳の行・置き換え済みの行・0〜40 の番号が1回ずつ</td>
+</tr>
+<tr>
+<td>人の確定</td>
+<td>4回に3回は「あり」</td>
+</tr>
+<tr>
+<td>種類</td>
+<td>4回に2回は決定事項、TODO と残論点が1回ずつ</td>
+</tr>
+<tr>
+<td>決めた日</td>
+<td>続いた3日のどれか（同じ日・前の日・後の日の組がどれも出る）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>並びの長さ</strong>：20個以上にする。短い並びが多いと、行が増えてからだけ現れる誤り（ISSUE-052）や、決まった順に操作が続いたときだけ現れる誤り（ISSUE-053）を見落とす。1手ごとに判定するので、短い並びの確かめも含まれる。</p>
+<p><strong>わざと入れる誤り</strong>：確かめの仕組みが働いていることを、誤りを入れた処理15種類（テスト指示書 T-M78）が全部不合格になることで確かめる。採点役に約束を足したら、それを破る誤りも足す。操作の選び方を変えたときは、1種類につき30回以上くり返して、全部見つかることを確かめる。</p>
+<h2>対応表の確かめ</h2>
+<p><code>tests/test_promise_table.py</code> が、要件定義書の表 M-7 と、<code>docs/verification/decision_ledger.als</code>・<code>LedgerJudge.lean</code> を文字として読み、次を確かめる。Alloy も Lean も動かさないので、CI の「テスト」と手元の pytest でいつも動く。</p>
+<ul>
+<li>表にある検査が、Alloy のモデルに書かれ、動かす行（<code>check</code>・<code>run</code>）もある。表にある約束が、採点役の <code>Promises</code> に入っている</li>
+<li>検査と約束のすぐ上のコメントの、番号（P・R）と REQ-ID が、表と同じ</li>
+<li>モデルの検査と採点役の約束が、全部表にある。番号を付けて書いただけで、動かしていないものも不合格にする</li>
+<li>相手が「なし」の欄は、テストの <code>NO_ALLOY</code>・<code>NO_LEAN</code> に決めたものだけ</li>
+</ul>
+<p>要件の文の意味が変わったことまでは分からない。それは「同じ PR で直す」決まり（REQ-M26）と、テスト担当 Agent の読み比べ（T-M25）で確かめる。</p>
 <h2>動かし方</h2>
 <table>
 <thead>
@@ -3477,7 +3593,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </table>
 <ul>
 <li>Lean は <code>PATH</code> とユーザーのフォルダの <code>.elan/bin</code> から探す。なければ、採点役を使うテストだけを、理由を表示して飛ばす。</li>
-<li>Lean は約1GBのメモリを使う。文字起こし・話者分離・声の照合と同時に流さない。</li>
+<li>採点役は約0.3GBのメモリを使う（2026/12/14 に起動したときの測定。読み込む部品を JSON だけに減らして、約1GBから減らした）。文字起こし・話者分離・声の照合と同時に流さない。</li>
 <li>環境変数 <code>LEDGER_JUDGE</code> で、別の場所の採点役を使える。</li>
 <li>環境変数 <code>REQUIRE_LEAN</code> を付けると、Lean がないときに飛ばさず不合格にする（CI で使う）。</li>
 </ul>
@@ -3493,7 +3609,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <ul>
 <li>確かめられるのは、試した操作の並びの分だけ。すべての入力での保証ではない。台帳を同時に更新する作りになる、約束が複雑になる、などで強い保証が必要になったら、Dafny での証明を改めて検討する（GitHub Issue #30）。</li>
 <li>約束そのものが正しいかは機械では確かめられない。記録者が HTML で確かめる。</li>
-<li>約束1〜4では、置き換え済みの行をもう一度置き換えることや、置き換えが輪になることは止まらない（ISSUE-053）。</li>
+<li>食い違いの候補の約束（表 M-7 の P8・P10）は、候補の処理がまだないので、ここでは確かめていない（Alloy のモデルでは確かめている）。</li>
+<li>番号の重なり、足した行の最初の状態、指していない行の変化は、採点役では見ていない（ISSUE-055）。</li>
 </ul></div></details><details id="spec-確認用ファイルの名前" class="doc"><summary>仕様書：確認用ファイルの名前</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-F01〜F05（<a href="#requirements">要件定義書</a> 8章）</li>
 <li>対象：開発の決まり（<code>CLAUDE.md</code> の「ファイルの置き場所と片付け」）と、名前を確かめるテスト <code>tests/test_file_names.py</code>。ツールの処理のコードは変えない</li>
@@ -3937,7 +4054,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.15（2026/12/14。9章に処理の再開とエラーコードの T-R01〜T-R23 を追加（GitHub Issue #73））</li>
+<li>版数：Ver1.16（2026/12/14。2章に、約束の対応表の T-M89・T-M90 を追加し、T-M25・T-M29・T-M30・T-M74〜T-M78 を変更（GitHub Issue #76））</li>
+<li>前の版：Ver1.15（2026/12/14。9章に処理の再開とエラーコードの T-R01〜T-R23 を追加（GitHub Issue #73））</li>
 <li>前の版：Ver1.14（2026/12/14。2章に決定台帳の処理と約束の確かめの T-M73〜T-M80 を追加。8章の T-F01 の対象外に採点役のファイルを加えた（GitHub Issue #30））</li>
 <li>前の版：Ver1.13（2026/12/14。2章に決定台帳の約束の T-M19・T-M20・T-M24〜T-M30 を追加し、T-M13・T-M14 を変更。1章に CI の T-E14 を追加し、T-E01 を変更。8章の T-F01 の例外に Alloy のモデルを追加（GitHub Issue #29・#49））</li>
 <li>前の版：Ver1.12（2026/12/14。4章に T-A22 を追加し、T-A19 の比べ方を足した（GitHub Issue #70））</li>
@@ -4071,7 +4189,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tbody>
 </table>
 <h2>2. 会議データの保管と決定台帳（GitHub Issue #4・#5・#35）</h2>
-<p>状態：2026/12/14 に保管の仕組みと会議体の候補を実装した。テストコード：<code>tests/test_archive.py</code>（テストのたびに一時フォルダに架空の会議を作る。リポジトリの保管場所は変えない）。決定台帳の中心の処理と約束の確かめ（T-M73〜T-M80）は <code>tests/test_decision_ledger.py</code> と CI の「Leanの検査」。<strong>対象外（未実装）</strong>：T-M11〜T-M20・T-M24・T-M29・T-M30（決定台帳の書き出しと食い違い。GitHub Issue #5・#30）、T-M21〜T-M23（会議情報の項目の残り）、T-M33（台帳ができてから Agent で読む）。「人」と「Agent」の項目は、記録者の PC での確認と、テスト担当 Agent の判定で行う。テストには架空の会議データだけを使う。T-M25〜T-M28（約束の検査）は実装済みで、今から実行する（GitHub Issue #29。テストコード：<code>tests/test_alloy.py</code>）。</p>
+<p>状態：2026/12/14 に保管の仕組みと会議体の候補を実装した。テストコード：<code>tests/test_archive.py</code>（テストのたびに一時フォルダに架空の会議を作る。リポジトリの保管場所は変えない）。決定台帳の中心の処理と約束の確かめ（T-M73〜T-M80）は <code>tests/test_decision_ledger.py</code> と CI の「Leanの検査」。約束の対応表（T-M89・T-M90）は <code>tests/test_promise_table.py</code>。<strong>対象外（未実装）</strong>：T-M11〜T-M20・T-M24・T-M29（決定台帳の書き出しと食い違い。GitHub Issue #5。T-M29 のうち P8・P10 のほかは T-M77 で確かめている）、T-M21〜T-M23（会議情報の項目の残り）、T-M33（台帳ができてから Agent で読む）。「人」と「Agent」の項目は、記録者の PC での確認と、テスト担当 Agent の判定で行う。テストには架空の会議データだけを使う。T-M25〜T-M28（約束の検査）は実装済みで、今から実行する（GitHub Issue #29。テストコード：<code>tests/test_alloy.py</code>）。</p>
 <table>
 <thead>
 <tr>
@@ -4228,7 +4346,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>REQ-M25・M26</td>
 <td>Agent</td>
 <td><code>docs/verification/decision_ledger.als</code> と要件定義書 2.2・2.9 を読み比べる</td>
-<td>表 M-7 の P1〜P10・R1〜R6 にそれぞれ check か run が1つある。モデルの決まりがどれも要件の文にたどれ、要件にない決まりがない</td>
+<td>表 M-7 の P1〜P10・P12・R1〜R6 にそれぞれ check か run が1つある（P11 は書き換えられない項目になっている）。モデルの決まりがどれも要件の文にたどれ、要件にない決まりがない</td>
 </tr>
 <tr>
 <td>T-M26</td>
@@ -4256,14 +4374,14 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>REQ-M29</td>
 <td>自動</td>
 <td>台帳の処理に、行の追加・候補の提示・確定する・違う・状態の選択を、Hypothesis でランダムな順に並べて与える（PBT）</td>
-<td>どの並びでも、毎回の台帳が表 M-7 の P1〜P10 を満たす。決まりに反する変更は止まり、台帳は変わらない</td>
+<td>どの並びでも、毎回の台帳が表 M-7 の P1〜P12 を満たす（P8・P10 のほかは T-M77 で確かめている。P8・P10 は、候補の処理ができてから。GitHub Issue #5）。決まりに反する変更は止まり、台帳は変わらない</td>
 </tr>
 <tr>
 <td>T-M30</td>
 <td>REQ-M29</td>
 <td>Agent</td>
 <td>T-M29 のテストコードと表 M-7 を読み比べる</td>
-<td>P1〜P10 がそれぞれ PBT の性質として書かれている</td>
+<td>P8・P10 のほかの P がそれぞれ、採点役の約束として T-M77 で確かめられ、T-M78 にそれを破る誤りがある。P8・P10 は、候補の処理（GitHub Issue #5）ができるまで対象外</td>
 </tr>
 <tr>
 <td>T-M21</td>
@@ -4505,38 +4623,38 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 <tr>
 <td>T-M74</td>
-<td>REQ-M74</td>
+<td>REQ-M74・M15・M24</td>
 <td>自動</td>
-<td>確定ありで置き換える。確定なし、古い番号が台帳にない、新しい番号が台帳にない、2つの番号が同じ、でも置き換える</td>
-<td>確定ありでは、古い行の状態とつながり先だけが変わる。残りの4つでは台帳が変わらない</td>
+<td>確定ありで置き換える（古い行が保留、2行が同じ日の例も）。次の13とおりでも置き換える：確定なし、古い番号・新しい番号が台帳にない、2つの番号が同じ、古い行が置き換え済み・完了・取り下げ、新しい行が置き換え済み・保留・取り下げ・完了、種類が違う、新しい行のほうが前に決まった。2行を互いに置き換える</td>
+<td>確定ありでは、古い行の状態とつながり先だけが変わる。13とおりでは台帳が変わらない。互いの置き換えは、2回目が受け付けられない</td>
 </tr>
 <tr>
 <td>T-M75</td>
-<td>REQ-M75</td>
+<td>REQ-M75・M14・M24</td>
 <td>自動</td>
-<td>確定ありで「有効」→「保留」→「有効」と変える。確定なし、「置き換え済み」を指定、置き換え済みの行、台帳にない番号、でも変える</td>
-<td>確定ありでは、その行の状態だけが変わって戻る。残りの4つでは台帳が変わらない</td>
+<td>確定ありで、TODO・残論点は「有効」「保留」「完了」「取り下げ」の間、決定事項は「完了」を除く3つの間を、全部の向きで変える。確定なし、「置き換え済み」を指定、置き換え済みの行、決定事項の「完了」、台帳にない番号、でも変える</td>
+<td>確定ありでは、その行の状態だけが変わる。残りの5つでは台帳が変わらない</td>
 </tr>
 <tr>
 <td>T-M76</td>
 <td>REQ-M76</td>
 <td>自動</td>
-<td>採点役のファイルを Lean で型検査する。正しい更新2つと、約束1〜4をそれぞれ破る更新9つを判定させる</td>
+<td>採点役のファイルを Lean で型検査する。正しい更新5つと、採点役の約束（表 M-7）をそれぞれ破る更新を判定させる</td>
 <td>型検査がエラーも警告（証明の抜けを含む）もなく通る。正しい更新だけが合格になる</td>
 </tr>
 <tr>
 <td>T-M77</td>
-<td>REQ-M77</td>
+<td>REQ-M77・M29</td>
 <td>自動</td>
-<td>ランダムな操作の並び（1組10〜40個）を300組、台帳の処理に通し、1手ごとに採点役に判定させる。操作で指した番号が台帳にあった割合も、置き換えと状態の変更のそれぞれで測る</td>
-<td>全部の手が合格。割合がどちらも半分を超える</td>
+<td>ランダムな操作の並び（はじめに行を0〜6個足し、続けて操作を20〜50個）を300組、台帳の処理に通し、1手ごとに採点役に判定させる。操作が受け付けられた割合も、置き換えと状態の変更のそれぞれで測る</td>
+<td>全部の手が合格。受け付けられた割合が、置き換えで5%、状態の変更で20%を超える</td>
 </tr>
 <tr>
 <td>T-M78</td>
 <td>REQ-M78</td>
 <td>自動</td>
-<td>次の6種類の誤りを1つずつ処理に入れて、T-M77 と同じ確かめを行う。①置き換えで人の確定を見ない、②置き換えで古い行の内容を書き換える、③置き換えで古い行を消す、④置き換えでつながり先が台帳にあるかを見ない、⑤状態の変更で人の確定を見ない、⑥7行目を足すときだけ1行目を落とす</td>
-<td>6種類とも、約束を破ったとして不合格になる</td>
+<td>次の15種類の誤りを1つずつ処理に入れて、T-M77 と同じ確かめを行う。①置き換えで人の確定を見ない、②置き換えで古い行の内容を書き換える、③置き換えで古い行を消す、④状態の変更で人の確定を見ない、⑤7行目を足すときだけ1行目を落とす、⑥置き換え済みの行を戻せる、⑦状態の変更で「置き換え済み」を選べる、⑧決定事項を完了にできる、⑨〜⑮置き換えの条件を1つだけ見ない（置き換え先が台帳にある／古い行が置き換え済みでない／古い行が完了・取り下げでない／置き換え先が置き換え済みでない／置き換え先が保留・完了・取り下げでない／種類が同じ／同じ日か後に決まった）。条件を1つも外さないときに、本物の処理と同じ結果になることも見る</td>
+<td>15種類とも、約束を破ったとして不合格になる。条件を外さなければ、本物の処理と同じ</td>
 </tr>
 <tr>
 <td>T-M79</td>
@@ -4607,6 +4725,20 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>自動</td>
 <td>サンプルと、記録者が足したことにした架空の会議体2つがある保管場所で、管理台帳と決定台帳を作り直し、候補を出す</td>
 <td>管理台帳・決定台帳・候補に、サンプルの会議体・会議が入らない</td>
+</tr>
+<tr>
+<td>T-M89</td>
+<td>REQ-M81</td>
+<td>自動</td>
+<td>要件定義書の表 M-7 を読み、Alloy のモデルと Lean の採点役と比べる（Alloy と Lean は動かさない）</td>
+<td>表の検査・約束がどちらにもあり、そのコメントの番号と REQ-ID が表と同じ。モデルと採点役にある検査・約束が全部表にある。「なし」は決めたものだけ</td>
+</tr>
+<tr>
+<td>T-M90</td>
+<td>REQ-M81</td>
+<td>自動</td>
+<td>表・モデル・採点役の写しに食い違い（ない検査の名前、ない約束の名前、コメントに足りない REQ-ID・余分な REQ-ID、勝手な「なし」、動かしていない検査、表にない検査、足しただけで動かしていない検査、コメントの番号の抜け、使っていない約束）を1つずつ入れて、T-M89 と同じ比べ方をする</td>
+<td>どれも、どの検査・約束の何が違うかを示して不合格になる</td>
 </tr>
 </tbody>
 </table>
@@ -10837,7 +10969,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 3. 抜けをなくす自己点検の段を設ける：ISSUE-015
 4. 会議の種類ごとの書式：ISSUE-003、ISSUE-013
 5. 処理時間と実行環境：ISSUE-012、ISSUE-002</p>
-<p><strong>次の検証</strong>：用語集を確認したうえで、用語集＋話者対応表を渡す追加試行を行い、上の表がどこまで改善するかを測る。</p></div></details></section><section id="issue"><h2>Issue</h2><ul class="legend"><li><span class="st st-未着手">未着手</span> 起票しただけ</li><li><span class="st st-検討中">検討中</span> 選択肢を出して議論している</li><li><span class="st st-決定">決定</span> 方針は決まったが、対応が残っている</li><li><span class="st st-済">済</span> 対応まで終わった</li><li><span class="st st-保留">保留</span> 今は決めない</li></ul><div class="filters"><button data-filter="">すべて（54）</button><button data-filter="未着手">未着手（7）</button><button data-filter="検討中">検討中（11）</button><button data-filter="決定">決定（8）</button><button data-filter="済">済（27）</button><button data-filter="保留">保留（1）</button></div><table class="issues"><thead><tr><th>ID</th><th>題名</th><th>区分</th><th>状態</th></tr></thead><tbody><tr data-status="済"><td><a href="#issue-001">ISSUE-001</a></td><td>話者分離をどう行うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-002">ISSUE-002</a></td><td>文字起こしの入力元（Whisper / Teams）</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-003">ISSUE-003</a></td><td>議事録の書式（見出し・発言者表記・文体）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-004">ISSUE-004</a></td><td>何を書き、何を省くか（取捨選択の基準）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-005">ISSUE-005</a></td><td>社内用語・略称の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-006">ISSUE-006</a></td><td>人名の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-007">ISSUE-007</a></td><td>不確かさの印（【推定】【要確認】など）をどう扱うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-008">ISSUE-008</a></td><td>会議情報（日時・場所・所属・資料）の入手元</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-009">ISSUE-009</a></td><td>決定事項・宿題の欄を設けるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-010">ISSUE-010</a></td><td>人手版（R）を正解とみなせるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-011">ISSUE-011</a></td><td>文字起こしの取りこぼし（長い発言が数文字に潰れる）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-012">ISSUE-012</a></td><td>処理時間（CPU だけでは会議の数倍かかる）</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-013">ISSUE-013</a></td><td>画面共有された資料をどう議事録に入れるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-014">ISSUE-014</a></td><td>Claude が印を付けずに誤った語に言い換えた（無断推定）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-015">ISSUE-015</a></td><td>聞き取りにくい箇所・短い発言の拾い漏れ</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-016">ISSUE-016</a></td><td>Bさんヒアリングの人手版（R）で確認したい箇所</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-017">ISSUE-017</a></td><td>議事録作成（Claude）をどこで動かすか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-018">ISSUE-018</a></td><td>処理の高速化</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="保留"><td><a href="#issue-019">ISSUE-019</a></td><td>ノイズの多い音声・テキストへの対応</td><td>論点</td><td><span class="st st-保留">保留</span></td></tr><tr data-status="未着手"><td><a href="#issue-020">ISSUE-020</a></td><td>議事録作成（④）を Claude 以外で代替できるか</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="検討中"><td><a href="#issue-021">ISSUE-021</a></td><td>無音・雑音の区間に Whisper が文を作り出す（幻覚）</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-022">ISSUE-022</a></td><td>2名の会議で話者分離がほぼ機能しない</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-023">ISSUE-023</a></td><td>やり取りの字下げ・画像の枠の位置・話者の【推定】の付け方</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-024">ISSUE-024</a></td><td>話者分離（pyannote）は議事録の精度にどこまで貢献しているか</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-025">ISSUE-025</a></td><td>Whisper に用語集を渡すか（文字起こしの段階で誤変換を減らす）</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-026">ISSUE-026</a></td><td>話者分離をしない会議で、抜けの補完が働かない・補完でまた潰れる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-027">ISSUE-027</a></td><td>議事録のレビュー Agent（書き手と独立した点検）と Agent の設定</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-028">ISSUE-028</a></td><td>推測の言い方が議事録で言い切りに変わる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-029">ISSUE-029</a></td><td>会議音声の保管場所</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="検討中"><td><a href="#issue-030">ISSUE-030</a></td><td>決定台帳の運用ルール</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-031">ISSUE-031</a></td><td>声の照合の基準と運用ルール</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="決定"><td><a href="#issue-032">ISSUE-032</a></td><td>話者分離のモデルの選択</td><td>要件</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-033">ISSUE-033</a></td><td>設定値の外出し</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-034">ISSUE-034</a></td><td>議事録の各行を根拠の発言と結び付けて採点する</td><td>要件</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="未着手"><td><a href="#issue-035">ISSUE-035</a></td><td>複数の発言をまとめた行が「根拠の見つからない行」になりやすい</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="未着手"><td><a href="#issue-036">ISSUE-036</a></td><td>議事録 md の欄と見出しの読み方が2か所にある</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="済"><td><a href="#issue-037">ISSUE-037</a></td><td>残した固定値の外出し</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-038">ISSUE-038</a></td><td>main を仕組みで守るブランチ保護</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="検討中"><td><a href="#issue-039">ISSUE-039</a></td><td>会議の種類と置き方の決まり</td><td>要件</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-040">ISSUE-040</a></td><td>会議体の候補の出し方</td><td>要件</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-041">ISSUE-041</a></td><td>文字起こしのエンジンを sherpa-onnx に替えるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-042">ISSUE-042</a></td><td>WhisperX のやり方（単語ごとに話者を付けて区切り直す）を取り入れるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="未着手"><td><a href="#issue-043">ISSUE-043</a></td><td>重い処理が重なると、測定がほとんど進まなくなる</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="済"><td><a href="#issue-044">ISSUE-044</a></td><td>軽いモデル（parakeet-ja）で、短い返事の抜けを補うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-045">ISSUE-045</a></td><td>声の照合が起動しない</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-046">ISSUE-046</a></td><td>確認用ファイルの名前から、何の確認か分からない</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="決定"><td><a href="#issue-047">ISSUE-047</a></td><td>会議の種類の欄の名前</td><td>誤り</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="未着手"><td><a href="#issue-048">ISSUE-048</a></td><td>確認画面の共通化</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="未着手"><td><a href="#issue-049">ISSUE-049</a></td><td>保管と候補の仕組みの直しやすさ</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="済"><td><a href="#issue-050">ISSUE-050</a></td><td>決定台帳の約束の穴</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-051">ISSUE-051</a></td><td>2人の発言が1人の話者にまとまり、人を取り違える</td><td>誤り</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-052">ISSUE-052</a></td><td>ランダムな入力の作り方</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="未着手"><td><a href="#issue-053">ISSUE-053</a></td><td>置き換えのやり直しと輪</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="決定"><td><a href="#issue-054">ISSUE-054</a></td><td>処理が途中で止まると、最初からやり直しになる</td><td>要件</td><td><span class="st st-決定">決定</span></td></tr></tbody></table><h3>Issue の内容</h3><details id="issue-001" class="doc"><summary>ISSUE-001　話者分離をどう行うか（済）</summary><div class="doc-body"><table>
+<p><strong>次の検証</strong>：用語集を確認したうえで、用語集＋話者対応表を渡す追加試行を行い、上の表がどこまで改善するかを測る。</p></div></details></section><section id="issue"><h2>Issue</h2><ul class="legend"><li><span class="st st-未着手">未着手</span> 起票しただけ</li><li><span class="st st-検討中">検討中</span> 選択肢を出して議論している</li><li><span class="st st-決定">決定</span> 方針は決まったが、対応が残っている</li><li><span class="st st-済">済</span> 対応まで終わった</li><li><span class="st st-保留">保留</span> 今は決めない</li></ul><div class="filters"><button data-filter="">すべて（55）</button><button data-filter="未着手">未着手（7）</button><button data-filter="検討中">検討中（11）</button><button data-filter="決定">決定（8）</button><button data-filter="済">済（28）</button><button data-filter="保留">保留（1）</button></div><table class="issues"><thead><tr><th>ID</th><th>題名</th><th>区分</th><th>状態</th></tr></thead><tbody><tr data-status="済"><td><a href="#issue-001">ISSUE-001</a></td><td>話者分離をどう行うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-002">ISSUE-002</a></td><td>文字起こしの入力元（Whisper / Teams）</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-003">ISSUE-003</a></td><td>議事録の書式（見出し・発言者表記・文体）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-004">ISSUE-004</a></td><td>何を書き、何を省くか（取捨選択の基準）</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-005">ISSUE-005</a></td><td>社内用語・略称の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-006">ISSUE-006</a></td><td>人名の誤変換</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-007">ISSUE-007</a></td><td>不確かさの印（【推定】【要確認】など）をどう扱うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-008">ISSUE-008</a></td><td>会議情報（日時・場所・所属・資料）の入手元</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-009">ISSUE-009</a></td><td>決定事項・宿題の欄を設けるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-010">ISSUE-010</a></td><td>人手版（R）を正解とみなせるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-011">ISSUE-011</a></td><td>文字起こしの取りこぼし（長い発言が数文字に潰れる）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-012">ISSUE-012</a></td><td>処理時間（CPU だけでは会議の数倍かかる）</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-013">ISSUE-013</a></td><td>画面共有された資料をどう議事録に入れるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-014">ISSUE-014</a></td><td>Claude が印を付けずに誤った語に言い換えた（無断推定）</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-015">ISSUE-015</a></td><td>聞き取りにくい箇所・短い発言の拾い漏れ</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-016">ISSUE-016</a></td><td>Bさんヒアリングの人手版（R）で確認したい箇所</td><td>不明点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-017">ISSUE-017</a></td><td>議事録作成（Claude）をどこで動かすか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-018">ISSUE-018</a></td><td>処理の高速化</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="保留"><td><a href="#issue-019">ISSUE-019</a></td><td>ノイズの多い音声・テキストへの対応</td><td>論点</td><td><span class="st st-保留">保留</span></td></tr><tr data-status="未着手"><td><a href="#issue-020">ISSUE-020</a></td><td>議事録作成（④）を Claude 以外で代替できるか</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="検討中"><td><a href="#issue-021">ISSUE-021</a></td><td>無音・雑音の区間に Whisper が文を作り出す（幻覚）</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-022">ISSUE-022</a></td><td>2名の会議で話者分離がほぼ機能しない</td><td>誤り</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-023">ISSUE-023</a></td><td>やり取りの字下げ・画像の枠の位置・話者の【推定】の付け方</td><td>要件</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-024">ISSUE-024</a></td><td>話者分離（pyannote）は議事録の精度にどこまで貢献しているか</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-025">ISSUE-025</a></td><td>Whisper に用語集を渡すか（文字起こしの段階で誤変換を減らす）</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-026">ISSUE-026</a></td><td>話者分離をしない会議で、抜けの補完が働かない・補完でまた潰れる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-027">ISSUE-027</a></td><td>議事録のレビュー Agent（書き手と独立した点検）と Agent の設定</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-028">ISSUE-028</a></td><td>推測の言い方が議事録で言い切りに変わる</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-029">ISSUE-029</a></td><td>会議音声の保管場所</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="検討中"><td><a href="#issue-030">ISSUE-030</a></td><td>決定台帳の運用ルール</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-031">ISSUE-031</a></td><td>声の照合の基準と運用ルール</td><td>論点</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="決定"><td><a href="#issue-032">ISSUE-032</a></td><td>話者分離のモデルの選択</td><td>要件</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-033">ISSUE-033</a></td><td>設定値の外出し</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="検討中"><td><a href="#issue-034">ISSUE-034</a></td><td>議事録の各行を根拠の発言と結び付けて採点する</td><td>要件</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="未着手"><td><a href="#issue-035">ISSUE-035</a></td><td>複数の発言をまとめた行が「根拠の見つからない行」になりやすい</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="未着手"><td><a href="#issue-036">ISSUE-036</a></td><td>議事録 md の欄と見出しの読み方が2か所にある</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="済"><td><a href="#issue-037">ISSUE-037</a></td><td>残した固定値の外出し</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-038">ISSUE-038</a></td><td>main を仕組みで守るブランチ保護</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="検討中"><td><a href="#issue-039">ISSUE-039</a></td><td>会議の種類と置き方の決まり</td><td>要件</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="検討中"><td><a href="#issue-040">ISSUE-040</a></td><td>会議体の候補の出し方</td><td>要件</td><td><span class="st st-検討中">検討中</span></td></tr><tr data-status="済"><td><a href="#issue-041">ISSUE-041</a></td><td>文字起こしのエンジンを sherpa-onnx に替えるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-042">ISSUE-042</a></td><td>WhisperX のやり方（単語ごとに話者を付けて区切り直す）を取り入れるか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="未着手"><td><a href="#issue-043">ISSUE-043</a></td><td>重い処理が重なると、測定がほとんど進まなくなる</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="済"><td><a href="#issue-044">ISSUE-044</a></td><td>軽いモデル（parakeet-ja）で、短い返事の抜けを補うか</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-045">ISSUE-045</a></td><td>声の照合が起動しない</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-046">ISSUE-046</a></td><td>確認用ファイルの名前から、何の確認か分からない</td><td>論点</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="決定"><td><a href="#issue-047">ISSUE-047</a></td><td>会議の種類の欄の名前</td><td>誤り</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="未着手"><td><a href="#issue-048">ISSUE-048</a></td><td>確認画面の共通化</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="未着手"><td><a href="#issue-049">ISSUE-049</a></td><td>保管と候補の仕組みの直しやすさ</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr><tr data-status="済"><td><a href="#issue-050">ISSUE-050</a></td><td>決定台帳の約束の穴</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-051">ISSUE-051</a></td><td>2人の発言が1人の話者にまとまり、人を取り違える</td><td>誤り</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="済"><td><a href="#issue-052">ISSUE-052</a></td><td>ランダムな入力の作り方</td><td>誤り</td><td><span class="st st-済">済</span></td></tr><tr data-status="済"><td><a href="#issue-053">ISSUE-053</a></td><td>置き換えのやり直しと輪</td><td>論点</td><td><span class="st st-済">済</span></td></tr><tr data-status="決定"><td><a href="#issue-054">ISSUE-054</a></td><td>処理が途中で止まると、最初からやり直しになる</td><td>要件</td><td><span class="st st-決定">決定</span></td></tr><tr data-status="未着手"><td><a href="#issue-055">ISSUE-055</a></td><td>採点役が見ていない変化</td><td>論点</td><td><span class="st st-未着手">未着手</span></td></tr></tbody></table><h3>Issue の内容</h3><details id="issue-001" class="doc"><summary>ISSUE-001　話者分離をどう行うか（済）</summary><div class="doc-body"><table>
 <thead>
 <tr>
 <th>項目</th>
@@ -15826,7 +15958,7 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 <h2>ソフトへの影響</h2>
 <p><code>tests/test_decision_ledger.py</code>。ランダムな入力のテストを新しく作るときも、わざと誤りを入れて見つかるかを確かめる。</p>
 <h2>決定内容</h2>
-<p>2026/12/14 記録者：Lean の採点役とランダムな入力で確かめる案で進めることを決めた（GitHub Issue #30）。入力の作り方は A とし、REQ-M77・M78 と T-M77・T-M78 に反映して実装した。直した後は、6種類をそれぞれ30回ずつ確かめ、180回とも見つかった。</p></div></details><details id="issue-053" class="doc"><summary>ISSUE-053　置き換えのやり直しと輪（未着手）</summary><div class="doc-body"><table>
+<p>2026/12/14 記録者：Lean の採点役とランダムな入力で確かめる案で進めることを決めた（GitHub Issue #30）。入力の作り方は A とし、REQ-M77・M78 と T-M77・T-M78 に反映して実装した。直した後は、6種類をそれぞれ30回ずつ確かめ、180回とも見つかった。</p></div></details><details id="issue-053" class="doc"><summary>ISSUE-053　置き換えのやり直しと輪（済）</summary><div class="doc-body"><table>
 <thead>
 <tr>
 <th>項目</th>
@@ -15840,10 +15972,14 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 </tr>
 <tr>
 <td>状態</td>
-<td>未着手</td>
+<td>済</td>
 </tr>
 <tr>
 <td>起票日</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>完了日</td>
 <td>2026/12/14</td>
 </tr>
 <tr>
@@ -15852,7 +15988,7 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 </tr>
 <tr>
 <td>関連</td>
-<td>GitHub Issue #30・#29・#5、REQ-M14・M15・M24・M29・M74〜M76、T-M29・T-M30・T-M74〜T-M76、ISSUE-050</td>
+<td>GitHub Issue #76・#30・#29・#5、REQ-M14・M15・M24・M29・M74〜M78・M81、T-M29・T-M30・T-M74〜T-M78・T-M89・T-M90、ISSUE-050</td>
 </tr>
 </tbody>
 </table>
@@ -15894,7 +16030,17 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 <p>推奨：A（議事録から台帳に書き出す処理（GitHub Issue #5）を作る前に行う）</p>
 <h2>ソフトへの影響</h2>
 <p><code>src/decision_ledger.py</code>、<code>docs/verification/LedgerJudge.lean</code>、<code>tests/test_decision_ledger.py</code>、REQ-M74〜M76。</p>
-<h2>決定内容</h2></div></details><details id="issue-054" class="doc"><summary>ISSUE-054　処理が途中で止まると、最初からやり直しになる（決定）</summary><div class="doc-body"><table>
+<h2>決定内容</h2>
+<p><strong>2026/12/14 決定：案A。</strong> 土台とは別の PR（GitHub Issue #76）で、処理・採点役・テストに足した。</p>
+<ul>
+<li>1（もう一度の置き換え）：置き換え済みの行は置き換えられず、つながり先も変わらない（P5）</li>
+<li>2（互いの置き換え）：置き換え先は「有効」な行だけなので、輪にならない（P1・P3・P12）</li>
+<li>3（種類の違う行）：同じ種類で、同じ日か後に決まった行だけを置き換え先にする（P4）</li>
+<li>状態に「完了」「取り下げ」を足した。決定事項は「完了」にしない（P7）</li>
+</ul>
+<p>わざと入れる誤りを6種類から15種類に増やした。前の操作の選び方のままでは、「置き換え済みの行をもう一度置き換える」誤りが300組のうち1組にも現れないことがあった。受け付けられる操作が多くなる選び方に変え、並びを 20〜50 個にすると、15種類とも、最も少ないときで21組に現れた（4回測定）。採点役を使ったテストを1種類につき30回くり返し、全部の回で見つかった。</p>
+<p>食い違いの候補の約束（P8・P10）と、前回の台帳と比べて反する変更を止める処理は、書き出しと一緒に作る（GitHub Issue #5）。</p>
+<p>反映先：REQ-M25・M26・M29・M74〜M78・M81、表 M-7、T-M25・T-M30・T-M74〜T-M78・T-M89・T-M90、仕様書「決定台帳」。</p></div></details><details id="issue-054" class="doc"><summary>ISSUE-054　処理が途中で止まると、最初からやり直しになる（決定）</summary><div class="doc-body"><table>
 <thead>
 <tr>
 <th>項目</th>
@@ -15973,7 +16119,74 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 <li>①の途中保存で試してだめだった方法：最後の文の終わりから音声を切り出して続けると、続きの11文が1文に減った。無音の判定と、Whisper の聞き取りの窓がずれるため。録音全体で無音を調べ、窓の始まりから続けて、止めずに通した結果と同じになった。</li>
 <li>実装の中で分かったこと：同じ録音を2つ同時に処理すると途中の結果が壊れるので、R103 を足した。</li>
 <li>記録者が実際の会議で確かめたら（T-R23）「済」にする。</li>
-</ul></div></details></section></main><script>
+</ul></div></details><details id="issue-055" class="doc"><summary>ISSUE-055　採点役が見ていない変化（未着手）</summary><div class="doc-body"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>区分</td>
+<td>論点</td>
+</tr>
+<tr>
+<td>状態</td>
+<td>未着手</td>
+</tr>
+<tr>
+<td>起票日</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>対象会議</td>
+<td></td>
+</tr>
+<tr>
+<td>関連</td>
+<td>GitHub Issue #76・#5、REQ-M14・M73〜M76、表 M-7、T-M73〜T-M78、ISSUE-053</td>
+</tr>
+</tbody>
+</table>
+<h2>何が起きているか・何が分からないか</h2>
+<p>決定台帳の採点役は、次の3つの誤りがあっても合格にする。表 M-7 の約束に書かれていないためで、今の処理に誤りがあるわけではない。</p>
+<ol>
+<li>同じ番号の行が2つできる</li>
+<li>足した行の最初の状態が「有効」でない（人の確定なしに「完了」で始まるなど）</li>
+<li>人が確定した操作で、指していない行の状態も一緒に変わる</li>
+</ol>
+<h2>根拠</h2>
+<p>GitHub Issue #76 の見直し（2026/12/14）。採点役は、前後の台帳と人の確定の有無だけを受け取り、どの行を指した操作かを受け取っていない。1と2は REQ-M73 に書いてあり、処理ごとの例のテスト（T-M73）では確かめている。3も、処理ごとの例（T-M74・T-M75）では、ほかの行が変わらないことを見ている。</p>
+<h2>選択肢</h2>
+<table>
+<thead>
+<tr>
+<th>案</th>
+<th>内容</th>
+<th>良い点</th>
+<th>懸念</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>表 M-7 に約束を足し、採点役・Alloy のモデル・わざと入れる誤りにも足す</td>
+<td>ランダムな操作でも確かめられる。書き出しの処理が増えても見つかる</td>
+<td>採点役に、指した行の番号も渡すように直す</td>
+</tr>
+<tr>
+<td>B</td>
+<td>今のまま、処理ごとの例のテストだけで確かめる</td>
+<td>直す所がない</td>
+<td>例にない並びでだけ現れる誤りを見落とす</td>
+</tr>
+</tbody>
+</table>
+<p>推奨：A（台帳への書き出し（GitHub Issue #5）を作るときに、P8・P10 と一緒に足す）</p>
+<h2>ソフトへの影響</h2>
+<p><code>docs/verification/LedgerJudge.lean</code>、<code>docs/verification/decision_ledger.als</code>、<code>tests/test_decision_ledger.py</code>、表 M-7。</p>
+<h2>決定内容</h2></div></details></section></main><script>
 document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.filters button').forEach(x=>x.classList.toggle('on',x===b));
   const f=b.dataset.filter;document.querySelectorAll('table.issues tbody tr').forEach(r=>{r.style.display=!f||r.dataset.status===f?'':'none'});

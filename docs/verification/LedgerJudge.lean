@@ -1,16 +1,16 @@
 /-
   決定台帳の採点役
-  更新の前と後の台帳を見て、約束 P1〜P4 が守られているかを判定する。
+  更新の前と後の台帳を見て、約束（要件定義書の表 M-7）が守られているかを判定する。
   判定関数 check は、約束を書いた命題 Promises から自動で作るため、
   「判定が約束と一致する」ことが定理 check_correct として成り立つ。
 -/
-import Lean
+import Lean.Data.Json
 open Lean
 
 namespace LedgerJudge
 
 inductive Status where
-  | active | superseded | pending
+  | active | superseded | pending | done | withdrawn
   deriving DecidableEq, Repr
 
 structure Row where
@@ -22,25 +22,70 @@ structure Row where
   sup : Option Nat
   deriving DecidableEq, Repr
 
-/-- 置き換え済みの行が、台帳にある別の行とつながっている -/
-def Linked (after : List Row) (r : Row) : Prop :=
-  match r.sup with
-  | some t => t ≠ r.id ∧ ∃ q ∈ after, q.id = t
-  | none => False
+/-! 約束。名前と P の番号は、要件定義書の表 M-7 と対応する（REQ-M81。`tests/test_promise_table.py` が確かめる）。
+    前後の台帳の行は、番号で対応づける。 -/
 
-instance (after : List Row) (r : Row) : Decidable (Linked after r) := by
-  unfold Linked; split <;> infer_instance
+/-- 番号 i の行。全部の組を比べずに済むように、先に番号で絞る -/
+abbrev rowsAt (rows : List Row) (i : Nat) : List Row := rows.filter (·.id == i)
 
-/-- 台帳の約束。P1・P2：前の台帳のどの行も、後の台帳に同じ番号・同じ中身で残る。P4：人の確定がなければ、その行の状態とつながり先も変わらない。P3：後の台帳の「置き換え済み」の行は、必ず別の行とつながる -/
-def Promises (before after : List Row) (confirmed : Bool) : Prop :=
-  (∀ r ∈ before, ∃ r' ∈ after,
-      r'.id = r.id ∧ r'.kind = r.kind ∧ r'.content = r.content ∧ r'.date = r.date ∧
-      (confirmed = false → r'.status = r.status ∧ r'.sup = r.sup)) ∧
-  (∀ r ∈ after, r.status = .superseded → Linked after r)
+/-- P6 行は台帳から消えない（REQ-M15・M24） -/
+abbrev RowsKept (before after : List Row) : Prop :=
+  ∀ r ∈ before, rowsAt after r.id ≠ []
 
-instance (b a : List Row) (c : Bool) : Decidable (Promises b a c) := by
-  unfold Promises; infer_instance
+/-- P11 行の中身（種類・内容・決めた日）は変わらない（REQ-M15・M24） -/
+abbrev ContentKept (before after : List Row) : Prop :=
+  ∀ r ∈ before, ∀ r' ∈ rowsAt after r.id,
+    r'.kind = r.kind ∧ r'.content = r.content ∧ r'.date = r.date
 
+/-- P9 人の確定がなければ、状態も置き換え先も変わらない（REQ-M16） -/
+abbrev UnconfirmedKeepsStatus (before after : List Row) (confirmed : Bool) : Prop :=
+  confirmed = false → ∀ r ∈ before, ∀ r' ∈ rowsAt after r.id,
+    r'.status = r.status ∧ r'.sup = r.sup
+
+/-- P5 置き換え済みは戻らず、置き換えた先の番号も変わらない（REQ-M15・M24） -/
+abbrev SupersededFinal (before after : List Row) : Prop :=
+  ∀ r ∈ before, r.status = .superseded → ∀ r' ∈ rowsAt after r.id,
+    r'.status = .superseded ∧ r'.sup = r.sup
+
+/-- P12 置き換えられるのは有効か保留の行で、置き換え先はその時に有効な行（REQ-M19・M20・M24） -/
+abbrev OpenReplacedByActive (before after : List Row) : Prop :=
+  ∀ r ∈ before, r.status ≠ .superseded → ∀ r' ∈ rowsAt after r.id, r'.status = .superseded →
+    (r.status = .active ∨ r.status = .pending) ∧
+    ∃ q ∈ after, r'.sup = some q.id ∧ q.status = .active
+
+/-- P2 置き換え済みの行にだけ置き換え先があり、置き換え先は台帳の行（REQ-M15） -/
+abbrev SupersededLinked (after : List Row) : Prop :=
+  ∀ r ∈ after, (r.status = .superseded ↔ r.sup ≠ none) ∧
+    (r.sup ≠ none → ∃ q ∈ after, r.sup = some q.id)
+
+/-- 番号 i の行から置き換えをたどり、n 行以内に置き換え済みでない行に着くか -/
+def endsWithin (rows : List Row) : Nat → Nat → Bool
+  | 0, _ => false
+  | n + 1, i => match rows.find? (·.id == i) with
+    | some r => r.status != .superseded || r.sup.any (endsWithin rows n)
+    | none => false
+
+/-- P1・P3 置き換えはぐるぐる回らず、たどると置き換え済みでない行に着く（REQ-M15・M24）。
+    輪がなければ、台帳の行の数までたどれば必ず着く -/
+abbrev ChainEnds (after : List Row) : Prop :=
+  ∀ r ∈ after, endsWithin after after.length r.id = true
+
+/-- P4 置き換え先は、同じ日か後に決まった、同じ種類の行（REQ-M24）。決めた日は YYYY-MM-DD なので、文字の順で比べる -/
+abbrev ForwardSameKind (after : List Row) : Prop :=
+  ∀ r ∈ after, ∀ q ∈ after, r.sup = some q.id → q.kind = r.kind ∧ ¬ q.date < r.date
+
+/-- P7 決定事項は完了にならない（REQ-M14・M24） -/
+abbrev DecisionNotDone (after : List Row) : Prop :=
+  ∀ r ∈ after, r.kind = "決定事項" → r.status ≠ .done
+
+/-- 台帳の約束の全部 -/
+abbrev Promises (before after : List Row) (confirmed : Bool) : Prop :=
+  RowsKept before after ∧ ContentKept before after ∧ UnconfirmedKeepsStatus before after confirmed ∧
+  SupersededFinal before after ∧ OpenReplacedByActive before after ∧
+  SupersededLinked after ∧ ChainEnds after ∧ ForwardSameKind after ∧ DecisionNotDone after
+
+-- 約束をまとめて「判定できる」と示すのに、既定（128）の大きさでは足りない
+set_option synthInstance.maxSize 512 in
 /-- 採点役 -/
 def check (before after : List Row) (confirmed : Bool) : Bool :=
   decide (Promises before after confirmed)
@@ -67,14 +112,16 @@ instance : FromJson Status where
     | "有効" => pure .active
     | "置き換え済み" => pure .superseded
     | "保留" => pure .pending
+    | "完了" => pure .done
+    | "取り下げ" => pure .withdrawn
     | s => throw s!"unknown status {s}"
 
 instance : FromJson Row where
   fromJson? j := do
-    let sup : Option Nat := (j.getObjValAs? Nat "superseded_by").toOption
     pure ⟨← j.getObjValAs? Nat "id", ← j.getObjValAs? String "kind",
           ← j.getObjValAs? String "content", ← j.getObjValAs? String "date",
-          ← j.getObjValAs? Status "status", sup⟩
+          ← j.getObjValAs? Status "status",
+          ← j.getObjValAs? (Option Nat) "superseded_by"⟩
 
 def judgeLine (line : String) : String :=
   match (do
