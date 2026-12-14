@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 13:21 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>51</b></div><div class="card">Issue（未完了）<b>24</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.13（2026/12/14。決定台帳の約束を Alloy で確かめた結果を反映。REQ-M13〜M15 を変更し、REQ-M19・M20・M24 と 2.9（REQ-M25〜M29、表 M-7）を追加。1章に CI の REQ-E09 を追加。未決事項 4・7・8 を決定。8章の REQ-F04 の対象外に Alloy のモデルを追加。REQ-M13・M14・M18・M19 に、モデルとそろえる文を追加（GitHub Issue #29））</li>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 05:02 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>51</b></div><div class="card">Issue（未完了）<b>24</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.14（2026/12/14。10章 統合アプリケーション（REQ-U01〜U14）を追加し、最初の範囲（画面の土台・作成中の画面・ホーム）を実装（GitHub Issue #71））</li>
+<li>前の版：Ver1.13（2026/12/14。決定台帳の約束を Alloy で確かめた結果を反映。REQ-M13〜M15 を変更し、REQ-M19・M20・M24 と 2.9（REQ-M25〜M29、表 M-7）を追加。1章に CI の REQ-E09 を追加。未決事項 4・7・8 を決定。8章の REQ-F04 の対象外に Alloy のモデルを追加。REQ-M13・M14・M18・M19 に、モデルとそろえる文を追加（GitHub Issue #29））</li>
 <li>前の版：Ver1.12（2026/12/14。4章に、発言の少ない人の声も候補に出す REQ-A16 を追加（GitHub Issue #70））</li>
 <li>前の版：Ver1.11（2026/12/14。4章に、混ざった話者を発言ごとに分ける REQ-A13〜A15 を追加し、REQ-A01・A09 を変更（GitHub Issue #38））</li>
 <li>前の版：Ver1.10（2026/12/14。3章に REQ-N11 を追加し、抜けの補完に軽いモデルを使わないことを決定（GitHub Issue #59））</li>
@@ -38,7 +39,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>前の版：Ver1.3（2026/12/14。2章に 2.8 会議体の候補を出す仕組み（REQ-M61〜M70、表 M-5）を追加（GitHub Issue #35・#36））</li>
 <li>前の版：Ver1.2（2026/12/14。2章に 2.6 会議の種類と置き方の決まりを追加し、表 M-1・REQ-M04・M05 を変更。REQ-M45 で会議体を決める人を定め、未決事項 9・10 を決定（GitHub Issue #35））</li>
 <li>位置づけ：ツール全体の要件を1本にまとめる正本（AI が読み書きする。人は HTML で読む）。機能ごとに章を分け、要件には REQ-ID を振る。</li>
-<li>移行中：既存の要件（<code>議事録作成ツール設計書.md</code>、<code>会議パターン対応_要件定義書.md</code>）は、GitHub Issue #18 でこのファイルに移す。それまでは、1章〜8章以外の要件は元のファイルを正とする。</li>
+<li>移行中：既存の要件（<code>議事録作成ツール設計書.md</code>、<code>会議パターン対応_要件定義書.md</code>）は、GitHub Issue #18 でこのファイルに移す。それまでは、1章〜10章以外の要件は元のファイルを正とする。</li>
 <li>対応する文書：機能ごとの仕様書 <code>仕様書/&lt;機能&gt;.md</code>、テスト指示書 <code>テスト指示書.md</code></li>
 </ul>
 <hr />
@@ -1661,6 +1662,207 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>2026/12/14</td>
 </tr>
 </tbody>
+</table>
+<h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
+<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）を実装した。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U09〜U14 は未実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
+<p>ツールの機能を1つのアプリケーションの画面から使えるようにする。機能は今までどおり単独でも（コマンドからも）動き、アプリはそれを呼ぶ入口にする。機能は次の3つの機能群に分ける：議事録を作る機能、会議情報から正しい情報を取り出す機能、ツール全体を正しい状態に維持管理する機能。</p>
+<table>
+<thead>
+<tr>
+<th>用語</th>
+<th>意味</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>機能の本体</td>
+<td>各機能の処理。入力と出力はファイル（会議のフォルダ・台帳・設定の Excel）にする</td>
+</tr>
+<tr>
+<td>入口</td>
+<td>画面とコマンド。どちらも同じ機能の本体を呼ぶだけで、処理を書かない</td>
+</tr>
+<tr>
+<td>画面の一覧</td>
+<td>アプリの画面の名前・機能群・役割・できているか、を並べた1つの表。メニューはこの表から作る</td>
+</tr>
+<tr>
+<td>役割</td>
+<td>画面を使う立場。ユーザー（議事録を作る人）とシステム管理者の2つ</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>要件</th>
+<th>変更日</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>REQ-U01</td>
+<td>アプリの画面は、今の確認画面と同じく、この PC の中だけで動く Web 画面にする。ほかの PC からは開けず、起動のたびに変わる合言葉を知らない要求には答えない（REQ-A11 と同じ）</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U02</td>
+<td>画面とコマンドは、同じ機能の本体を呼ぶ入口にする。画面だけが持つ処理や情報を作らない。画面に出す内容は、コマンドからも同じ関数で出せる</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U03</td>
+<td>画面は「画面の一覧」の表1か所に並べ、メニューはこの表から作る。画面の追加・名前の変更・並び替え・機能群（階層）の組み替えは、この表を直すだけでできる</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U04</td>
+<td>画面の一覧には、表 U-1 の画面をすべて載せる。まだできていない画面は「作成中」の画面を出し、何の画面か・どの機能群か・関係する Issue を示す。作成中の画面は何も変えない</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U05</td>
+<td>画面には役割（ユーザー／システム管理者）を持たせ、ユーザーのメニューと管理者のメニューを分ける。今は使う人は1人で、両方のメニューを切り替えて使う。人が増えたら、役割ごとに開ける画面を分けられる作りにする</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U06</td>
+<td>ホームに、保管場所の会議の一覧（会議体・日付・会議名・会議の区分・会議パターン・参加者・議事録があるか）を出す。一覧は会議情報から作り、ホームはファイルを書き換えない</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U07</td>
+<td>画面に出す文字は、会議名などに記号が入っていても、そのまま文字として出す（画面の動きを変えない）</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U08</td>
+<td>アプリは中身（会議の内容・氏名・声）を外に送らない。アプリが作るファイルは、GitHub に上げない置き場（保管場所の中身・<code>private/</code>）にだけ置く</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U09</td>
+<td>候補を確定する操作は、それぞれの機能群の画面の中で行う。確定の仕組みは、画面に共通の部品にする（GitHub Issue #36）。未実装</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U10</td>
+<td>台帳の「消す」は論理削除（使わない状態にし、履歴から元に戻せる）にする。本人の求めで声の録音を本当に消すときは、消した記録（いつ・どの人の ID の・どの録音の声を・だれの求めで・だれが消したか。声と氏名は残さない）を1件1行で書き足すファイルに残す。項目だけのひな形は GitHub に上げてよいが、記録が入ったファイルは上げない。未実装</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U11</td>
+<td>議事録の編集画面は、操作にすぐ反応し、下書きを自動で保存し、直す前に戻せるようにする。行を選ぶと根拠の発言の時刻から音声を再生する。画面の内容を Word に出力して、Word でも直せる。未実装</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U12</td>
+<td>重い処理（文字起こし・話者分離）は順番待ちの列にして1本ずつ動かし、画面の反応を優先する。処理の状態と残り時間は録音ステータス確認の画面で見る。未実装（9章の再開の仕組みを使う）</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U13</td>
+<td>エラーは、ユーザーが直すものと管理者が直すものを、それぞれの画面にポップアップで、エラーコードと対応の案内を付けて出す。通知のメールの宛先は、ユーザー用と管理者用をそれぞれの画面で登録する。メールには会議の中身を入れない。未実装（エラーコードは9章）</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U14</td>
+<td>議事録の作成をアプリから呼ぶ方法（スキルか API か）は、同じ会議を両方で3回ずつ作り、正しさとばらつき（品質）を優先し、品質がほぼ同じならトークン量で決める。決めるまでは今のスキルで動かす。未決</td>
+<td>2026/12/14</td>
+</tr>
+</tbody>
+</table>
+<p><strong>表 U-1 画面の一覧</strong>（機能群の番号は、GitHub Issue #71 の整理のもの）</p>
+<table>
+<thead>
+<tr>
+<th>役割</th>
+<th>機能群</th>
+<th>画面</th>
+<th>状態</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ユーザー</td>
+<td>共通</td>
+<td>ホーム</td>
+<td>実装済み</td>
+</tr>
+<tr>
+<td>ユーザー</td>
+<td>共通</td>
+<td>ユーザーの通知先</td>
+<td>作成中</td>
+</tr>
+<tr>
+<td>ユーザー</td>
+<td>議事録を作る</td>
+<td>新しい会議</td>
+<td>作成中</td>
+</tr>
+<tr>
+<td>ユーザー</td>
+<td>議事録を作る</td>
+<td>録音の範囲の編集</td>
+<td>作成中</td>
+</tr>
+<tr>
+<td>ユーザー</td>
+<td>議事録を作る</td>
+<td>録音ステータス確認</td>
+<td>作成中</td>
+</tr>
+<tr>
+<td>ユーザー</td>
+<td>議事録を作る</td>
+<td>議事録の確認</td>
+<td>作成中</td>
+</tr>
+<tr>
+<td>ユーザー</td>
+<td>正しい情報を取り出す</td>
+<td>会議体と保管</td>
+<td>作成中</td>
+</tr>
+<tr>
+<td>ユーザー</td>
+<td>正しい情報を取り出す</td>
+<td>決定・課題・TODO</td>
+<td>作成中</td>
+</tr>
+<tr>
+<td>ユーザー</td>
+<td>維持管理する</td>
+<td>用語集</td>
+<td>作成中</td>
+</tr>
+<tr>
+<td>ユーザー</td>
+<td>維持管理する</td>
+<td>人と声の台帳</td>
+<td>作成中</td>
+</tr>
+<tr>
+<td>システム管理者</td>
+<td>維持管理する</td>
+<td>設定</td>
+<td>作成中</td>
+</tr>
+<tr>
+<td>システム管理者</td>
+<td>維持管理する</td>
+<td>処理の記録と精度</td>
+<td>作成中</td>
+</tr>
+<tr>
+<td>システム管理者</td>
+<td>維持管理する</td>
+<td>管理者の通知先</td>
+<td>作成中</td>
+</tr>
+</tbody>
 </table></section><section id="spec"><h2>仕様書</h2><details id="spec-会議データの保管と決定台帳" class="doc"><summary>仕様書：会議データの保管と決定台帳</summary><div class="doc-body"><ul>
 <li>状態：保管・移動・管理台帳と外枠の守りは<strong>実装済み</strong>（2026/12/14）。決定台帳への書き出しと食い違いの候補（処理の流れの 5〜7）は<strong>未実装</strong>（GitHub Issue #5）。約束の検査（下の「約束の検査（Alloy）」）は<strong>実装済み</strong>（GitHub Issue #29）。★の所は要件定義書 2.7 の未決事項で決まる</li>
 <li>満たす要件：REQ-M01〜M10、M11〜M20・M24・M29（未実装）、M25〜M28、M21〜M23（一部）、M31〜M34、M41〜M45、M51〜M59、E04（<a href="#requirements">要件定義書</a> 2章・1章）</li>
@@ -2855,7 +3057,66 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td><code>Issue7_推測の言い方の比較_20261213.md</code></td>
 </tr>
 </tbody>
-</table></div></details><details id="spec-話者分離のモデルの選択" class="doc"><summary>仕様書：話者分離のモデルの選択</summary><div class="doc-body"><ul>
+</table></div></details><details id="spec-統合アプリケーション" class="doc"><summary>仕様書：統合アプリケーション</summary><div class="doc-body"><ul>
+<li>満たす要件：REQ-U01〜U08（<a href="#requirements">要件定義書</a> 10章）。REQ-U09〜U14 は未実装（画面ができたときにこの仕様書に足す）</li>
+<li>対象のコード：<code>src/app.py</code>（画面のサーバーとコマンド）、<code>src/app_screens.py</code>（画面の一覧）、<code>src/archive.py</code> の <code>meeting_list</code>（ホームの会議の一覧）</li>
+<li>テスト：T-U01〜T-U10（<a href="#tests">テスト指示書</a> 10章）、テストコード <code>tests/test_app.py</code></li>
+</ul>
+<h2>作り</h2>
+<pre><code>画面（ブラウザ）──┐
+                  ├─→ 機能の本体（archive.py などの関数）⇄ ファイル（保管場所・台帳・設定）
+コマンド ─────────┘
+</code></pre>
+<ul>
+<li>画面のサーバーは <code>src/app.py</code>。今の確認画面（<code>body_review.py</code>・<code>voice_review.py</code>）と同じく、Python の標準の HTTP サーバーで、<code>127.0.0.1</code> の空いている番号で待ち受ける（REQ-U01）。</li>
+<li>起動のたびに合言葉（<code>secrets.token_urlsafe</code>）を作り、URL の <code>t=</code> に付ける。合言葉が合わない要求には 404 を返す。</li>
+<li>画面の中身は、機能の本体の関数から作る。ホームの会議の一覧は <code>archive.meeting_list</code>（管理台帳を作るのと同じ <code>index_rows</code> を、ファイルを書かずに呼ぶ）から作る。コマンドの <code>list</code> も同じ関数と同じ見せ方（<code>app.cell</code>）で出す（REQ-U02・U06）。</li>
+</ul>
+<h2>画面の一覧（REQ-U03〜U05）</h2>
+<p><code>src/app_screens.py</code> の <code>SCREENS</code> が画面の一覧の正本。1行に、画面の ID・名前・役割・機能群・関係する Issue・説明を持つ。</p>
+<ul>
+<li>メニューは <code>SCREENS</code> の順に作る。機能群は、<code>SCREENS</code> の中で最初に出てきた順に並ぶ。画面を足す・並べ替える・別の機能群に移すときは、この表の行を直すだけでよい。</li>
+<li>画面ができているかどうかは、<code>src/app.py</code> の <code>PAGES</code>（画面の ID → 中身を作る関数）に入っているかで決まり、<code>app.status</code> だけがこれを判定する。入っていない画面は「作成中」の画面になる（REQ-U04）。表と <code>PAGES</code> の2か所に「できているか」を書かない。</li>
+<li>役割は <code>user</code>（ユーザー）と <code>admin</code>（システム管理者）。URL の <code>r=</code> で選び、画面の上の切り替えで行き来する。メニューには、その役割の画面だけを出す。切り替えのリンクは <code>ROLES</code> のほかの役割すべてに出すので、役割を足しても画面のコードは直さなくてよい。今は1人で使うので、どちらの役割も合言葉だけで開ける（REQ-U05）。</li>
+<li>要件定義書の表 U-1 と <code>SCREENS</code>・<code>PAGES</code> が一致しているかを、自動のテスト（T-U03）で確かめる。</li>
+</ul>
+<h2>URL</h2>
+<table>
+<thead>
+<tr>
+<th>URL</th>
+<th>中身</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/?t=&lt;合言葉&gt;</code></td>
+<td>ユーザーのホーム</td>
+</tr>
+<tr>
+<td><code>/?t=&lt;合言葉&gt;&amp;r=admin</code></td>
+<td>管理者のメニューの最初の画面</td>
+</tr>
+<tr>
+<td><code>/?t=&lt;合言葉&gt;&amp;r=&lt;役割&gt;&amp;p=&lt;画面の ID&gt;</code></td>
+<td>その画面。ID がないときや、その役割の画面でないときは、その役割の最初の画面</td>
+</tr>
+</tbody>
+</table>
+<h2>作成中の画面（REQ-U04）</h2>
+<p>画面の名前・機能群・説明・関係する Issue を出し、「この画面は作成中です」と示す。ボタンや入力欄は置かず、何も変えない。</p>
+<h2>ホーム（REQ-U06）</h2>
+<p>保管場所（<code>MeetingMinutesFiles/</code>）の会議を、日付の順に一覧にする。列は、会議体・日付・会議名・会議の区分・会議パターン・参加者・議事録（Word があるか）。保管場所がないとき、会議がないときは「保管されている会議はありません」と出す。サンプル・ひな形は出さない（<code>archive.meetings</code> と同じ）。</p>
+<h2>文字の出し方（REQ-U07）</h2>
+<p>画面に出す文字は、すべて <code>html.escape</code> を通す。</p>
+<h2>コマンド（REQ-U02）</h2>
+<pre><code>.venv/Scripts/python src/app.py            # 画面を開く（Ctrl+C で終わる）
+.venv/Scripts/python src/app.py --no-browser  # URL を表示するだけで、ブラウザは開かない
+.venv/Scripts/python src/app.py list       # ホームと同じ会議の一覧を、タブ区切りで出す
+.venv/Scripts/python src/app.py screens    # 画面の一覧（作成中かどうかを含む）を出す
+</code></pre>
+<h2>置き場所（REQ-U08）</h2>
+<p>今の範囲のアプリは、ファイルを作らない。外に送る処理はない（ブラウザとの通信は <code>127.0.0.1</code> の中だけ）。</p></div></details><details id="spec-話者分離のモデルの選択" class="doc"><summary>仕様書：話者分離のモデルの選択</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-D01〜D06（<a href="#requirements">要件定義書</a> 5章）</li>
 <li>対象のコード：<code>src/setting.py</code>、<code>src/run_pipeline.py</code>、<code>src/diarize.py</code>、<code>src/diar_timing.py</code></li>
 <li>テスト：T-D01〜T-D07（<a href="#tests">テスト指示書</a> 5章）、<code>tests/test_diar_model.py</code></li>
@@ -3177,7 +3438,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.13（2026/12/14。2章に決定台帳の約束の T-M19・T-M20・T-M24〜T-M30 を追加し、T-M13・T-M14 を変更。1章に CI の T-E14 を追加し、T-E01 を変更。8章の T-F01 の例外に Alloy のモデルを追加（GitHub Issue #29・#49））</li>
+<li>版数：Ver1.14（2026/12/14。10章に統合アプリケーションの T-U01〜T-U10 を追加（GitHub Issue #71））</li>
+<li>前の版：Ver1.13（2026/12/14。2章に決定台帳の約束の T-M19・T-M20・T-M24〜T-M30 を追加し、T-M13・T-M14 を変更。1章に CI の T-E14 を追加し、T-E01 を変更。8章の T-F01 の例外に Alloy のモデルを追加（GitHub Issue #29・#49））</li>
 <li>前の版：Ver1.12（2026/12/14。4章に T-A22 を追加し、T-A19 の比べ方を足した（GitHub Issue #70））</li>
 <li>前の版：Ver1.11（2026/12/14。4章に T-A16〜T-A21 を追加（GitHub Issue #38））</li>
 <li>前の版：Ver1.10（2026/12/14。3章に T-N13 を追加（GitHub Issue #59））</li>
@@ -4411,6 +4673,91 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>人</td>
 <td>記録者が <code>private/</code> と <code>docs/verification/</code> の一覧を見る</td>
 <td>名前だけで、何の確認で、どの Issue の結果かが分かる</td>
+</tr>
+</tbody>
+</table>
+<h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
+<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08）。REQ-U09〜U14 は未実装のため、画面ができたときにテスト項目を足す。</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>要件</th>
+<th>種類</th>
+<th>確かめ方</th>
+<th>合格の条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T-U01</td>
+<td>REQ-U01</td>
+<td>自動</td>
+<td>画面のサーバーを起動し、待ち受けている場所を見る。合言葉なし・違う合言葉・正しい合言葉で要求する</td>
+<td><code>127.0.0.1</code> で待ち受けている。合言葉なしと違う合言葉は 404 で、中身を返さない。正しい合言葉なら 200</td>
+</tr>
+<tr>
+<td>T-U02</td>
+<td>REQ-U02・U06</td>
+<td>自動</td>
+<td>一時フォルダに保管場所を作り、会議を2件入れる。ホームの画面と、コマンドの <code>list</code> の出力を比べる</td>
+<td>両方に同じ2件が、同じ順で出る</td>
+</tr>
+<tr>
+<td>T-U03</td>
+<td>REQ-U03・U04</td>
+<td>自動</td>
+<td>要件定義書の表 U-1 を読み、画面の一覧（<code>SCREENS</code>）と、できている画面（<code>PAGES</code>）と比べる</td>
+<td>役割・機能群・画面の名前・状態（実装済み／作成中）が、表と一致する。画面の ID が重ならない</td>
+</tr>
+<tr>
+<td>T-U04</td>
+<td>REQ-U03</td>
+<td>自動</td>
+<td>画面の一覧に、テスト用の画面を1行足す。別の機能群に移した行も作る</td>
+<td>コードのほかの所を直さずに、足した画面がメニューに出て、作成中の画面が開く。移した画面は、移した先の機能群の下に出る</td>
+</tr>
+<tr>
+<td>T-U05</td>
+<td>REQ-U04</td>
+<td>自動</td>
+<td>作成中の画面をすべて開く</td>
+<td>どれも 200 で、「作成中」・画面の名前・機能群・関係する Issue が出る。入力欄・ボタン・送信の仕組み（form・button・input）がない</td>
+</tr>
+<tr>
+<td>T-U06</td>
+<td>REQ-U05</td>
+<td>自動</td>
+<td>ユーザーと管理者のそれぞれでメニューを出す。ユーザーの役割で管理者の画面の ID を指定する</td>
+<td>ユーザーのメニューに管理者の画面が出ず、管理者のメニューにユーザーの画面が出ない。役割に合わない画面を指定すると、その役割の最初の画面になる。両方の役割の間で切り替えられる</td>
+</tr>
+<tr>
+<td>T-U07</td>
+<td>REQ-U06</td>
+<td>自動</td>
+<td>保管場所がないとき、会議がないとき、サンプルだけのときにホームを開く。ホームを開く前と後で、保管場所のファイルの中身と更新日時を比べる</td>
+<td>「保管されている会議はありません」と出て止まらない。サンプルは出ない。ファイルが変わっていない</td>
+</tr>
+<tr>
+<td>T-U08</td>
+<td>REQ-U07</td>
+<td>自動</td>
+<td>会議名・会議体に <code>&lt;script&gt;</code> や <code>&amp;</code> を入れた会議でホームを開く</td>
+<td>そのままの文字で出て、タグとして動かない</td>
+</tr>
+<tr>
+<td>T-U09</td>
+<td>REQ-U08</td>
+<td>Agent</td>
+<td><code>src/app.py</code>・<code>src/app_screens.py</code> を読む</td>
+<td>外の宛先に送る処理がない。ファイルを書く処理がない</td>
+</tr>
+<tr>
+<td>T-U10</td>
+<td>REQ-U01〜U06</td>
+<td>人</td>
+<td>記録者が自分の PC で <code>src/app.py</code> を起動し、ホームと作成中の画面、ユーザーと管理者の切り替えを触る</td>
+<td>ブラウザで開き、メニューから各画面に移れる。会議の一覧が分かる。作成中の画面で何が作られる予定か分かる</td>
 </tr>
 </tbody>
 </table></section><section id="patterns"><h2>要件定義書（会議パターン）</h2><ul>
@@ -14385,12 +14732,13 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 </tr>
 <tr>
 <td>関連</td>
-<td>GitHub Issue #36・#35・#33、REQ-M65・REQ-A 系、T-M66</td>
+<td>GitHub Issue #36・#35・#33・#71、REQ-M65・REQ-A 系・REQ-U01・U09、T-M66・T-U01</td>
 </tr>
 </tbody>
 </table>
 <h2>何が起きているか・何が分からないか</h2>
 <p>会議体の候補の確認画面（<code>src/body_review.py</code>）は、声の確認画面（<code>src/voice_review.py</code>）と同じ作り（この PC の中だけ、合言葉、下書きの保存）にしたが、画面のサーバーの部分は別に書いた。同じことを2か所に持っている。</p>
+<p>2026/12/14：統合アプリケーションの画面（<code>src/app.py</code>、GitHub Issue #71）も、同じ作り（127.0.0.1・合言葉・応答の書き方）で書いたので、3か所になった。</p>
 <h2>根拠</h2>
 <p>2026/12/14 の実装。同じ時に、声の照合の不具合を直す作業が <code>src/voice_review.py</code> を含むファイルを触っていたため、共通にする作り直しはしなかった（CLAUDE.md「直す範囲は小さく」）。</p>
 <h2>選択肢</h2>
@@ -14418,9 +14766,9 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 </tr>
 </tbody>
 </table>
-<p>推奨：A（#36 で、用語集の確認画面などを作るときに合わせて行う）</p>
+<p>推奨：A（#36 で、用語集の確認画面などを作るときに合わせて行う）。統合アプリケーションの次の段階（候補を確定する共通の部品、REQ-U09）で、声と会議体の確認画面をアプリの上に移すときに、3つをまとめる。</p>
 <h2>ソフトへの影響</h2>
-<p><code>src/voice_review.py</code> と <code>src/body_review.py</code> のサーバーの部分。</p>
+<p><code>src/voice_review.py</code>・<code>src/body_review.py</code>・<code>src/app.py</code> のサーバーの部分。</p>
 <h2>決定内容</h2></div></details><details id="issue-049" class="doc"><summary>ISSUE-049　保管と候補の仕組みの直しやすさ（未着手）</summary><div class="doc-body"><table>
 <thead>
 <tr>

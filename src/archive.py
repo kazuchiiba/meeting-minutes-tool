@@ -312,6 +312,11 @@ def index_rows(found: list[Path], root: Path) -> list[dict]:
     return sorted(rows, key=lambda r: (r["日付"], r["会議体"]))
 
 
+def meeting_list(root: Path) -> list[dict]:
+    """管理台帳と同じ会議の一覧を、ファイルを書かずに返す。保管場所がなければ空（統合アプリケーションのホームなど。REQ-U06）。"""
+    return index_rows(meetings(root), root) if root.is_dir() else []
+
+
 def rebuild(root: Path) -> None:
     """管理台帳（CSV と HTML）・会議体の決定台帳・全体の決定一覧を、会議情報から作り直す（REQ-M12・M31〜M33）。手で編集しない。"""
     found = meetings(root)
