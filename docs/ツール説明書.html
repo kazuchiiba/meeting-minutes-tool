@@ -24,9 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 10:44 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>44</b></div><div class="card">Issue（未完了）<b>20</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.3（2026/12/14。2章に 2.8 会議体の候補を出す仕組み（REQ-M61〜M70、表 M-5）を追加（GitHub Issue #35・#36））</li>
-<li>前の版：Ver1.2（2026/12/14。2章に 2.6 会議の種類と置き方の決まりを追加し、表 M-1・REQ-M04・M05 を変更。REQ-M45 で会議体を決める人を定め、未決事項 9・10 を決定（GitHub Issue #35））</li>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 01:47 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>44</b></div><div class="card">Issue（未完了）<b>20</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.4（2026/12/14。保管場所を作業フォルダの中の外枠に置き、外枠だけを GitHub で管理する形にした。REQ-M02・M41・E04 を変更し、REQ-M09・M10 と表 M-6 を追加。未決事項 2 を決定（GitHub Issue #35・#4））</li>
+<li>前の版：Ver1.3（2026/12/14。2章に 2.8 会議体の候補を出す仕組み（REQ-M61〜M70、表 M-5）を追加（GitHub Issue #35・#36））</li>
 <li>位置づけ：ツール全体の要件を1本にまとめる正本（AI が読み書きする。人は HTML で読む）。機能ごとに章を分け、要件には REQ-ID を振る。</li>
 <li>移行中：既存の要件（<code>議事録作成ツール設計書.md</code>、<code>会議パターン対応_要件定義書.md</code>）は、GitHub Issue #18 でこのファイルに移す。それまでは、1章〜7章以外の要件は元のファイルを正とする。</li>
 <li>対応する文書：機能ごとの仕様書 <code>仕様書/&lt;機能&gt;.md</code>、テスト指示書 <code>テスト指示書.md</code></li>
@@ -60,8 +60,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-E04</td>
-<td>書き出したあとに公開用コピー全体を検査し、次のどれか1つでもあれば止める（終了コード 1）：音声・動画のファイル（拡張子を変えたものも中身で判定）、5MB を超えるファイル、上げないフォルダ（<code>input/</code>・<code>output_MeetingMinutes/</code>・<code>transcripts/</code>・<code>logs/</code>・<code>private/</code> など）のファイル、許可リストにないファイル、置き換え表の語（中身・ファイル名・作成者情報）、例外以外のメールアドレス、中身を読めないファイル（開けない Word・Excel・PowerPoint、UTF-8 でない文字のファイル）</td>
-<td>2026/12/13</td>
+<td>書き出したあとに公開用コピー全体を検査し、次のどれか1つでもあれば止める（終了コード 1）：音声・動画のファイル（拡張子を変えたものも中身で判定）、5MB を超えるファイル、上げないフォルダ（<code>input/</code>・<code>output_MeetingMinutes/</code>・<code>transcripts/</code>・<code>logs/</code>・<code>private/</code> など）のファイル、<code>archive_MeetingMinutes/</code> の下の外枠（表 M-6）以外のファイル、許可リストにないファイル、置き換え表の語（中身・ファイル名・作成者情報）、例外以外のメールアドレス、中身を読めないファイル（開けない Word・Excel・PowerPoint、UTF-8 でない文字のファイル）</td>
+<td>2026/12/14（変更）</td>
 </tr>
 <tr>
 <td>REQ-E05</td>
@@ -147,8 +147,18 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-M02</td>
-<td>保管場所は Git リポジトリの外に置く。中のファイルは人名を含むので GitHub に上げない。リポジトリに置くのは、ひな形と架空のテスト用データだけにする</td>
-<td>2026/12/13</td>
+<td>保管場所は、作業フォルダの中の <code>archive_MeetingMinutes/</code> とする。GitHub で管理するのは、保管場所の<strong>外枠（表 M-6）だけ</strong>とする。外枠以外のもの（会議体のフォルダ、会議のフォルダ、議事録、文字起こし、会議情報、決定台帳、管理台帳、全体の決定一覧、会議の種類の定義表と会議体の定義の実物、候補と確定の結果、変更の履歴）は、人名や会議の名前がなくても、<strong>一切 GitHub に上げない</strong>。テストは、テストのたびに作る架空の保管場所で行う</td>
+<td>2026/12/14（変更）</td>
+</tr>
+<tr>
+<td>REQ-M09</td>
+<td>外枠以外を GitHub に上げないために、次の3つを重ねて守る。①<code>.gitignore</code> で、<code>archive_MeetingMinutes/</code> の下を外枠のファイル以外すべて除外する。②公開用コピーへの書き出し（REQ-E02）の許可リストには、外枠のファイルを1つずつ名前で載せ、<code>archive_MeetingMinutes/</code> の下のほかのファイルは、拡張子に関係なく書き出さない。③書き出し後の検査と pre-push フック（REQ-E04・E07）で、<code>archive_MeetingMinutes/</code> の下に外枠以外のファイルが1つでもあれば止める</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-M10</td>
+<td>外枠のファイルには、実際の会議体の名前・会議名・人名を書かない。ひな形の例は、表 M-2 の種類と架空の名前だけにする</td>
+<td>2026/12/14</td>
 </tr>
 <tr>
 <td>REQ-M03</td>
@@ -182,7 +192,10 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 </tbody>
 </table>
-<pre><code>&lt;保管場所&gt;/
+<pre><code>archive_MeetingMinutes/          ← 保管場所（作業フォルダの中）
+├─ README.md                    ← 外枠（GitHub で管理する。表 M-6）
+├─ _template/                   ← 外枠（GitHub で管理する。表 M-6）
+│  ─ ここから下は中身。一切 GitHub に上げない（REQ-M02・M09） ─
 ├─ 全体の決定一覧
 ├─ 管理台帳
 ├─ 会議の種類（表 M-2 の定義表）
@@ -366,7 +379,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tbody>
 <tr>
 <td>REQ-M41</td>
-<td>会議の種類は、表 M-2 の定義表から選ぶ。定義表は保管場所の直下に置き、ひな形（表 M-2 の初期値）をリポジトリに置く。種類を足す・名前を変えるのは記録者だけが行い、変えたら定義表に変更日を書く</td>
+<td>会議の種類は、表 M-2 の定義表から選ぶ。定義表の実物は保管場所の直下に置き（中身として扱い、GitHub に上げない）、ひな形（表 M-2 の初期値）を外枠の <code>_template/</code> に置く。種類を足す・名前を変えるのは記録者だけが行い、変えたら定義表に変更日を書く</td>
 <td>2026/12/13</td>
 </tr>
 <tr>
@@ -428,6 +441,25 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>REQ-M58</td>
 <td>保管場所の中のフォルダの移動は、消して作り直すのではなく移動で行い、移動の前後でファイルの数が同じことを確かめる。保管場所がクラウドに同期されるフォルダにあるときは、まとめて写す・移すあいだ同期を止める手順を案内する</td>
 <td>2026/12/13</td>
+</tr>
+</tbody>
+</table>
+<p><strong>表 M-6 保管場所の外枠（GitHub で管理するもの。これ以外は上げない）</strong></p>
+<table>
+<thead>
+<tr>
+<th>ファイル</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>archive_MeetingMinutes/README.md</code></td>
+<td>保管場所の置き方の決まり（2.6）の要約と、「中身は GitHub に上げない」ことの注意書き</td>
+</tr>
+<tr>
+<td><code>archive_MeetingMinutes/_template/</code> の下のひな形</td>
+<td>会議の種類の定義表（表 M-2 の初期値）、会議体の定義（表 M-3 の項目だけ）、会議情報（表 M-1 の項目だけ）。ファイルの形式と名前は実装のときに決め、決めたら許可リストに1つずつ名前で載せる</td>
 </tr>
 </tbody>
 </table>
@@ -546,7 +578,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tbody>
 </table>
 <h3>2.7 未決事項（記録者に決めてもらう）</h3>
-<p>1（ISSUE-029）・3・9・10 は決定済み。残りは ISSUE-030 で管理する。会議の種類と置き方の決まり（2.6）は ISSUE-039 で管理する。</p>
+<p>1（ISSUE-029）・2・3・9・10 は決定済み。残りは ISSUE-030 で管理する。会議の種類と置き方の決まり（2.6）は ISSUE-039 で管理する。</p>
 <table>
 <thead>
 <tr>
@@ -564,7 +596,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>2</td>
 <td>保管場所を具体的にどこに置き、だれが見られるようにするか</td>
-<td>Git の作業フォルダの外に置く。クラウドに同期されるフォルダに置くかは記録者が決める（置くときは REQ-M58 の手順で同期を止める）</td>
+<td><strong>決定（2026/12/14）</strong>：作業フォルダの中の <code>archive_MeetingMinutes/</code> に置き、外枠だけを GitHub で管理する。中身は一切上げない（REQ-M02・M09・M10）。作業フォルダは OneDrive の中にあるので、まとめて写す・移すときは REQ-M58 の手順で同期を止める</td>
 </tr>
 <tr>
 <td>3</td>
@@ -1358,8 +1390,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tbody>
 </table></section><section id="spec"><h2>仕様書</h2><details id="spec-会議データの保管と決定台帳" class="doc"><summary>仕様書：会議データの保管と決定台帳</summary><div class="doc-body"><ul>
 <li>状態：<strong>下書き・未実装</strong>（2026/12/13）。★の所は要件定義書 2.7 の未決事項で決まる</li>
-<li>満たす要件：REQ-M01〜M08、M11〜M18、M21〜M23、M31〜M34、M41〜M45、M51〜M58（<a href="#requirements">要件定義書</a> 2章）</li>
-<li>テスト項目：T-M01〜T-M33、T-M41〜T-M55（<a href="#tests">テスト指示書</a> 2章）</li>
+<li>満たす要件：REQ-M01〜M10、M11〜M18、M21〜M23、M31〜M34、M41〜M45、M51〜M58（<a href="#requirements">要件定義書</a> 2章）</li>
+<li>テスト項目：T-M01〜T-M33、T-M81〜T-M86、T-M41〜T-M55（<a href="#tests">テスト指示書</a> 2章）</li>
 <li>会議の種類（表 M-2）・会議体の定義の項目（表 M-3）・会議のフォルダの中身（表 M-4）は要件定義書 2.6 にある。ここには書き写さない</li>
 </ul>
 <h2>入力と出力</h2>
@@ -1381,6 +1413,20 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 </tbody>
 </table>
+<h2>外枠と中身（GitHub に上げないための守り）</h2>
+<ul>
+<li>保管場所は作業フォルダの中の <code>archive_MeetingMinutes/</code>。GitHub で管理するのは、外枠（要件定義書 表 M-6）の <code>README.md</code> と <code>_template/</code> の下のひな形だけ。</li>
+<li><code>.gitignore</code> には、次のように「下を全部除外してから、外枠だけを戻す」形で書く（外枠のファイル名は実装のときに決める）。</li>
+</ul>
+<pre><code>archive_MeetingMinutes/*
+!archive_MeetingMinutes/README.md
+!archive_MeetingMinutes/_template/
+</code></pre>
+<ul>
+<li>公開用コピーへの書き出し（<code>tools/export_public.py</code>）では、<code>archive_MeetingMinutes/</code> を上げないフォルダとして扱い、外枠のファイルだけを名前で許可する。フォルダごとの許可（拡張子での許可）には入れない。</li>
+<li>書き出し後の検査と pre-push フックで、<code>archive_MeetingMinutes/</code> の下に外枠以外のファイルがあれば「保管場所の中身」として止める。</li>
+<li>保管の処理は、初めて使うときに <code>_template/</code> から定義表などの実物を保管場所の直下に写す。実物は中身なので、上の3つの守りで GitHub に上がらない。</li>
+</ul>
 <h2>処理の流れ</h2>
 <ol>
 <li>会議情報から会議体と会議の種類を読む。会議体は記録者が確定した値だけを使い、AI の候補は使わない（REQ-M45）。会議体が空欄なら「その他」、種類が空欄なら「その他」とする（★9）。種類が定義表にない名前なら止める。種類はフォルダの置き先には使わない。</li>
@@ -1413,7 +1459,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tbody>
 <tr>
 <td>保管場所のパス</td>
-<td>なし（★2）。未設定、またはリポジトリの中を指していれば、処理を止める</td>
+<td>作業フォルダの中の <code>archive_MeetingMinutes/</code>。ほかの場所を指していれば、処理を止める</td>
 </tr>
 <tr>
 <td>会議体</td>
@@ -2498,8 +2544,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.3（2026/12/14。2章に会議体の候補を出す仕組みの T-M61〜T-M72 を追加（GitHub Issue #35・#36））</li>
-<li>前の版：Ver1.2（2026/12/14。2章に会議の種類と置き方の決まりの T-M41〜T-M55 を追加し、T-M04・T-M21 を変更（GitHub Issue #35））</li>
+<li>版数：Ver1.4（2026/12/14。保管場所の中身を GitHub に上げないことを確かめる T-M81〜T-M86 を追加し、T-M01・T-M02 を変更（GitHub Issue #35・#4））</li>
+<li>前の版：Ver1.3（2026/12/14。2章に会議体の候補を出す仕組みの T-M61〜T-M72 を追加（GitHub Issue #35・#36））</li>
 <li>前の版：Ver1.1（2026/12/13。1章に T-E12・T-E13 を追加（GitHub Issue #49））</li>
 <li>位置づけ：<a href="#requirements">要件定義書</a> の要件を満たすかを確かめるテスト項目の正本（AI が読み書きする。人は HTML で読む）。どの要件も1つ以上のテスト項目で確かめる。</li>
 <li>移行中：既存のテスト項目（<code>会議パターン対応_テスト項目.md</code>）は、GitHub Issue #18 でこのファイルに移す。</li>
@@ -2629,15 +2675,15 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>T-M01</td>
 <td>REQ-M01・M02</td>
 <td>自動</td>
-<td>保管場所の設定を読む。リポジトリの中を保管場所に指定して実行する</td>
-<td>保管場所が <code>output_MeetingMinutes/</code> ともリポジトリとも別の場所にある。リポジトリの中を指定すると止まる</td>
+<td>保管場所の設定を読む。保管場所を <code>archive_MeetingMinutes/</code> 以外（<code>output_MeetingMinutes/</code> や <code>docs/</code> など）に指定して実行する</td>
+<td>保管場所が <code>archive_MeetingMinutes/</code> で、<code>output_MeetingMinutes/</code> とは別。ほかの場所を指定すると止まる</td>
 </tr>
 <tr>
 <td>T-M02</td>
 <td>REQ-M02</td>
 <td>自動</td>
-<td>Git で管理しているファイルの一覧を調べる</td>
-<td>実際の会議の議事録・台帳・会議情報がない。あるのはひな形と架空のデータだけ</td>
+<td>Git で管理しているファイルの一覧のうち、<code>archive_MeetingMinutes/</code> の下を調べる</td>
+<td>表 M-6 の外枠のファイルだけがある</td>
 </tr>
 <tr>
 <td>T-M03</td>
@@ -2974,6 +3020,48 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>自動</td>
 <td>架空の会議を5件確定し、うち4件が1位の候補どおりだったとする</td>
 <td>当たった割合が 80% と記録され、HTML に出る</td>
+</tr>
+<tr>
+<td>T-M81</td>
+<td>REQ-M09</td>
+<td>自動</td>
+<td>一時フォルダに作業フォルダの見立てを作り、<code>archive_MeetingMinutes/</code> に外枠と、架空の会議体・会議のフォルダ（議事録の Word、会議情報、台帳、md、json、xlsx）を置いて、<code>git check-ignore</code> と <code>git status</code> で調べる</td>
+<td>外枠以外のファイルはすべて無視され、<code>git add</code> しても入らない。外枠のファイルは無視されない</td>
+</tr>
+<tr>
+<td>T-M82</td>
+<td>REQ-M09</td>
+<td>自動</td>
+<td>T-M81 と同じ見立てから、公開用コピーへ書き出す</td>
+<td>公開用コピーの <code>archive_MeetingMinutes/</code> の下には外枠のファイルだけがある。許可されている拡張子（md・xlsx など）でも、中身のファイルは書き出されない</td>
+</tr>
+<tr>
+<td>T-M83</td>
+<td>REQ-M09・E04</td>
+<td>自動</td>
+<td>公開用コピーの見立ての <code>archive_MeetingMinutes/</code> の下に、外枠以外のファイル（架空の会議の md と、会議体の名前だけの空のフォルダの中の README.md）をわざと置いて検査する</td>
+<td>「保管場所の中身」として止まる（終了コード 1）。置いたファイルが一覧に出る</td>
+</tr>
+<tr>
+<td>T-M84</td>
+<td>REQ-M09・E07</td>
+<td>人</td>
+<td>記録者の PC で、公開用コピーの作業ブランチの <code>archive_MeetingMinutes/</code> の下に、架空の会議の md を置いて commit し、push してみる。終わったらその commit を取り消す</td>
+<td>フックが止め、GitHub に上がらない</td>
+</tr>
+<tr>
+<td>T-M85</td>
+<td>REQ-M10</td>
+<td>自動</td>
+<td>外枠のファイルを、置き換え表の語とメールアドレスで検査する。ひな形の例に出てくる名前を調べる</td>
+<td>置き換え表の語・メールアドレスがない。例の名前は表 M-2 の種類と架空の名前だけ</td>
+</tr>
+<tr>
+<td>T-M86</td>
+<td>REQ-M02</td>
+<td>Agent</td>
+<td>GitHub の main の <code>archive_MeetingMinutes/</code> の下のファイル一覧を見る</td>
+<td>表 M-6 の外枠のファイルだけがある</td>
 </tr>
 </tbody>
 </table>
@@ -12098,7 +12186,7 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 <p>台帳の列・状態の種類、食い違いの候補の出し方、会議情報に要る項目が決まる。</p>
 <h2>決定内容</h2>
 <p>2026/12/13 記録者：「正しさの基準」は C とする。新しい決定を正の候補にし、人が確定する（REQ-M18、T-M18 に反映）。</p>
-<p>ほかの項目（要件定義書 2.7 の2、4〜9）は未決。10 は 2026/12/13 に決定（REQ-M54。ISSUE-039）。</p></div></details><details id="issue-031" class="doc"><summary>ISSUE-031　声の照合の基準と運用ルール（検討中）</summary><div class="doc-body"><table>
+<p>ほかの項目（要件定義書 2.7 の 4〜8）は未決。2 は 2026/12/14 に決定（REQ-M02・M09。ISSUE-039）。9 は 2026/12/14 に決定（REQ-M45）。10 は 2026/12/13 に決定（REQ-M54。ISSUE-039）。</p></div></details><details id="issue-031" class="doc"><summary>ISSUE-031　声の照合の基準と運用ルール（検討中）</summary><div class="doc-body"><table>
 <thead>
 <tr>
 <th>項目</th>
@@ -12682,7 +12770,7 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 </tr>
 <tr>
 <td>関連</td>
-<td>GitHub Issue #35・#36・#4、ISSUE-030、REQ-M03〜M05・M21・M41〜M45・M51〜M58、T-M03〜T-M05・T-M21・T-M41〜T-M55</td>
+<td>GitHub Issue #35・#36・#4、ISSUE-030、REQ-M02〜M05・M09・M10・M21・M41〜M45・M51〜M58、T-M01〜T-M05・T-M21・T-M41〜T-M55・T-M81〜T-M86</td>
 </tr>
 </tbody>
 </table>
@@ -12721,7 +12809,8 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 <h2>決定内容</h2>
 <p>2026/12/13 記録者：最初の案は B だったが、「いちばん上は会議体で、その下に会議があり、会議の種類は会議にひも付く属性」との指摘で A にした。理由：中身と決定事項は会議体ごとに積み上がるので、会議体ごとの方が決定台帳を管理しやすい。種類は処理には関わるが、その回の中身を見て決まり、回ごとに変わりうる。要件（REQ-M41〜M44・M51〜M58）とテスト項目（T-M41〜T-M54）に書き、PR のレビューで確定する。確定したら、会議体の見直しの候補を出す仕組み（#35 の残り、#36）を検討する。</p>
 <p>2026/12/14 記録者：会議体の設定と、どの会議をどの会議体に入れるかは記録者が決めて確定する。AI は候補を出して手伝うだけ（REQ-M45、T-M55。要件定義書 2.7 の 9 を決定）。</p>
-<p>残り：保管場所の置き場所（要件定義書 2.7 の 2）は未決。</p></div></details><details id="issue-040" class="doc"><summary>ISSUE-040　会議体の候補の出し方（検討中）</summary><div class="doc-body"><table>
+<p>2026/12/14 記録者：保管場所の置き場所（要件定義書 2.7 の 2）は、作業フォルダの中の <code>archive_MeetingMinutes/</code> とし、GitHub で管理するのは本当に外枠だけ、中身は絶対に GitHub に上げない（REQ-M02・M09・M10、T-M81〜T-M86）。</p>
+<p>この課題で決めることは、PR のレビューで確定すれば残りなし。</p></div></details><details id="issue-040" class="doc"><summary>ISSUE-040　会議体の候補の出し方（検討中）</summary><div class="doc-body"><table>
 <thead>
 <tr>
 <th>項目</th>
