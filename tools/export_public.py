@@ -43,12 +43,13 @@ MAX_BYTES = publish_max_bytes()  # setting.xlsx の publish_max_mb。5MB より�
 ALLOW_FILES = {"README.md", "CLAUDE.md", ".gitignore", "requirements-diar.txt", "requirements-diar4.txt",
                "requirements-whisper.txt",
                "setting/setting.xlsx", ".claude/settings.json", ".github/pull_request_template.md",
+               ".github/workflows/checks.yml",  # CI（GitHub Issue #49・#29）
                "docs/issue/Issue一覧.xlsx", "docs/verification/テスト結果一覧.xlsx"}  # Excel は1つずつ許可する
 ALLOW_DIRS = {  # フォルダ（その下すべて）: 許可する拡張子
     "src": {".py"},
     "tools": {".py"},
     "tests": {".py", ".md", ".json"},
-    "docs": {".md", ".html", ".json", ".lean"},
+    "docs": {".md", ".html", ".json", ".lean", ".als"},
     ".claude/agents": {".md"},
     ".claude/skills": {".md", ".py", ".txt", ".docx", ".html", ".json"},
 }
@@ -61,7 +62,7 @@ DENY_NAMES = [r"^~\$"]  # Office の一時ファイル
 BLOCK_DIRS = {"input", "output_MeetingMinutes", "transcripts", "logs", "private", "publish",
               ".venv", ".venv-diar", ".venv-diar4", "__pycache__"}
 MEDIA_EXT = {".m4a", ".mp3", ".wav", ".mp4", ".aac", ".flac", ".ogg", ".webm", ".mov", ".wma", ".mkv", ".avi"}
-TEXT_EXT = {".md", ".py", ".json", ".html", ".lean", ".txt", ".gitignore", ".csv"}
+TEXT_EXT = {".md", ".py", ".json", ".html", ".lean", ".als", ".yml", ".txt", ".gitignore", ".csv"}
 OFFICE_EXT = {".xlsx", ".docx", ".pptx"}
 MAIL_OK = ("@anthropic.com", "@users.noreply.github.com", "@example.com")
 
