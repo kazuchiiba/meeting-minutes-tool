@@ -30,6 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
+from archive import ARCHIVE, FRAME  # noqa: E402
 from paths import move_into  # noqa: E402
 from setting import publish_max_bytes
 
@@ -51,13 +52,16 @@ ALLOW_DIRS = {  # フォルダ（その下すべて）: 許可する拡張子
     ".claude/agents": {".md"},
     ".claude/skills": {".md", ".py", ".txt", ".docx", ".html", ".json"},
 }
+# 議事録の保管場所：外枠（FRAME）のファイルだけを名前で許可し、ほかは拡張子に関係なく上げない（REQ-M09）
+ARCHIVE_DIR = ARCHIVE.name
+ARCHIVE_FRAME = {f"{ARCHIVE_DIR}/{f}" for f in FRAME}
 # 許可リストに当てはまっても上げないもの
 DENY_NAMES = [r"^~\$"]  # Office の一時ファイル
 # 中にあれば必ず止めるフォルダ
 BLOCK_DIRS = {"input", "output_MeetingMinutes", "transcripts", "logs", "private", "publish",
               ".venv", ".venv-diar", ".venv-diar4", "__pycache__"}
 MEDIA_EXT = {".m4a", ".mp3", ".wav", ".mp4", ".aac", ".flac", ".ogg", ".webm", ".mov", ".wma", ".mkv", ".avi"}
-TEXT_EXT = {".md", ".py", ".json", ".html", ".lean", ".txt", ".gitignore"}
+TEXT_EXT = {".md", ".py", ".json", ".html", ".lean", ".txt", ".gitignore", ".csv"}
 OFFICE_EXT = {".xlsx", ".docx", ".pptx"}
 MAIL_OK = ("@anthropic.com", "@users.noreply.github.com", "@example.com")
 
@@ -89,6 +93,8 @@ def allowed(rel: Path) -> bool:
     posix = rel.as_posix()
     if any(p in BLOCK_DIRS for p in rel.parts) or any(re.search(p, rel.name) for p in DENY_NAMES):
         return False
+    if rel.parts[0] == ARCHIVE_DIR:
+        return posix in ARCHIVE_FRAME
     if posix in ALLOW_FILES:
         return True
     return any(posix.startswith(d + "/") and rel.suffix.lower() in ext for d, ext in ALLOW_DIRS.items())
@@ -142,6 +148,8 @@ def check(dest: Path, table) -> list[str]:
         name = rel.as_posix()  # OS によらず「/」区切りで表示する
         if any(p in BLOCK_DIRS for p in rel.parts):
             problems.append(f"{name}：上げないフォルダのファイル")
+        elif rel.parts[0] == ARCHIVE_DIR and name not in ARCHIVE_FRAME:
+            problems.append(f"{name}：保管場所の中身（外枠以外は GitHub に上げない）")
         elif not allowed(rel):
             problems.append(f"{name}：許可リストにないファイル")
         if is_media(f):
