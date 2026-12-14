@@ -74,7 +74,7 @@ DEFAULTS = {
     "timezone_hours": 9.0,  # 共通：録音の開始日時を表す時差（日本時間）
     "keep_awake": "する",  # 共通：処理中に PC のスリープを止めるか
     "publish_max_mb": 5.0,  # 共通：公開前の検査のファイルの大きさの上限（MB。5 より大きくはできない。REQ-V13）
-    # 作られた文の見分け（GitHub Issue #1。REQ-N08。根拠は docs/verification/20261213_作られた文を見分ける基準の比較.md）
+    # 作られた文の見分け（GitHub Issue #1。REQ-N08。根拠は docs/verification/Issue1_作られた文を見分ける基準の比較_20261213.md）
     "suspect_mark": "付ける",  # 作られた文らしい文に印を付けるか
     "suspect_logprob_in": -1.1,  # 会議中：Whisper の自信の度合いがこれ未満の文に印を付ける
     "suspect_target_in": "補完した文だけ",  # 会議中：印を付ける対象
@@ -83,9 +83,28 @@ DEFAULTS = {
     "suspect_snr_step": 0.0,  # 声と雑音の差が小さい文ほど基準を 0 に近づける幅（1dB あたり）。0 なら使わない
     "suspect_keep_chars": 0,  # この文字数以下の文には、自信の度合いでは印を付けない。0 なら使わない
     "suspect_phrases": "ご視聴ありがとうございました",  # 自信の度合いによらず印を付ける定型文（「、」区切り。使わないなら「なし」）
+    # 会議体の候補（GitHub Issue #35。REQ-M69・表 M-5）
+    "body_top_n": 3,  # 入る会議体の候補として出す数
+    "body_weight_people": 0.6,  # 入る会議体の点数：参加者の重なりの重み
+    "body_weight_name": 0.3,  # 入る会議体の点数：会議名の似ぐあいの重み
+    "body_weight_interval": 0.1,  # 入る会議体の点数：間隔の合いぐあいの重み
+    "body_new_overlap": 0.6,  # 新しい会議体の候補にする、参加者の重なりの基準
+    "body_new_min_meetings": 3,  # 新しい会議体の候補にする、「その他」の会議の件数
+    "body_recent_meetings": 3,  # 定義の直しで見る、直近の会議の回数
+    "body_add_min": 2,  # メンバーに足す候補にする、出た回数
+    "body_end_factor": 3.0,  # 終えた日を付ける候補にする、頻度に対するあいた期間の倍数
 }
 # 数値の項目の入力できる値（下限, 上限）。既定値が整数の項目は整数だけ（REQ-V03・V04）
 RANGES = {
+    "body_top_n": (1, 10),
+    "body_weight_people": (0.0, 1.0),
+    "body_weight_name": (0.0, 1.0),
+    "body_weight_interval": (0.0, 1.0),
+    "body_new_overlap": (0.1, 1.0),
+    "body_new_min_meetings": (2, 20),
+    "body_recent_meetings": (1, 20),
+    "body_add_min": (1, 20),
+    "body_end_factor": (1.0, 20.0),
     "whisper_glossary_max_chars": (20, 200),
     "diar_shift_sec": (0.5, 5.0),
     "voice_threshold": (0.3, 0.9),
