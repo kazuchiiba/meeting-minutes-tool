@@ -22,7 +22,8 @@ import run_pipeline
 import setting
 import voice_match
 import voice_review
-from meeting_info import update_table
+from meeting_info import parse, update_table
+from merge_speakers import merge, split_path, split_speaker
 from voice_store import (
     LIVE,
     MATCH,
@@ -36,6 +37,7 @@ from voice_store import (
     review_dir,
     sound_type,
     speaker_table,
+    split_labels,
     unit,
     write_json,
 )
@@ -159,10 +161,12 @@ def matched(tmp_path, monkeypatch):
     # S0 は山田、S1 は知らない人、S2 は佐藤と知らない人が混ざる
     who = [(0, 1)] * 7 + [(1, 2)] * 7 + [(2, 3)] * 7 + [(2, 4)] * 4
     turns = [{"speaker": f"S{s}", "start": i * 20.0, "end": i * 20 + 6.2, "voice": v} for i, (s, v) in enumerate(who)]
+    turns += [{"speaker": "S2", "start": 500.0, "end": 502.0, "voice": 3}, {"speaker": "S2", "start": 510.0, "end": 512.0, "voice": 6}]  # 短い佐藤と、だれにも似ていない声
     write_json(Path(f"{stem}.diarization.json"), turns)
     write_json(Path(f"{stem}.json"), [{"start": t["start"], "end": t["end"], "text": "<b>発言</b>"} for t in turns])
     voice_at = {round(t["start"] + 0.1, 2): t["voice"] for t in turns}
     monkeypatch.setattr(voice_match, "transcript_stem", lambda name: stem)
+    monkeypatch.setattr(voice_review, "transcript_stem", lambda name: stem)
     monkeypatch.setattr(voice_match, "read_windows",
                         lambda audio, windows: (np.full(RATE, voice_at[w["start"]] / 32768) for w in windows))
     monkeypatch.setattr(voice_match, "sound_type", lambda x: LIVE)
@@ -192,6 +196,78 @@ def test_T_A03_並び順と音声の数(matched):
         assert all((review_dir(voices, MEETING) / "clips" / c["file"]).exists() for c in g["clips"])
     page = voice_review.page(data, ["山田"], [], "t")
     assert "<b>発言" not in page and "&lt;b&gt;発言" in page
+
+
+# --- 2人以上の声が入っている話者を分ける -------------------------------------------------------------
+
+
+def test_T_A16_混ざった話者の発言ごとに声を決める(matched):
+    _, voices, _ = matched
+    data = read_json(review_dir(voices, MEETING) / "候補.json")
+    sato = next(g["id"] for g in data["groups"] if g["candidate"] == "佐藤")
+    pieces = data["pieces"]
+    assert {p["speaker"] for p in pieces} == {"S2"}  # 1人の声だけの話者は調べない
+    assert [p["voice"] == sato for p in pieces] == [True] * 7 + [False] * 4 + [True, False]
+    assert pieces[-1]["voice"] == "" and [(c["start"], len(c["voices"])) for c in data["held"]] == [(510.1, 2)]
+    assert (review_dir(voices, MEETING) / "clips" / data["held"][0]["file"]).exists()
+
+
+@pytest.mark.parametrize("own, other, names, voice", [
+    (0.60, 0.50, {"声1": "", "声2": ""}, "声1"),
+    (0.60, 0.57, {"声1": "", "声2": ""}, ""),  # 差がない
+    (0.60, 0.57, {"声1": "山田", "声2": "山田"}, "声1"),  # 同じ人の2つの声
+    (0.50, 0.10, {"声1": "", "声2": ""}, ""),  # 基準に届かない
+    (0.55, 0.10, {"声1": "", "声2": ""}, "声1"),  # 基準ちょうど
+    (0.75, 0.70, {"声1": "", "声2": ""}, "声1"),  # 差がちょうど 0.05
+    (0.40, 0.80, {"声1": "", "声2": ""}, "声2")])
+def test_T_A16_迷う発言には声を付けない(own, other, names, voice, monkeypatch):
+    monkeypatch.setattr(voice_match, "read_windows", lambda audio, windows: [np.zeros(1) for _ in windows])
+    vector = np.array([own, other, np.sqrt(max(0, 1 - own ** 2 - other ** 2))])
+    models = {"声1": [np.eye(3)[0]], "声2": [np.eye(3)[1]]}
+    turns = [{"speaker": "S0", "start": 0, "end": 2}, {"speaker": "S0", "start": 5, "end": 5.9}]  # 1秒より短い発言は調べない
+    got = voice_match.split_mixed(Path("a"), turns, {"S0": ["声1", "声2"]}, models, names, 0.55, lambda x: vector)
+    assert [p["voice"] for p in got] == [voice]
+
+
+def test_T_A16_ほかの話者の声や同じ人の2つの声があるとき(monkeypatch):
+    monkeypatch.setattr(voice_match, "read_windows", lambda audio, windows: [np.zeros(1) for _ in windows])
+    turns = [{"speaker": "S0", "start": 0, "end": 2}]
+
+    def voice(models: dict, names: dict) -> str:
+        return voice_match.split_mixed(Path("a"), turns, {"S0": ["声2", "声3"]}, models, names, 0.55, lambda x: axis(0))[0]["voice"]
+
+    far = [axis(5)]
+    assert voice({"声1": [near(0, 0.9)], "声2": [near(0, 0.6)], "声3": far}, dict.fromkeys(("声1", "声2", "声3"), "")) == ""
+    # 声1（別の話者）と声3 が同じ山田。登録した声（2つ目の手本）がどちらの手本にも入るので、この話者の中の声3 にする
+    names = {"声1": "山田", "声2": "", "声3": "山田"}
+    assert voice({"声1": [near(0, 0.7), near(0, 0.9)], "声2": far, "声3": [near(0, 0.6), near(0, 0.9)]}, names) == "声3"
+    # 2つともこの話者の中にあるときは、同じ会議の声に近い方にする
+    assert voice({"声1": far, "声2": [near(0, 0.6), near(0, 0.9)], "声3": [near(0, 0.7), near(0, 0.9)]}, dict.fromkeys(("声1", "声2", "声3"), "山田")) == "声3"
+
+
+def piece(voice: str, start: float = 0.0, speaker: str = "S0") -> dict:
+    return {"speaker": speaker, "start": start, "end": start + 5, "voice": voice}
+
+
+def test_T_A17_確定した人ごとの記号に分ける():
+    pieces = [piece("声3"), piece("声1"), piece("声3"), piece("")]
+    labeled, table = split_labels(pieces, {"声1": "山田", "声3": "佐藤"})
+    assert [p["label"] for p in labeled] == ["S0-3", "S0-1", "S0-3", "S0"]  # 番号は声の番号。発言の数では変わらない
+    assert table == {"S0": "山田・佐藤（声で確認。混在）", "S0-1": "山田（声で確認）", "S0-3": "佐藤（声で確認）"}
+    labeled, table = split_labels(pieces, {"声3": "佐藤"})  # 1人だけ確定
+    assert [p["label"] for p in labeled] == ["S0-3", "S0-1", "S0-3", "S0"]
+    assert table == {"S0": "佐藤（声で確認。混在）", "S0-1": "", "S0-3": "佐藤（声で確認）"}
+    assert update_table("[話者対応表]\nS0: \n", table).endswith("S0-1: \nS0-3: 佐藤（声で確認）\n")  # 氏名が空でも行を足す
+    for names in ({}, {"声1": "山田", "声3": "山田"}):  # だれも確定していない、同じ人の2つの声
+        labeled, table = split_labels(pieces, names)
+        assert {p["label"] for p in labeled} == {"S0"} and not table
+
+
+def test_T_A17_文字起こしの文は重なりの多い人に付ける():
+    pieces = [{**piece("", 0), "label": "S0-1"}, {**piece("", 5), "label": "S0-2"}, {**piece("", 20, "S1"), "label": "S1-1"}]
+    turns = [{"speaker": "S0", "start": 0, "end": 10}, {"speaker": "S0", "start": 12, "end": 20}, {"speaker": "S1", "start": 20, "end": 25}]
+    for start, end, want in ((0, 4, "S0-1"), (1, 7, "S0-1"), (2.5, 7.5, "S0"), (12, 15, "S0"), (9, 15, "S0")):  # 最後は、確かめた発言が一部だけ
+        assert split_speaker({"start": start, "end": end, "speaker": "S0"}, turns, pieces) == want
 
 
 # --- 登録 ---------------------------------------------------------------------------------------
@@ -425,6 +501,94 @@ def test_T_A04_確定した声だけを登録する(screen):
     assert "S0: 山田（声で確認）\nS1: 高橋\nS2: 佐藤・G（声で確認。混在）" in info
 
 
+def test_T_A17_確定すると文字起こしの話者を分け_確定し直すと元に戻る(matched, tmp_path):
+    audio, voices, _ = matched
+    folder, stem = review_dir(voices, MEETING), tmp_path / "transcripts" / MEETING
+    data = read_json(folder / "候補.json")
+    answers = [{"id": g["id"], "name": g["candidate"] or f"新しい人{g['id']}", "type": g["type"],
+                "clips": {c["file"]: "use" for c in g["clips"]}} for g in data["groups"]]
+    given = {a["id"]: a for a in answers}
+    sato, other = data["held"][0]["voices"]
+    sato, other = (sato, other) if given[sato]["name"] == "佐藤" else (other, sato)
+    s, o = f"S2-{sato[1:]}", f"S2-{other[1:]}"
+
+    def speakers() -> list[str]:
+        return [s["speaker"] for s in read_json(Path(f"{stem}.json"))][14:]
+
+    def table() -> dict[str, str]:
+        return parse(audio.with_name(f"{MEETING}.会議情報.txt").read_text(encoding="utf-8"))["話者対応表"]
+
+    merge(stem)
+    assert set(speakers()) == {"S2"}  # 確定するまでは分けない
+    diarization = Path(f"{stem}.diarization.json").read_bytes()
+    voice_review.confirm(voices, audio, data, answers)
+    assert speakers() == [s] * 7 + [o] * 4 + [s, "S2"]
+    assert (table()[s], table()[o]) == ("佐藤（声で確認）", f"{given[other]['name']}（声で確認）")
+    assert f"{s}: " in Path(f"{stem}.speakers.txt").read_text(encoding="utf-8")
+    merge(stem)  # 抜けの補完などをやり直しても、分けた記号が残る
+    assert speakers()[:7] == [s] * 7
+
+    held = {"id": voice_review.HELD, "clips": {data["held"][0]["file"]: other}}  # 迷う発言を記録者が決める
+    before = len(load_ledger(voices)["history"])
+    voice_review.confirm(voices, audio, data, [*answers, held])
+    assert speakers()[-1] == o and len(load_ledger(voices)["history"]) == before  # 登録はしない
+    given[sato]["clips"][next(iter(given[sato]["clips"]))] = "skip"  # 違う人と答えた発言は、だれの声か決まっていない
+    voice_review.confirm(voices, audio, data, answers)
+    assert speakers().count(s) == 7 and speakers().count("S2") == 2
+    with pytest.raises(ValueError, match="答えが違います"):
+        voice_review.confirm(voices, audio, data, [*answers, {**held, "clips": {data["held"][0]["file"]: "声99"}}])
+
+    wrong = json.loads(json.dumps(data))  # 照合が違う声と決めた発言でも、「この人の声」と答えればその人にする
+    heard = next(c for g in wrong["groups"] if g["id"] == sato for c in g["clips"] if given[sato]["clips"][c["file"]] == "use")
+    next(p for p in wrong["pieces"] if p["start"] == heard["start"])["voice"] = other
+    voice_review.confirm(voices, audio, wrong, answers)
+    assert speakers().count(s) == 7
+
+    for a in answers:
+        a["clips"] = dict.fromkeys(a["clips"], "skip")
+    voice_review.confirm(voices, audio, data, answers)
+    assert set(speakers()) == {"S2"} and not {s, o} & set(table())
+    assert "S2-" not in Path(f"{stem}.speakers.txt").read_text(encoding="utf-8")
+    assert Path(f"{stem}.diarization.json").read_bytes() == diarization  # 話者分離の結果は変えない
+
+
+def test_T_A17_話者分離をやり直したら前の分け方を使わない(matched, tmp_path):
+    stem = tmp_path / "transcripts" / MEETING
+    write_json(split_path(stem), {"diarization": "前の結果", "pieces": [{**piece("声1", 0, "S0"), "label": "S0-1"}]})
+    merge(stem)
+    assert read_json(Path(f"{stem}.json"))[0]["speaker"] == "S0"
+
+
+def test_T_A18_迷う発言は選ばなくても確定できる(matched):
+    _, voices, _ = matched
+    data = read_json(review_dir(voices, MEETING) / "候補.json")
+    page = voice_review.page(data, [], [], "t")
+    section = page.split(f'data-id="{voice_review.HELD}"')[1]
+    assert section.count('type="radio"') == 3 and 'value="unknown" checked' in section
+    chosen = data["held"][0]["voices"][0]
+    draft = [{"id": voice_review.HELD, "clips": {data["held"][0]["file"]: chosen}}]
+    assert f'value="{chosen}" checked' in voice_review.page(data, [], draft, "t")
+    assert f'data-id="{voice_review.HELD}"' not in voice_review.page({**data, "held": []}, [], [], "t")
+
+
+def test_T_A18_画面から迷う発言を聞いて確定する(screen):
+    _, voices, _, url = screen
+    base, query = url.split("?")
+    data = read_json(review_dir(voices, MEETING) / "候補.json")
+    file = data["held"][0]["file"]
+    assert "<audio" in request(url)[1].split(f'data-id="{voice_review.HELD}"')[1]
+    assert request(f"{base}clips/{quote(file)}?{query}")[0] == 200
+    answers = [{"id": g["id"], "name": g["candidate"] or f"新しい人{g['id']}", "type": g["type"],
+                "clips": {c["file"]: "use" for c in g["clips"]}} for g in data["groups"]]
+
+    def save(choice: str) -> int:
+        return request(f"{base}save?{query}", [*answers, {"id": voice_review.HELD, "name": "", "type": "", "clips": {file: choice}}])[0]
+
+    before = load_ledger(voices)
+    assert save("声99") == 400 and load_ledger(voices) == before  # 一覧にない声
+    assert save("unknown") == 200  # 選ばなくても確定できる
+
+
 def test_T_A11_合言葉を知らない要求に答えない(screen):
     _, voices, server, url = screen
     base, query = url.split("?")
@@ -448,6 +612,13 @@ def test_T_A04_古い候補では確認画面を開かない(matched, tmp_path, 
     monkeypatch.setattr(voice_review.subprocess, "run", lambda cmd, **_: ran.append(cmd) or subprocess.CompletedProcess(cmd, 0))
     voice_review.ensure_candidates(audio, voices)
     assert not ran
+    path = review_dir(voices, MEETING) / "候補.json"
+    data = read_json(path)
+    write_json(path, {k: v for k, v in data.items() if k != "pieces"})  # 発言ごとに分ける前の版で作った候補
+    voice_review.ensure_candidates(audio, voices)
+    assert len(ran) == 1
+    write_json(path, data)
+    ran.clear()
     Path(f"{stem}.diarization.json").write_text("[]", encoding="utf-8")  # 話者分離をやり直した
     voice_review.ensure_candidates(audio, voices)
     assert len(ran) == 1

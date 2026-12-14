@@ -6,7 +6,6 @@ private/voices/ に置く（声と氏名は個人の情報なので GitHub に�
     確認/<会議>/                  会議ごとの候補（候補.json・clips/）、下書き、確定した結果
 """
 
-import hashlib
 import json
 import re
 import shutil
@@ -43,11 +42,6 @@ def write_json(path: Path, data) -> None:
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
     tmp.replace(path)
-
-
-def fingerprint(path: Path) -> str:
-    """候補が今の話者分離の結果から作られたものかを確かめるための値。"""
-    return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else ""
 
 
 def load_ledger(voices: Path) -> dict:
@@ -179,6 +173,11 @@ def register(voices: Path, meeting: str, by: str, answers: list[dict], clips: Pa
     return count
 
 
+def confirmed(names: list[str], mixed: bool = False) -> str:
+    """話者対応表に入れる値。「声で確認」は、後で書き換えてよい行かを meeting_info.update_table が見分ける目印。"""
+    return f"{'・'.join(names)}（声で確認{'。混在' if mixed else ''}）" if names else ""
+
+
 def speaker_table(speakers: dict[str, dict[str, int]], names: dict[str, str]) -> dict[str, str]:
     """話者記号ごとの氏名。speakers：{記号: {声の番号: 区間の数}}、names：{声の番号: 確定した氏名}。
 
@@ -190,6 +189,24 @@ def speaker_table(speakers: dict[str, dict[str, int]], names: dict[str, str]) ->
         for group, n in groups.items():
             share[names.get(group, "")] += n
         main = [name for name, n in share.most_common() if n >= share.total() * 0.2]
-        found = [name for name in main if name]
-        table[speaker] = f"{'・'.join(found)}（声で確認{'。混在' if len(main) > 1 else ''}）" if found else ""
+        table[speaker] = confirmed([name for name in main if name], len(main) > 1)
     return table
+
+
+def split_labels(pieces: list[dict], names: dict[str, str]) -> tuple[list[dict], dict[str, str]]:
+    """2人以上の声が入っている話者記号を、確定した人ごとの記号（声1 の人なら SPEAKER_01-1）に分ける（REQ-A13）。
+
+    pieces：[{speaker, start, end, voice}]（voice が空なら、だれの声か決まっていない発言）。names：{声の番号: 確定した氏名}。
+    返すのは、label を付けた pieces と、話者対応表に入れる氏名。1人も確定していないか、全部が同じ人なら分けない。
+    決まっていない発言は元の記号のまま残す。番号は声の番号と同じにし、確定し直しても変わらないようにする。
+    """
+    labels, table = {}, {}
+    for speaker in dict.fromkeys(p["speaker"] for p in pieces):
+        own, people = {}, {}  # 氏名（決まっていなければ声の番号）ごとの記号
+        for v in sorted({p["voice"] for p in pieces if p["speaker"] == speaker} - {""}, key=lambda v: int(v[1:])):
+            own[speaker, v] = people.setdefault(names.get(v, v), f"{speaker}-{v[1:]}")
+        known = [p for p in people if p in names.values()]
+        if len(people) > 1 and known:
+            labels |= own
+            table |= {speaker: confirmed(known, mixed=True), **{label: confirmed([p] if p in known else []) for p, label in people.items()}}
+    return [{**p, "label": labels.get((p["speaker"], p["voice"]), p["speaker"])} for p in pieces], table

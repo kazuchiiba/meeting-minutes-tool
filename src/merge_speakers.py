@@ -3,6 +3,7 @@
 diarize.py (.venv-diar) と fill_gaps.py (.venv) の両方から使うので、torch などに依存しない。
 """
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -56,13 +57,39 @@ def marked(seg: dict) -> str:
     return (MARK if seg.get("suspect") else "") + seg["text"]
 
 
+def fingerprint(path: Path) -> str:
+    """今の話者分離の結果から作られたものかを確かめるための値。"""
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else ""
+
+
+def split_path(stem: Path) -> Path:
+    """声で分けた発言（確認画面で確定したときに voice_review.py が書く。REQ-A13）。"""
+    return Path(f"{stem}.speaker_split.json")
+
+
+def split_speaker(seg: dict, turns: list[dict], pieces: list[dict]) -> str:
+    """声で分けた話者記号（pieces の label）を返す。その話者が話している時間の半分を超える記号がなければ、元の記号のままにする。"""
+    def overlap(spans: list[dict]) -> float:
+        return sum(max(0.0, min(seg["end"], s["end"]) - max(seg["start"], s["start"])) for s in spans)
+
+    speaker = seg["speaker"]
+    own = [p for p in pieces if p["speaker"] == speaker]
+    spoken = overlap([t for t in turns if t["speaker"] == speaker])
+    return next((label for label in {p["label"] for p in own} if overlap([p for p in own if p["label"] == label]) * 2 > spoken), speaker)
+
+
 def merge(stem: Path) -> None:
-    """<stem>.json に speaker を付け、<stem>.speakers.txt を書き出す。"""
+    """<stem>.json に speaker を付け、<stem>.speakers.txt を書き出す。声で分けた発言があれば、人ごとの記号に分ける。"""
     segments = json.loads(stem.with_suffix(".json").read_text(encoding="utf-8"))
-    turns = json.loads(Path(f"{stem}.diarization.json").read_text(encoding="utf-8"))
+    source = Path(f"{stem}.diarization.json")
+    turns = json.loads(source.read_text(encoding="utf-8"))
+    path = split_path(stem)
+    split = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    pieces = split["pieces"] if split.get("diarization") == fingerprint(source) else []  # 話者分離をやり直したら使わない
 
     for seg in segments:
         seg["speaker"] = assign_speaker(seg["start"], seg["end"], turns)
+        seg["speaker"] = split_speaker(seg, turns, pieces)
     stem.with_suffix(".json").write_text(json.dumps(segments, ensure_ascii=False, indent=1), encoding="utf-8")
 
     Path(f"{stem}.speakers.txt").write_text(speaker_lines(segments), encoding="utf-8")
