@@ -620,7 +620,9 @@ def test_T_U28_audio_range_screen_and_media(inbox_server, inbox):
 def test_T_U29_home_explains_and_links_every_screen(archive_root):
     for role in ROLES:
         page = app.home(app.Places(archive=archive_root), app.View("tok", role, "home"))
-        assert all(w in page for w in ("目的", "位置づけ", "使い方"))
+        assert all(w in page for w in ("目的", "位置づけ", "使い方", "議事録の叩き"))
+        whole = app.render(app.Places(archive=archive_root), "tok", role, "home")
+        assert "<div class=brand>議事録叩き作成ツール</div>" in whole and "｜議事録叩き作成ツール</title>" in whole
         own = [s for s in SCREENS if s["役割"] == role and s["id"] != "home"]
         assert all(f"p={s['id']}" in page and app.esc(s["名前"]) in page for s in own)
         assert not any(f"p={s['id']}&" in page or f"p={s['id']}'" in page for s in SCREENS if s["役割"] != role)

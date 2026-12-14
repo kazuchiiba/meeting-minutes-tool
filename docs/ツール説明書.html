@@ -24,7 +24,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 06:43 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>54</b></div><div class="card">Issue（未完了）<b>26</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 06:50 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>54</b></div><div class="card">Issue（未完了）<b>26</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
 <li>版数：Ver1.20（2026/12/14。10章に、新しい会議（REQ-U22）・録音の範囲の編集（REQ-U23）の画面、ホームの説明と入口（REQ-U24）、画面から④議事録の作成を始める仕組み（REQ-U25）を追加し、REQ-U08 と表 U-1 を変更（GitHub Issue #71））</li>
 <li>前の版：Ver1.19（2026/12/14。10章に、会議体と保管の画面（REQ-U20）と決定・課題・TODO の画面（REQ-U21）を追加し、表 U-1 を変更（GitHub Issue #71））</li>
 <li>前の版：Ver1.18（2026/12/14。10章に、設定と通知先の画面（REQ-U17・U18）と議事録のテンプレートの画面（REQ-U19。未実装）を追加し、REQ-U08・U13 と表 U-1 を変更（GitHub Issue #71））</li>
@@ -2267,7 +2267,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-U24</td>
-<td>ホームに、このツールの目的・位置づけと、議事録を作るまでの使い方を書き、その役割の各画面への入口（名前・説明・作成中か）を並べる</td>
+<td>ホームに、このツールの目的・位置づけと、議事録の叩きを作るまでの使い方を書き、その役割の各画面への入口（名前・説明・作成中か）を並べる。目的には、このツールが作るのは議事録の叩き（記録者が確かめて直す前の下書き）であると書き、「議事録を作る」とは書かない。画面の左上の名前とタブの題名は「議事録叩き作成ツール」にする。2026/12/14 記録者の指示</td>
 <td>2026/12/14</td>
 </tr>
 <tr>
@@ -3943,7 +3943,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <h2>作成中の画面（REQ-U04）</h2>
 <p>画面の名前・機能群・説明・関係する Issue を出し、「この画面は作成中です」と示す。ボタンや入力欄は置かず、何も変えない。</p>
 <h2>ホーム（REQ-U06・U24）</h2>
-<p>上から、このツールについて（目的・位置づけ・議事録を作るまでの使い方。<code>app.ABOUT</code>）、画面（その役割のメニューにある画面のうちホームを除く全部を、名前・説明・作成中の印付きのタイルで。メニューと同じ <code>menu</code> から作る）、保管されている会議の一覧の順に出す。</p>
+<p>画面の左上の名前とタブの題名は「議事録叩き作成ツール」。</p>
+<p>上から、このツールについて（目的・位置づけ・議事録の叩きを作るまでの使い方。<code>app.ABOUT</code>。作るのは議事録の叩きだと書く）、画面（その役割のメニューにある画面のうちホームを除く全部を、名前・説明・作成中の印付きのタイルで。メニューと同じ <code>menu</code> から作る）、保管されている会議の一覧の順に出す。</p>
 <p>保管場所（<code>MeetingMinutesFiles/</code>）の会議を、日付の順に一覧にする。列は、会議体・日付・会議名・会議の区分・会議パターン・参加者・議事録（Word があるか）。保管場所がないとき、会議がないときは「保管されている会議はありません」と出す。サンプル・ひな形は出さない（<code>archive.meetings</code> と同じ）。</p>
 <h2>画面が読む場所</h2>
 <p><code>app.Places</code>（保管場所・<code>transcripts/</code>・<code>output_MeetingMinutes/</code>・<code>setting/setting.xlsx</code>）にまとめ、画面の中身を作る関数に渡す。テストでは一時フォルダに差し替える。表は <code>app.table</code>（列の名前と、セルの見せ方。既定は文字をそのまま出す）で作る。フォームの合言葉・役割・画面の ID と、保存した結果の知らせは <code>app.View</code> で渡す。</p>
@@ -6042,7 +6043,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>REQ-U24・U06</td>
 <td>自動</td>
 <td>ユーザーと管理者のホームを開く</td>
-<td>目的・位置づけ・使い方が出る。その役割の画面（ホームを除く）への入口が、名前・説明と、作成中なら「作成中」付きで全部出て、ほかの役割の画面は出ない</td>
+<td>目的・位置づけ・使い方が出て、目的は議事録の叩きを作ると書いてある。画面の左上とタブの題名が「議事録叩き作成ツール」。その役割の画面（ホームを除く）への入口が、名前・説明と、作成中なら「作成中」付きで全部出て、ほかの役割の画面は出ない</td>
 </tr>
 <tr>
 <td>T-U30</td>

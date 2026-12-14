@@ -159,15 +159,15 @@ def empty(message: str) -> str:
 
 
 ABOUT = """<div class='panel pad about'><h2>このツールについて</h2>
-<p><b>目的</b>：会議の録音から、人が書いたものと同じ書式の Word の議事録を作り、決まったこと・課題・TODO を会議をまたいで正しく追えるようにします。</p>
+<p><b>目的</b>：会議の録音から、議事録の叩き（記録者が確かめて直す前の下書き）を、人が書いたものと同じ書式の Word で作ります。あわせて、決まったこと・課題・TODO を会議をまたいで追えるようにします。</p>
 <p><b>位置づけ</b>：録音を外のサービスに送らず、この PC の中だけで文字起こし・話者分離・抜けの補完を行います。
-議事録は Claude Code が書き、最後は記録者が確かめて直します。画面とコマンドは同じ仕組みを呼ぶので、どちらから使っても同じ結果になります。</p>
-<p><b>使い方</b>（議事録を作るまで）</p><ol>
+叩きは Claude Code が書き、記録者が確かめて直して議事録にします。このツールが作るのは、あくまで議事録の叩きです。画面とコマンドは同じ仕組みを呼ぶので、どちらから使っても同じ結果になります。</p>
+<p><b>使い方</b>（議事録の叩きを作るまで）</p><ol>
 <li>「新しい会議」で録音を選ぶか置き、会議情報（会議名・参加者・会議の種類など）を入れて保存する</li>
 <li>前後に別の話や雑談があれば、「録音の範囲の編集」で会議の開始と終了の位置を決める</li>
 <li>「新しい会議」で ①〜③ を始め、「録音ステータス確認」で終わるのを待つ（重い処理なので1本ずつ）</li>
-<li>終わったら、「新しい会議」でモデルを選んで「④議事録を作る」を押す（Claude Code が議事録作成スキルで Word まで作る）</li>
-<li>できた議事録を確かめ、保管して、「会議体と保管」「決定・課題・TODO」で見る</li></ol></div>"""
+<li>終わったら、「新しい会議」でモデルを選んで「④議事録を作る」を押す（Claude Code が議事録作成スキルで、叩きを Word まで作る）</li>
+<li>できた叩きを確かめて直し、保管して、「会議体と保管」「決定・課題・TODO」で見る</li></ol></div>"""
 
 
 def home(places: Places, view: View) -> str:
@@ -500,8 +500,8 @@ def render(places: Places, token: str, role: str, screen_id: str, screens=SCREEN
     ) + "</div>"
     view = View(token, role, screen["id"], notice, error, query or {})
     content = PAGES[screen["id"]](places, view) if screen["id"] in PAGES else wip(screen)
-    return (f"<!DOCTYPE html><html lang='ja'><meta charset='utf-8'><title>{esc(screen['名前'])}｜議事録作成ツール</title>"
-            f"<style>{STYLE}</style><nav><div class=brand>議事録作成ツール</div>{switch}{nav}</nav>"
+    return (f"<!DOCTYPE html><html lang='ja'><meta charset='utf-8'><title>{esc(screen['名前'])}｜議事録叩き作成ツール</title>"
+            f"<style>{STYLE}</style><nav><div class=brand>議事録叩き作成ツール</div>{switch}{nav}</nav>"
             f"<main><header><div class=g>{esc(ROLES[role])} ／ {esc(screen['機能群'])}</div><h1>{esc(screen['名前'])}</h1></header>"
             f"{content}</main></html>")
 
@@ -625,7 +625,7 @@ def main() -> None:
             print("\t".join([ROLES[s["役割"]], s["機能群"], s["名前"], status(s)]))
         return
     server, url = make_server(Places())
-    print(f"議事録作成ツールの画面：{url}", flush=True)
+    print(f"議事録叩き作成ツールの画面：{url}", flush=True)
     if not args.no_browser:
         webbrowser.open(url)
     try:
