@@ -24,8 +24,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 01:29 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>39</b></div><div class="card">Issue（未完了）<b>17</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.2（2026/12/14。2章に 2.6 会議の種類と置き方の決まりを追加し、表 M-1・REQ-M04・M05 を変更。未決事項 10 を決定（GitHub Issue #35））</li>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 01:30 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>39</b></div><div class="card">Issue（未完了）<b>17</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.2（2026/12/14。2章に 2.6 会議の種類と置き方の決まりを追加し、表 M-1・REQ-M04・M05 を変更。REQ-M45 で会議体を決める人を定め、未決事項 9・10 を決定（GitHub Issue #35））</li>
 <li>前の版：Ver1.1（2026/12/13。1章に REQ-E08 を追加（GitHub Issue #49））</li>
 <li>位置づけ：ツール全体の要件を1本にまとめる正本（AI が読み書きする。人は HTML で読む）。機能ごとに章を分け、要件には REQ-ID を振る。</li>
 <li>移行中：既存の要件（<code>議事録作成ツール設計書.md</code>、<code>会議パターン対応_要件定義書.md</code>）は、GitHub Issue #18 でこのファイルに移す。それまでは、1章〜7章以外の要件は元のファイルを正とする。</li>
@@ -385,6 +385,11 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>2026/12/13</td>
 </tr>
 <tr>
+<td>REQ-M45</td>
+<td>会議体を作る・定義を変える・終える、と、それぞれの会議（ファイル）をどの会議体に入れるかは、記録者が決めて確定する。AI は候補を出して手伝うだけにし、記録者の確定なしに、会議体のフォルダ・会議体の定義・会議情報の会議体を変えない（REQ-M16 と同じ考え方。候補を出す仕組みは GitHub Issue #35・#36 でこの後に検討する）</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
 <td>REQ-M51</td>
 <td>保管場所に入れる議事録は、記録者が確認して確定した正規版だけとする。会議のフォルダの直下に置く議事録の Word は、正規版の1つだけにし、名前を <code>&lt;日付&gt;_&lt;会議名&gt;_議事録.docx</code> とする</td>
 <td>2026/12/13</td>
@@ -541,7 +546,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tbody>
 </table>
 <h3>2.7 未決事項（記録者に決めてもらう）</h3>
-<p>1（ISSUE-029）・3・10 は決定済み。残りは ISSUE-030 で管理する。会議の種類と置き方の決まり（2.6）は ISSUE-039 で管理する。</p>
+<p>1（ISSUE-029）・3・9・10 は決定済み。残りは ISSUE-030 で管理する。会議の種類と置き方の決まり（2.6）は ISSUE-039 で管理する。</p>
 <table>
 <thead>
 <tr>
@@ -594,7 +599,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>9</td>
 <td>会議体をだれが指定するか</td>
-<td>会議パターンと同じく記録者が指定し、AI は判定しない。空欄なら「その他」</td>
+<td><strong>決定（2026/12/14）</strong>：記録者が設定し、どの会議をどの会議体に入れるかも記録者が確定する。AI は候補を出して手伝うだけ（REQ-M45）。空欄なら「その他」</td>
 </tr>
 <tr>
 <td>10</td>
@@ -1250,8 +1255,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tbody>
 </table></section><section id="spec"><h2>仕様書</h2><details id="spec-会議データの保管と決定台帳" class="doc"><summary>仕様書：会議データの保管と決定台帳</summary><div class="doc-body"><ul>
 <li>状態：<strong>下書き・未実装</strong>（2026/12/13）。★の所は要件定義書 2.7 の未決事項で決まる</li>
-<li>満たす要件：REQ-M01〜M08、M11〜M18、M21〜M23、M31〜M34、M41〜M44、M51〜M58（<a href="#requirements">要件定義書</a> 2章）</li>
-<li>テスト項目：T-M01〜T-M33、T-M41〜T-M54（<a href="#tests">テスト指示書</a> 2章）</li>
+<li>満たす要件：REQ-M01〜M08、M11〜M18、M21〜M23、M31〜M34、M41〜M45、M51〜M58（<a href="#requirements">要件定義書</a> 2章）</li>
+<li>テスト項目：T-M01〜T-M33、T-M41〜T-M55（<a href="#tests">テスト指示書</a> 2章）</li>
 <li>会議の種類（表 M-2）・会議体の定義の項目（表 M-3）・会議のフォルダの中身（表 M-4）は要件定義書 2.6 にある。ここには書き写さない</li>
 </ul>
 <h2>入力と出力</h2>
@@ -1275,7 +1280,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </table>
 <h2>処理の流れ</h2>
 <ol>
-<li>会議情報から会議体と会議の種類を読む。会議体が空欄なら「その他」、種類が空欄なら「その他」とする（★9）。種類が定義表にない名前なら止める。種類はフォルダの置き先には使わない。</li>
+<li>会議情報から会議体と会議の種類を読む。会議体は記録者が確定した値だけを使い、AI の候補は使わない（REQ-M45）。会議体が空欄なら「その他」、種類が空欄なら「その他」とする（★9）。種類が定義表にない名前なら止める。種類はフォルダの置き先には使わない。</li>
 <li>記録者の確認が済んでいるかを確かめる。済んでいなければ写さない。</li>
 <li>置き先 <code>&lt;会議体&gt;/&lt;日付&gt;_&lt;会議名&gt;/</code> を決める。名前に使えない文字があれば理由を出して止める。同じ名前の会議が別の録音ならば <code>_2</code>・<code>_3</code> を付ける。同じ会議の確定し直しならば、前の正規版を <code>old/</code> へ移す。</li>
 <li>作業の置き場の <code>output_MeetingMinutes/&lt;名前&gt;/</code> から、最新の Word を正規版の名前で直下に、原稿の md・文字起こし・自己点検の結果を <code>evidence_log/</code> に写す。作業の置き場のファイルは動かさない。音声は写さず、会議情報に場所（1つの録音に複数の会議があるときは時間の範囲も）を書く。</li>
@@ -2330,7 +2335,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.2（2026/12/14。2章に会議の種類と置き方の決まりの T-M41〜T-M54 を追加し、T-M04・T-M21 を変更（GitHub Issue #35））</li>
+<li>版数：Ver1.2（2026/12/14。2章に会議の種類と置き方の決まりの T-M41〜T-M55 を追加し、T-M04・T-M21 を変更（GitHub Issue #35））</li>
 <li>前の版：Ver1.1（2026/12/13。1章に T-E12・T-E13 を追加（GitHub Issue #49））</li>
 <li>位置づけ：<a href="#requirements">要件定義書</a> の要件を満たすかを確かめるテスト項目の正本（AI が読み書きする。人は HTML で読む）。どの要件も1つ以上のテスト項目で確かめる。</li>
 <li>移行中：既存のテスト項目（<code>会議パターン対応_テスト項目.md</code>）は、GitHub Issue #18 でこのファイルに移す。</li>
@@ -2714,6 +2719,13 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>人</td>
 <td>保管場所がクラウドに同期されるフォルダにあるとき、まとめて写す前の案内を読む</td>
 <td>同期を止める手順が出て、止めずに進めると警告される</td>
+</tr>
+<tr>
+<td>T-M55</td>
+<td>REQ-M45</td>
+<td>自動</td>
+<td>架空の保管場所で、AI の候補（別の会議体へ入れる・新しい会議体を作る・定義を変える）を作り、記録者が確定する前と後を比べる</td>
+<td>確定する前は、会議体のフォルダ・会議体の定義・会議情報の会議体がどれも変わっていない。確定した候補だけが反映される</td>
 </tr>
 </tbody>
 </table>
