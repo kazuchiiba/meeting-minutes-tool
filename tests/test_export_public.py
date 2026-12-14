@@ -59,6 +59,8 @@ def work(tmp_path):
     write(root, "notes.txt", "メモ\n")
     write(root, ".github/pull_request_template.md", "## なぜ変えたか（目的）\n")  # PR のひな形（#50）
     write(root, ".github/workflows/x.yml", "on: push\n")  # .github のほかのファイルは許可しない
+    write(root, ".github/workflows/checks.yml", "on: pull_request\n")  # CI は許可する（#49・#29）
+    write(root, "docs/verification/m.als", "sig A {}\n")  # Alloy のモデル（#29）
     make_docx(root / ".claude/skills/minutes/assets/t.docx", "架空商事の議事録", "山田太郎")
     dest = tmp_path / "GitHub_Repositories" / "repo-public"
     dest.mkdir(parents=True)
@@ -69,7 +71,8 @@ def test_T_E01_only_allowlisted_files_are_exported(work, table):
     root, dest = work
     ep.export(root, dest, table)
     got = sorted(p.relative_to(dest).as_posix() for p in ep.tree_files(dest))
-    assert got == [".claude/skills/minutes/assets/t.docx", ".github/pull_request_template.md", "README.md", "docs/design/要件定義書.md", "src/a.py"]
+    assert got == [".claude/skills/minutes/assets/t.docx", ".github/pull_request_template.md", ".github/workflows/checks.yml",
+                   "README.md", "docs/design/要件定義書.md", "docs/verification/m.als", "src/a.py"]
 
 
 def test_T_E02_names_are_replaced_in_text_and_office(work, table):

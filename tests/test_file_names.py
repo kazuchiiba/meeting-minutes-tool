@@ -12,12 +12,12 @@ VERIFICATION = ROOT / "docs" / "verification"
 
 NAME = re.compile(r"^(?:Issue|PR)[0-9]+_(.+)_[0-9]{8}(?:\.[A-Za-z]+)?$")  # グループ1は内容
 # 対象外（REQ-F04。理由は仕様書「確認用ファイルの名前」）
-FIXED_NAMES = {"議事録検証計画.md", "テスト結果一覧.xlsx", "MinutesVerification.lean", "LedgerJudge.lean"}  # reports/・results/ はフォルダなので見ない
+FIXED_NAMES = {"議事録検証計画.md", "テスト結果一覧.xlsx", "MinutesVerification.lean", "LedgerJudge.lean", "decision_ledger.als"}  # reports/・results/ はフォルダなので見ない
 LEGACY = re.compile(r"^202611[0-9]{2}_")  # 2026/11 の、GitHub の Issue ができる前の比較（名前に人の記号が入り、公開版と作業フォルダで違うので日付で外す）
 VAGUE = {"確認", "比較", "結果", "レポート"}
 # docs/verification/ のファイルを指すリンクや書かれたパスを探す md
 LINK_SOURCES = ["README.md", "CLAUDE.md", "docs/design/*.md", "docs/design/仕様書/*.md", "docs/issue/issue_md/*.md"]
-LINK = re.compile(r"(?:docs/|\.\./)verification/([^\s`)\]|、，,（）*<{]+?\.(?:md|html|xlsx|json|lean))")
+LINK = re.compile(r"(?:docs/|\.\./)verification/([^\s`)\]|、，,（）*<{]+?\.(?:md|html|xlsx|json|lean|als))")
 
 
 def targets() -> list[str]:

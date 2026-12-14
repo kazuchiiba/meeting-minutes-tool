@@ -4,7 +4,7 @@
     .venv/Scripts/python -m pip install pytest hypothesis   # 初回だけ
     .venv/Scripts/python -m pytest tests/test_decision_ledger.py
 約束を守ったかは、Lean で書いた採点役（docs/verification/LedgerJudge.lean）が判定する。
-Lean（elan）がなければ、採点役を使うテストだけを飛ばす。Lean は約1GBのメモリを使うので、重い処理と同時に流さない。
+Lean（elan）がなければ、採点役を使うテストだけを飛ばす（REQUIRE_LEAN=1 を付けると不合格にする。CI で使う）。Lean は約1GBのメモリを使うので、重い処理と同時に流さない。
 """
 
 import json
@@ -80,13 +80,17 @@ def test_T_M75_set_status_is_refused(row_id, status, confirmed):
 
 # ---- Lean がないとき（T-M79。採点役を起動する前に流し、メモリの重なりを避ける） ----
 
-def test_T_M79_skips_with_reason_without_lean(tmp_path):
-    env = {**os.environ, "PATH": "", "HOME": str(tmp_path), "USERPROFILE": str(tmp_path), "PYTHONUTF8": "1"}
-    done = subprocess.run([sys.executable, "-m", "pytest", "-rs", "-p", "no:cacheprovider", __file__, "-k", "T_M76 or random_operations or T_M78"],
+@pytest.mark.parametrize("required", ["", "1"])
+def test_T_M79_without_lean(tmp_path, required):
+    """採点役を使うテストは、Lean がなければ理由を表示して飛ばす。REQUIRE_LEAN を付けると不合格になる。"""
+    env = {**os.environ, "PATH": "", "HOME": str(tmp_path), "USERPROFILE": str(tmp_path), "PYTHONUTF8": "1",
+           "REQUIRE_LEAN": required}
+    done = subprocess.run([sys.executable, "-m", "pytest", "-rs", "-p", "no:cacheprovider", __file__,
+                           "-k", "T_M76 or random_operations or T_M78"],
                           check=False, cwd=ROOT, env=env, capture_output=True, encoding="utf-8")
-    assert done.returncode == 0, done.stdout + done.stderr
-    assert SKIP_REASON in done.stdout
-    assert "passed" not in done.stdout and "failed" not in done.stdout
+    assert done.returncode == (1 if required else 0), done.stdout + done.stderr
+    assert (SKIP_REASON in done.stdout) == (not required)
+    assert "passed" not in done.stdout
 
 
 # ---- 採点役（T-M76） ----
@@ -115,8 +119,10 @@ class Judge:
 
 @pytest.fixture(scope="module")
 def lean():
-    """Lean の場所。なければ、これを使うテストを飛ばす。"""
+    """Lean の場所。なければ、これを使うテストを飛ばす（REQUIRE_LEAN があれば不合格にする）。"""
     if LEAN is None:
+        if os.environ.get("REQUIRE_LEAN"):
+            pytest.fail("Lean がない（REQUIRE_LEAN が付いているので飛ばさない）")
         pytest.skip(SKIP_REASON)
     return LEAN
 
