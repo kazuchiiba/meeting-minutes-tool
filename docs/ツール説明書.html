@@ -24,7 +24,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 06:52 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>54</b></div><div class="card">Issue（未完了）<b>26</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 07:06 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>54</b></div><div class="card">Issue（未完了）<b>26</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
 <li>版数：Ver1.20（2026/12/14。10章に、新しい会議（REQ-U22）・録音の範囲の編集（REQ-U23）の画面、ホームの説明と入口（REQ-U24）、画面から④議事録の作成を始める仕組み（REQ-U25）を追加し、REQ-U08 と表 U-1 を変更（GitHub Issue #71））</li>
 <li>前の版：Ver1.19（2026/12/14。10章に、会議体と保管の画面（REQ-U20）と決定・課題・TODO の画面（REQ-U21）を追加し、表 U-1 を変更（GitHub Issue #71））</li>
 <li>前の版：Ver1.18（2026/12/14。10章に、設定と通知先の画面（REQ-U17・U18）と議事録のテンプレートの画面（REQ-U19。未実装）を追加し、REQ-U08・U13 と表 U-1 を変更（GitHub Issue #71））</li>
@@ -3987,7 +3987,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <li>一覧：<code>new_meeting.inputs</code>。ファイル・種類・長さ・会議情報があるか・開始と終了の位置・処理の状態（<code>run_status.overview</code> と同じ）。</li>
 <li>会議情報：<code>new_meeting.write_info</code>。今の会議情報（<code>meeting_info.parse</code>）に画面の値を重ね、開始・終了の位置（<code>position</code>）と会議の種類（<code>parse_list</code>）を確かめてから、<code>meeting_info.template</code> の形で書く。話者対応表と送らなかった欄は残る。会議の種類の欄の横には、選んだ種類の定義を出す（<code>app.kind_help</code>。定義は <code>patterns.DEFINITIONS</code>、表 P-1 の「定義」と同じ文。選び直すと画面の中で書き換わる）。その下の「種類ごとの説明」を開くと、全部の種類の定義が見られる。</li>
 <li>見込み：<code>new_meeting.estimate_of</code>。会議情報と設定から <code>setting.diarize_enabled</code> で話者分離をするかを決め、<code>setting.estimate</code> で工程ごとの分を出す（<code>run_pipeline.py --estimate</code> と同じ求め方）。</li>
-<li>始める：<code>new_meeting.start</code>。処理中の録音があれば R103、会議情報がなければ U201 で止める。<code>run_pipeline.py &lt;ファイル&gt;</code> を、画面と同じ Python で別のプロセスとして起動し、出力は <code>logs/&lt;名前&gt;.pipeline.log</code> に書く。画面を閉じても処理は続く。終わるのは待たず、状態は録音ステータス確認で見る。始めた直後は状態がまだ書かれていないので、起動してから30秒の間は①〜③も④も次を始めない（R103。ボタンの二度押しで二重に動かさないため。<code>logs/.last_start</code> の時刻で判断）。</li>
+<li>始める：<code>new_meeting.start</code>。処理中の録音があれば R103、会議情報がなければ U201 で止める。<code>run_pipeline.py &lt;ファイル&gt;</code> を、画面と同じ Python で別のプロセスとして起動し、出力は <code>logs/&lt;名前&gt;.pipeline.log</code> に書く（新しく作るログの先頭に UTF-8 の BOM を付け、Windows PowerShell の <code>Get-Content</code> でも文字化けしないようにする。④のログも同じ）。画面を閉じても処理は続く。終わるのは待たず、状態は録音ステータス確認で見る。始めた直後は状態がまだ書かれていないので、起動してから30秒の間は①〜③も④も次を始めない（R103。ボタンの二度押しで二重に動かさないため。<code>logs/.last_start</code> の時刻で判断）。</li>
 <li>④（REQ-U25）：<code>new_meeting.write_minutes</code>。録音ステータス確認でその録音が「済」でなければ A102、処理中の録音か④の実行があれば R103、モデルが「モデル一覧」の Claude の使えるもの（<code>claude_models</code>）でなければ S103、<code>claude</code> コマンドがなければ S103 で止める。
   <code>claude -p &lt;頼む文&gt; --model &lt;呼び出し名&gt; --permission-mode acceptEdits --allowedTools &lt;MINUTES_TOOLS&gt;</code> を別のプロセスとして起動し、出力は <code>logs/&lt;名前&gt;.minutes.log</code>。頼む文（<code>MINUTES_PROMPT</code>）は、①〜③は済んでいるので②話者対応表の確認から始め、聞き返すことは推定で進め【推定】を付け、声の確認画面は開かないこと。許す操作（<code>MINUTES_TOOLS</code>）は、ファイルの読み書き・検索・Agent・スキルと、<code>.venv</code> の Python の実行だけ。
   実行の記録は <code>transcripts/&lt;名前&gt;/&lt;名前&gt;.minutes_job.json</code>（モデル・開始・ログ・プログラムの番号と始まった時刻）。画面は、プログラムが動いていれば「実行中」、そうでなければ前回の記録と、できた Word を出す。</li>
@@ -6029,7 +6029,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>REQ-U22・U12</td>
 <td>自動</td>
 <td>一括実行を起動する所を、起動したことだけを記録する偽物に置き換えて、①〜③を始める。会議情報のない録音、ほかの録音が処理中のとき（処理中の記録を置く）にも始める。始めた直後にもう一度押す</td>
-<td>会議情報があり、処理中の録音がなければ、その録音で一括実行を1回だけ起動し、ログの場所を知らせる。会議情報がないとき（U201）、ほかが処理中のとき（R103）、始めた直後の二度押し（R103）は起動しない。見込みの処理時間と、④を始めるボタンとモデルの選択が画面に出る</td>
+<td>会議情報があり、処理中の録音がなければ、その録音で一括実行を1回だけ起動し、ログの場所を知らせる（ログは先頭に BOM 付きの UTF-8）。会議情報がないとき（U201）、ほかが処理中のとき（R103）、始めた直後の二度押し（R103）は起動しない。見込みの処理時間と、④を始めるボタンとモデルの選択が画面に出る</td>
 </tr>
 <tr>
 <td>T-U28</td>

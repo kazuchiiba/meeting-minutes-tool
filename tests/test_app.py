@@ -584,6 +584,7 @@ def test_T_U27_new_meeting_starts_one_pipeline(inbox_server, inbox, monkeypatch)
     assert "（U201）" in page and not started
     page = post(url, base | {"f": "20261210_定例.m4a"})[1]
     assert "始めました" in page and "pipeline.log" in page
+    assert (places.logs / "20261210_定例.pipeline.log").read_bytes().startswith(b"\xef\xbb\xbf")  # PowerShell で読める
     assert len(started) == 1 and started[0][-2:] == [str(ROOT / "src" / "run_pipeline.py"), str(inbox / "20261210_定例.m4a")]
     assert "いま始めたところです" in post(url, base | {"f": "20261210_定例.m4a"})[1] and len(started) == 1  # 二度押し
     write_json(places.transcripts / "b" / "b.status.json", {"runs": [run([step("① 文字起こし", "処理中")], run_status.process_id(), end=None)]})

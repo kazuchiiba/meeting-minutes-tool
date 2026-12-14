@@ -167,6 +167,8 @@ def spawn(command: list[str], log: Path) -> subprocess.Popen:
         if stamp.exists() and time.time() - stamp.stat().st_mtime < 30:
             raise ToolError("R103", "いま始めたところです。30秒ほど待ってから、状態を確かめてください")
         stamp.touch()
+        if not log.exists() or not log.stat().st_size:  # Windows の PowerShell の Get-Content でも文字化けしないよう、先頭に BOM を付ける
+            log.write_bytes(b"\xef\xbb\xbf")
         with log.open("a", encoding="utf-8") as out:
             return subprocess.Popen(command, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                     env=os.environ | {"PYTHONUTF8": "1"}, creationflags=flags, start_new_session=os.name != "nt")
