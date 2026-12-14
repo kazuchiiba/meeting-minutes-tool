@@ -14,6 +14,7 @@
 import argparse
 import secrets
 import webbrowser
+from dataclasses import dataclass
 from html import escape as esc
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -21,8 +22,20 @@ from urllib.parse import parse_qs, urlencode
 
 from app_screens import ROLES, SCREENS, USER, find, menu
 from archive import ARCHIVE, INDEX_COLUMNS, meeting_list
+from paths import MINUTES, TRANSCRIPTS
+from records import COLUMNS as RECORD_COLUMNS
+from records import records
+from run_status import OVERVIEW_COLUMNS, OVERVIEW_STATES, overview
 
 HOME_COLUMNS = [c for c in INDEX_COLUMNS if c != "会議情報"]
+
+
+@dataclass(frozen=True)
+class Places:
+    """画面が読む場所。テストでは一時フォルダに差し替える。"""
+    archive: Path = ARCHIVE
+    transcripts: Path = TRANSCRIPTS
+    minutes: Path = MINUTES
 
 STYLE = """:root{--ink:#1f2937;--sub:#6b7280;--line:#e5e7eb;--bg:#f5f7fb;--side:#14213d;--side2:#1d2d50;--accent:#3b82f6;--ok:#059669}
 *{box-sizing:border-box}body{font:15px/1.7 "Yu Gothic UI","Segoe UI",Meiryo,sans-serif;margin:0;color:var(--ink);background:var(--bg);display:flex;min-height:100vh}
@@ -43,7 +56,9 @@ th{background:#f9fafb;color:var(--sub);font-size:12px;font-weight:600}tr:last-ch
 .empty{color:var(--sub);padding:28px;text-align:center}
 .wipcard{max-width:640px;background:#fff;border:1px dashed #cbd5e1;border-radius:12px;padding:24px 28px}
 .wipcard .t{font-weight:700;font-size:16px;margin-bottom:8px}.wipcard dl{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;margin:14px 0 0;font-size:14px}
-.wipcard dt{color:var(--sub)}.wipcard dd{margin:0}"""
+.wipcard dt{color:var(--sub)}.wipcard dd{margin:0}.st{font-size:12px;padding:2px 9px;border-radius:999px;background:#eef2f7;white-space:nowrap}
+.st-処理中{background:#dbeafe;color:#1d4ed8}.st-止まった{background:#fef3c7;color:#92400e}.st-エラー{background:#fee2e2;color:#b91c1c}
+.st-済{background:#d1fae5;color:#065f46}.lead{color:var(--sub);font-size:13px;margin:-8px 0 14px}"""
 
 
 def cell(r: dict, c: str) -> str:
@@ -51,20 +66,58 @@ def cell(r: dict, c: str) -> str:
     return ("あり" if r[c] else "なし") if c == "議事録" else r[c]
 
 
-def home(root: Path) -> str:
-    rows = meeting_list(root)
+def cards(items: list[tuple[str, int]]) -> str:
+    return "<div class=cards>" + "".join(
+        f"<div class=card><div class=n>{n}</div><div class=l>{esc(label)}</div></div>" for label, n in items) + "</div>"
+
+
+def table(rows: list[dict], columns: list[str], show=None) -> str:
+    show = show or (lambda r, c: esc(r[c]))
+    head = "".join(f"<th>{esc(c)}</th>" for c in columns)
+    body = "".join("<tr>" + "".join(f"<td>{show(r, c)}</td>" for c in columns) + "</tr>" for r in rows)
+    return f"<div class=panel><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>"
+
+
+def empty(message: str) -> str:
+    return f"<div class='panel empty'>{esc(message)}</div>"
+
+
+def home(places: Places) -> str:
+    rows = meeting_list(places.archive)
     if not rows:
-        return "<div class='panel empty'>保管されている会議はありません。</div>"
-    cards = [("保管されている会議", len(rows)), ("議事録がある会議", sum(bool(r["議事録"]) for r in rows)),
-             ("会議体", len({r["会議体"] for r in rows}))]
-    head = "".join(f"<th>{esc(c)}</th>" for c in HOME_COLUMNS)
-    body = "".join("<tr>" + "".join(f"<td>{esc(cell(r, c))}</td>" for c in HOME_COLUMNS) + "</tr>" for r in rows)
-    return ("<div class=cards>" + "".join(f"<div class=card><div class=n>{n}</div><div class=l>{esc(label)}</div></div>"
-                                          for label, n in cards)
-            + f"</div><div class=panel><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>")
+        return empty("保管されている会議はありません。")
+    return (cards([("保管されている会議", len(rows)), ("議事録がある会議", sum(bool(r["議事録"]) for r in rows)),
+                   ("会議体", len({r["会議体"] for r in rows}))])
+            + table(rows, HOME_COLUMNS, lambda r, c: esc(cell(r, c))))
 
 
-PAGES = {"home": home}  # 画面の ID → 中身を作る関数。ここにない画面は作成中の画面になる（REQ-U04）
+NO_RECORDS = "処理の記録がある録音はありません。"
+
+
+def run_status_page(places: Places) -> str:
+    """録音ステータス確認（REQ-U15）。記録は読むだけ。"""
+    rows = overview(places.transcripts)
+    if not rows:
+        return empty(NO_RECORDS)
+
+    def show(r: dict, c: str) -> str:
+        return f"<span class='st st-{esc(r[c])}'>{esc(r[c])}</span>" if c == "状態" else esc(r[c])
+
+    return (cards([(state, sum(r["状態"] == state for r in rows)) for state in OVERVIEW_STATES])
+            + "<p class=lead>止まった録音は、同じ録音をもう一度始めると続きから行います。残り時間と順番待ちは、これから足します。</p>"
+            + table(rows, OVERVIEW_COLUMNS, show))
+
+
+def records_page(places: Places) -> str:
+    """処理の記録と精度（REQ-U16）。記録は読むだけ。"""
+    rows = records(places.transcripts, places.minutes)
+    if not rows:
+        return empty(NO_RECORDS)
+    return ("<p class=lead>処理時間は分。記録がない値は空欄です。設定を変えた前と後の比べ方は、これから足します。</p>"
+            + table(rows, RECORD_COLUMNS))
+
+
+PAGES = {"home": home, "status": run_status_page, "records": records_page}  # 画面の ID → 中身を作る関数。ここにない画面は作成中の画面になる（REQ-U04）
 
 
 def status(screen: dict) -> str:
@@ -77,7 +130,7 @@ def wip(screen: dict) -> str:
             f"<dt>関係する Issue</dt><dd>{esc(screen['Issue'])}</dd></dl></div>")
 
 
-def render(root: Path, token: str, role: str, screen_id: str, screens=SCREENS) -> str:
+def render(places: Places, token: str, role: str, screen_id: str, screens=SCREENS) -> str:
     """1枚の画面（メニュー・役割の切り替え・中身）を作る。screens はテストで画面の一覧を差し替えるときに使う。"""
     role = role if role in ROLES else USER
     screen = find(role, screen_id, screens)
@@ -94,14 +147,14 @@ def render(root: Path, token: str, role: str, screen_id: str, screens=SCREENS) -
     switch = "<div class=roles>" + "".join(
         f"<span>{esc(name)}</span>" if r == role else f"<a href='{esc(link(r))}'>{esc(name)}</a>" for r, name in ROLES.items()
     ) + "</div>"
-    content = PAGES[screen["id"]](root) if screen["id"] in PAGES else wip(screen)
+    content = PAGES[screen["id"]](places) if screen["id"] in PAGES else wip(screen)
     return (f"<!DOCTYPE html><html lang='ja'><meta charset='utf-8'><title>{esc(screen['名前'])}｜議事録作成ツール</title>"
             f"<style>{STYLE}</style><nav><div class=brand>議事録作成ツール</div>{switch}{nav}</nav>"
             f"<main><header><div class=g>{esc(ROLES[role])} ／ {esc(screen['機能群'])}</div><h1>{esc(screen['名前'])}</h1></header>"
             f"{content}</main></html>")
 
 
-def make_server(root: Path) -> tuple[ThreadingHTTPServer, str]:
+def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
     """この PC の中だけで動く画面のサーバーと、開く URL を返す。URL の合言葉を知らない要求には答えない（REQ-U01）。"""
     token = secrets.token_urlsafe(16)
 
@@ -122,7 +175,7 @@ def make_server(root: Path) -> tuple[ThreadingHTTPServer, str]:
             if path != "/" or not secrets.compare_digest(given, token):
                 return self.reply(404)
             role, screen_id = q.get("r", [USER])[0], q.get("p", [""])[0]
-            self.reply(200, render(root, token, role, screen_id).encode(), "text/html; charset=utf-8")
+            self.reply(200, render(places, token, role, screen_id).encode(), "text/html; charset=utf-8")
 
         def log_message(self, *args) -> None:
             """アクセスの記録は出さない。"""
@@ -144,7 +197,7 @@ def main() -> None:
         for s in SCREENS:
             print("\t".join([ROLES[s["役割"]], s["機能群"], s["名前"], status(s)]))
         return
-    server, url = make_server(ARCHIVE)
+    server, url = make_server(Places())
     print(f"議事録作成ツールの画面：{url}", flush=True)
     if not args.no_browser:
         webbrowser.open(url)
