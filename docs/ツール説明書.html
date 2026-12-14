@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 02:31 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>48</b></div><div class="card">Issue（未完了）<b>24</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.8（2026/12/14。2章の保管の仕組みと会議体の候補を実装し、状態を書き直した。会議の種類を会議情報では「会議の区分」の欄に持つことにした（ISSUE-047）（GitHub Issue #4・#35））</li>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 11:35 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>48</b></div><div class="card">Issue（未完了）<b>24</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.9（2026/12/14。3章の補完する最短の長さを3秒に決定（GitHub Issue #1））</li>
+<li>前の版：Ver1.8（2026/12/14。2章の保管の仕組みと会議体の候補を実装し、状態を書き直した。会議の種類を会議情報では「会議の区分」の欄に持つことにした（ISSUE-047）（GitHub Issue #4・#35））</li>
 <li>前の版：Ver1.7（2026/12/14。8章 確認用ファイルの名前（REQ-F01〜F05）を追加（GitHub Issue #61））</li>
 <li>前の版：Ver1.5（2026/12/14。保管場所を作業フォルダの中の <code>MeetingMinutesFiles/</code> に置き、外枠（説明・ひな形・サンプル）だけを GitHub で管理する形にした。REQ-M02・M41・E04 を変更し、REQ-M09〜M10・M59 と表 M-6 を追加。未決事項 2 を決定（GitHub Issue #35・#4））</li>
 <li>前の版：Ver1.4（2026/12/14。3章の印の付け方を決定し、REQ-N10 を追加（GitHub Issue #1））</li>
@@ -852,6 +853,11 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>会議の開始・終了の決め方</td>
 <td>会議情報ファイルに、録音の中の位置（再生したときの時間）を書く。空欄なら全体を会議中とする</td>
 </tr>
+<tr>
+<td>4</td>
+<td>補完する発話区間の最短の長さ</td>
+<td>3秒のままにする（2026/12/14）。3秒より短い声9か所を文字起こしし直し、記録者が聞いた結果、合っていた文は0件だった（声はあるが内容が違う 2件、声がない 7件）。1秒に縮めると処理時間も録音1本あたり約0.5〜13分延びる。値は <code>gap_min_span_sec</code> で変えられる。短い返事を拾う別の方法は GitHub Issue #59 で確かめる</td>
+</tr>
 </tbody>
 </table>
 <h3>3.2 未決事項</h3>
@@ -866,11 +872,6 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tbody>
 <tr>
 <td>1</td>
-<td>補完する発話区間の最短の長さ</td>
-<td>初めの値は今までと同じ3秒。1秒に縮めると、録音1本あたり1〜28か所増え、約0.5〜13分延びる（実測で1か所 約28秒）。拾えた9か所のうち、本物の返事がいくつあるかを記録者が聞いて決める（T-N11）</td>
-</tr>
-<tr>
-<td>2</td>
 <td>会議の開始・終了を自動で見つけるか</td>
 <td>会議の前後を含む録音が集まってから検討する</td>
 </tr>
@@ -2419,7 +2420,34 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tbody>
 </table>
 <p>使った値、会議の開始・終了（秒）、印の数は <code>.meta.json</code> の <code>suspect</code> に残す。</p>
-<p>短い返事を補完で拾う長さは「抜けの補完」シートの <code>gap_min_span_sec</code>。初めの値は3秒のまま。</p>
+<p>短い返事を補完で拾う長さは「抜けの補完」シートの <code>gap_min_span_sec</code>。初めの値は3秒のまま（要件定義書 3.1）。3秒より短い声9か所を文字起こしし直し、2026/12/14 に記録者が聞いて確かめた結果は次のとおり。</p>
+<table>
+<thead>
+<tr>
+<th>聞いた結果</th>
+<th>件数</th>
+<th>出た文の例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>合っている</td>
+<td>0</td>
+<td></td>
+</tr>
+<tr>
+<td>声はあるが内容が違う</td>
+<td>2</td>
+<td>「感じだったんですよ」</td>
+</tr>
+<tr>
+<td>声がない（作られた文）</td>
+<td>7</td>
+<td>「はい」「うん」「おやすみなさい」</td>
+</tr>
+</tbody>
+</table>
+<p>「はい」「うん」のような、ありそうな返事も、声のない所から作られていた。9件のうち4件は今の基準では印が付かないので、短い区間まで補うと、印のない誤った文が議事録に渡る。9か所は録音4本の抜粋で、数は少ない。</p>
 <p>文字起こしし直す時間は、区間の長さではなく回数で決まる（Whisper は短い音声も30秒分に伸ばして計算するため）。2026/12/14 の実測（録音4本の抜粋、この PC）：</p>
 <table>
 <thead>
@@ -2454,7 +2482,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </table>
 <ul>
 <li>最短を1秒に縮めると、過去の録音16本では1本あたり1〜28か所増える。約0.5〜13分延びる計算になる。</li>
-<li>つなげると回数は減るが、4か所を1つにつなげた録音では、別々なら出た「はい」「うん」が消えた。短い返事を拾う目的に合わないので使わない。</li>
+<li>つなげると回数は減るが、4か所をつなげた録音で出た文は1つだけだった。短い区間を補わないことにしたので使わない。</li>
 <li>やり直しなしにしても速くならないので使わない。</li>
 </ul>
 <p>時間を抑えたいときは、同じシートの <code>gap_limit_min</code>（直す合計時間の上限。分。初めの値 0＝上限なし）を使う。上限を決めると長い区間から先に直し、上限に達したら残りは直さない。直さなかった区間は元の文を残し、時刻を画面と <code>.meta.json</code> の <code>gap_fill.skipped_by_limit</code> に出す。1つの区間の途中では止めないので、上限を少し超えることがある。</p></div></details><details id="spec-確認用ファイルの名前" class="doc"><summary>仕様書：確認用ファイルの名前</summary><div class="doc-body"><ul>
@@ -2900,7 +2928,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.8（2026/12/14。2章の実装に合わせて状態とテストコードを書いた。T-M21 の確かめ方を「会議の区分」に合わせた（GitHub Issue #4・#35））</li>
+<li>版数：Ver1.9（2026/12/14。3章の T-N11 の結果を記録（GitHub Issue #1））</li>
+<li>前の版：Ver1.8（2026/12/14。2章の実装に合わせて状態とテストコードを書いた。T-M21 の確かめ方を「会議の区分」に合わせた（GitHub Issue #4・#35））</li>
 <li>前の版：Ver1.7（2026/12/14。8章に確認用ファイルの名前の T-F01〜T-F06 を追加（GitHub Issue #61））</li>
 <li>前の版：Ver1.5（2026/12/14。保管場所の中身を GitHub に上げないことを確かめる T-M81〜T-M88 を追加し、T-M01・T-M02 を変更（GitHub Issue #35・#4））</li>
 <li>前の版：Ver1.4（2026/12/14。3章の T-N06・T-N08〜T-N10 を実装に合わせて具体化し、T-N12 を追加（GitHub Issue #1））</li>
@@ -3527,7 +3556,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>REQ-N09</td>
 <td>人</td>
 <td>短い返事を含む録音で、最短の長さを変えた前後の文字起こしを聞き比べる</td>
-<td>取り戻せた返事と、増えた作られた文の数が記録され、記録者が値を決めている</td>
+<td>取り戻せた返事と、増えた作られた文の数が記録され、記録者が値を決めている。結果（2026/12/14）：3秒より短い9か所で、取り戻せた返事 0、作られた文・内容の違う文 9。3秒のままに決定</td>
 </tr>
 <tr>
 <td>T-N12</td>
@@ -11402,7 +11431,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 </tr>
 <tr>
 <td>関連</td>
-<td>ISSUE-011（抜けの補完）、ISSUE-019（ノイズ）、src/fill_gaps.py、GitHub Issue #1、REQ-N01〜N10、T-N01〜T-N11、docs/verification/Issue1_作られた文を見分ける基準の比較_20261213.md</td>
+<td>ISSUE-011（抜けの補完）、ISSUE-019（ノイズ）、src/fill_gaps.py、GitHub Issue #1、REQ-N01〜N10、T-N01〜T-N12、docs/verification/Issue1_作られた文を見分ける基準の比較_20261213.md</td>
 </tr>
 </tbody>
 </table>
@@ -11468,7 +11497,8 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <h2>決定内容</h2>
 <p>2026/12/13：信頼度の保存だけを先に入れた（REQ-N01・N02）。見分ける基準の値と印の使い方は、この後で決めた。</p>
 <p>2026/12/13（記録者の方針）：本物の短い返事を落とさないことを、作られた文を減らすことより優先する（REQ-N06）。会議の前後は厳しく、会議中はゆるくする（REQ-N07）。基準の値は設定で変えられるようにする（REQ-N08）。会議の前後の印の付いた文は、議事録に渡すテキストから外し、<code>.json</code> には残す（要件定義書 3.1）。</p>
-<p>2026/12/13：上の方針で印を付ける機能を作った（<code>src/suspect.py</code>）。検証データで、会議中の声がない文 26件中19件に印が付き、本物 211件への誤った印は 0件。新しい録音で基準の値を確かめるまで「検討中」のままにする。</p></div></details><details id="issue-022" class="doc"><summary>ISSUE-022　2名の会議で話者分離がほぼ機能しない（検討中）</summary><div class="doc-body"><table>
+<p>2026/12/13：上の方針で印を付ける機能を作った（<code>src/suspect.py</code>）。検証データで、会議中の声がない文 26件中19件に印が付き、本物 211件への誤った印は 0件。新しい録音で基準の値を確かめるまで「検討中」のままにする。</p>
+<p>2026/12/14：3秒より短い声9か所を文字起こしし直し、記録者が聞いた結果、合っていた文は0件（声はあるが内容が違う 2件、声がない 7件）。補完する最短の長さは3秒のままにする（要件定義書 3.1）。短い返事を別の方法で拾えるかは ISSUE-044（GitHub Issue #59）で確かめる。</p></div></details><details id="issue-022" class="doc"><summary>ISSUE-022　2名の会議で話者分離がほぼ機能しない（検討中）</summary><div class="doc-body"><table>
 <thead>
 <tr>
 <th>項目</th>
