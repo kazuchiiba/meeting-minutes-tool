@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>文字起こしの方法の比較</title>
-<meta name="claude:search" content="会議の録音を文字にする方法を比べたレポート。今のエンジン、sherpa-onnx、WhisperX について、結論と理由、測った数字、文字起こしを読み比べた評価、限界、次に決めることをまとめている。青い見出しの帯、棒グラフ、表で構成。別名：文字起こしエンジン比較レポート。">
+<meta name="claude:search" content="会議の録音を文字にする方法を比べたレポート。今のエンジン、sherpa-onnx、WhisperX について、結論と理由、測った数字、文字起こしを読み比べた評価、限界、残っていることをまとめている。青い見出しの帯、棒グラフ、表で構成。別名：文字起こしエンジン比較レポート。">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#10131f,#eef1fb);--sub:light-dark(#4a5068,#aab2cc);--pale:light-dark(#eef2ff,#141a30);--line:light-dark(#cfd6ee,#2c3557);--bar:light-dark(#1240e0,#6d8cff);--top:light-dark(#1240e0,#15307f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -31,15 +31,15 @@ th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;verti
 <p>sherpa-onnx と WhisperX を、同じ録音・同じ PC で今のエンジンと比べました。どちらも、入れ替えるほどの利点は確かめられませんでした。ただし、それぞれ一部だけ取り入れる価値がありそうな点が見つかっています。</p>
 <p>2026年12月14日時点。関係する課題：<a href="https://github.com/kazuchiiba/meeting-minutes-tool/issues/42">#42 sherpa-onnx</a>、<a href="https://github.com/kazuchiiba/meeting-minutes-tool/issues/44">#44 WhisperX</a>、<a href="https://github.com/kazuchiiba/meeting-minutes-tool/pull/57">PR 57</a></p>
 </header>
-<nav><a href="#verdict">結論と理由</a><a href="#numbers">測った数字</a><a href="#reading">読み比べた評価</a><a href="#limits">限界</a><a href="#next">次に決めること</a></nav>
+<nav><a href="#verdict">結論と理由</a><a href="#numbers">測った数字</a><a href="#reading">読み比べた評価</a><a href="#limits">限界</a><a href="#next">残っていること</a></nav>
 
 <section class="band" id="verdict"><h2>結論と、その理由</h2>
-<p>これは私（Claude）の推奨で、まだ決定ではありません。</p>
-<table class="stack"><thead><tr><th>方法</th><th>推奨</th><th>理由</th></tr></thead><tbody>
-<tr><th>今のエンジン<br>（faster-whisper）</th><td data-l="推奨">続ける</td><td data-l="理由">文がいちばん読みやすく、専門用語の誤りも少ない。弱点は、短い返事の約3割が落ちることと、静かな所に決まり文句などを書くこと。</td></tr>
-<tr><th>sherpa-onnx で同じ Whisper を動かす</th><td data-l="推奨">使わない</td><td data-l="理由">同じ音を延々と繰り返す、文が途中で切れる、が多発した。速くもならなかった。</td></tr>
-<tr><th>sherpa-onnx で軽いモデルを動かす<br>（4種類）</th><td data-l="推奨">入れ替えない。抜けを補う役としては調べる</td><td data-l="理由">速く、短い返事もよく拾う。一方で用語が音の似た別の語になりやすく、そのまま議事録の元にすると直しが増える。拾った文が本当の発言かは、人がまだ聞いていない。</td></tr>
-<tr><th>WhisperX</th><td data-l="推奨">入れ替えない。区切り直す考え方だけ試す</td><td data-l="理由">心配していた「短い返事が大きく減る」ことは起きなかったが、拾える量も増えなかった。時間は2倍以上かかり、何人もの発言が1つの長い文にまとまる。</td></tr>
+<p>エンジンは今のまま続け、sherpa-onnx と WhisperX には入れ替えないことを、記録者が2026年12月14日に決めました。下の表は、その元になった私（Claude）の評価です。</p>
+<table class="stack"><thead><tr><th>方法</th><th>結論</th><th>理由</th></tr></thead><tbody>
+<tr><th>今のエンジン<br>（faster-whisper）</th><td data-l="結論">続ける</td><td data-l="理由">文がいちばん読みやすく、専門用語の誤りも少ない。弱点は、短い返事の約3割が落ちることと、静かな所に決まり文句などを書くこと。</td></tr>
+<tr><th>sherpa-onnx で同じ Whisper を動かす</th><td data-l="結論">使わない</td><td data-l="理由">同じ音を延々と繰り返す、文が途中で切れる、が多発した。速くもならなかった。</td></tr>
+<tr><th>sherpa-onnx で軽いモデルを動かす<br>（4種類）</th><td data-l="結論">入れ替えない。抜けを補う役としては調べる</td><td data-l="理由">速く、短い返事もよく拾う。一方で用語が音の似た別の語になりやすく、そのまま議事録の元にすると直しが増える。拾った文が本当の発言かは、人がまだ聞いていない。</td></tr>
+<tr><th>WhisperX</th><td data-l="結論">入れ替えない。区切り直す考え方だけ試す</td><td data-l="理由">心配していた「短い返事が大きく減る」ことは起きなかったが、拾える量も増えなかった。時間は2倍以上かかり、何人もの発言が1つの長い文にまとまる。</td></tr>
 </tbody></table>
 <p class="note">faster-whisper も sherpa-onnx も「モデルを動かすエンジン」です。WhisperX は、今と同じ faster-whisper を使い、その前後のやり方（先に声を切り出す、細かい時刻を付ける）を変えた道具です。</p>
 </section>
@@ -103,10 +103,10 @@ th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;verti
 <li><b>処理時間は目安。</b>測定中、PC のメモリ（8GB）が不足していました。公開音声は読み上げなので、会議より易しい条件です。</li>
 </ul></section>
 
-<section class="band pale" id="next"><h2>次に決めること</h2>
+<section class="band pale" id="next"><h2>残っていること</h2>
 <ol>
-<li><b>軽いモデルだけが拾えた38か所を、記録者が聞いて確かめるか。</b>本当の発言が多ければ、抜けの補完に使う案を検討します。少なければ、sherpa-onnx の検討はここで終えられます。</li>
-<li><b>今のエンジンの単語ごとの時刻で、話者の変わり目を区切り直す試しをするか。</b>話者の取り違えが減るかを測ってから、採用を決めます。</li>
+<li><b>軽いモデルを、抜けた短い返事を補う役に使えるか。</b>記録者が音声を聞き、本物の発言の多さと、余計な文の多さの両方を見て決めます。<a href="https://github.com/kazuchiiba/meeting-minutes-tool/issues/59">#59</a> で続けます。</li>
+<li><b>今のエンジンの単語ごとの時刻で、話者の変わり目を区切り直す案。</b>まだ試していません。やると決まったら、新しい課題にします。</li>
 </ol>
 <p>ツールの動作は何も変えていません。会議の録音は PC の中だけで処理し、外部には送っていません。</p></section>
 <script>{
