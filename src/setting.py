@@ -9,6 +9,7 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
+from errors import ToolError
 from paths import GLOSSARY, ROOT
 
 SETTING = ROOT / "setting" / "setting.xlsx"
@@ -75,6 +76,12 @@ DEFAULTS = {
     "timezone_hours": 9.0,  # 共通：録音の開始日時を表す時差（日本時間）
     "keep_awake": "する",  # 共通：処理中に PC のスリープを止めるか
     "publish_max_mb": 5.0,  # 共通：公開前の検査のファイルの大きさの上限（MB。5 より大きくはできない。REQ-V13）
+    # お知らせと再開（GitHub Issue #73。REQ-R17〜R21）
+    "error_popup": "出す",  # ユーザー・システム管理者が直すエラーを、窓で知らせるか
+    "notify_user_mail": "",  # ユーザーへの通知メールの宛先（送り方が決まるまでは登録だけ）
+    "notify_admin_mail": "",  # システム管理者への通知メールの宛先（同上）
+    "auto_resume": "する",  # 途中で止まった処理を、自動で続きから行うか
+    "auto_resume_limit": 3,  # 同じ録音を自動で続けて再開する回数の上限（止まり続ける録音で、ほかの作業をふさがないため）
     # 作られた文の見分け（GitHub Issue #1。REQ-N08。根拠は docs/verification/Issue1_作られた文を見分ける基準の比較_20261213.md）
     "suspect_mark": "付ける",  # 作られた文らしい文に印を付けるか
     "suspect_logprob_in": -1.1,  # 会議中：Whisper の自信の度合いがこれ未満の文に印を付ける
@@ -97,6 +104,7 @@ DEFAULTS = {
 }
 # 数値の項目の入力できる値（下限, 上限）。既定値が整数の項目は整数だけ（REQ-V03・V04）
 RANGES = {
+    "auto_resume_limit": (1, 10),
     "body_top_n": (1, 10),
     "body_weight_people": (0.0, 1.0),
     "body_weight_name": (0.0, 1.0),
@@ -154,6 +162,8 @@ RANGES = {
 DO, DONT = "する", "しない"
 GIVE, NOT_GIVE = "渡す", "渡さない"
 CHOICES = {
+    "error_popup": ("出す", "出さない"),
+    "auto_resume": (DO, DONT),
     "whisper_glossary": (GIVE, NOT_GIVE),
     "diar_enabled": (DO, DONT),
     "voice_match": ("使う", "使わない"),
@@ -176,6 +186,7 @@ DEFAULT_MODELS = {
     "haiku": ("Claude", "haiku", True),
     "書き手と同じ": ("Claude", "", True),
 }
+PRIVATE = ("notify_user_mail", "notify_admin_mail")  # GitHub に上げるときに空欄にする項目（REQ-R21）
 WINDOW_SEC = 10.0  # pyannote/segmentation-3.0 の窓の長さ
 # 範囲から外れたときに、メッセージに足す説明
 RANGE_NOTES = {"publish_max_mb": "5MB より大きくできません。上限を大きくするときは、PR で記録者の OK を取ってからコードの範囲を変えてください"}
@@ -212,7 +223,7 @@ def number(key: str, values: dict | None = None) -> int | float:
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not lo <= v <= hi or (whole and not float(v).is_integer()):
         kind = "整数" if whole else "数"
         note = f"。{RANGE_NOTES[key]}" if key in RANGE_NOTES else ""
-        raise SystemExit(f"{SETTING.name}：{key} は {lo:g}〜{hi:g} の{kind}で指定してください（今の値 {v}）{note}")
+        raise ToolError("S101", f"{SETTING.name}：{key} は {lo:g}〜{hi:g} の{kind}で指定してください（今の値 {v}）{note}")
     return int(v) if whole else float(v)
 
 
@@ -221,7 +232,7 @@ def choice(key: str, values: dict | None = None) -> str:
     values = values or load()
     v = str(values[key]).strip()
     if v not in CHOICES[key]:
-        raise SystemExit(f"{SETTING.name}：{key} は {' / '.join(CHOICES[key])} で指定してください（今の値 {v}）")
+        raise ToolError("S101", f"{SETTING.name}：{key} は {' / '.join(CHOICES[key])} で指定してください（今の値 {v}）")
     return v
 
 
@@ -230,7 +241,7 @@ def text(key: str, values: dict | None = None) -> str:
     values = values or load()
     v = str(values[key]).strip()
     if not v:
-        raise SystemExit(f"{SETTING.name}：{key} が空です")
+        raise ToolError("S101", f"{SETTING.name}：{key} が空です")
     return v
 
 
@@ -284,13 +295,13 @@ def diar_models(path: Path = SETTING) -> dict:
         except (TypeError, ValueError):
             version = None
         if not call or not venv or version not in PYANNOTE_VERSIONS:  # 3.5 などは版にない
-            raise SystemExit(f"{SETTING.name}：「話者分離モデル一覧」の「{name}」は、呼び出し名・実行環境と、"
-                             f"pyannote の版（{' / '.join(map(str, PYANNOTE_VERSIONS))}）を書いてください")
+            raise ToolError("S102", f"{SETTING.name}：「話者分離モデル一覧」の「{name}」は、呼び出し名・実行環境と、"
+                                    f"pyannote の版（{' / '.join(map(str, PYANNOTE_VERSIONS))}）を書いてください")
         if name in models:
-            raise SystemExit(f"{SETTING.name}：「話者分離モデル一覧」に「{name}」が2行あります")
+            raise ToolError("S102", f"{SETTING.name}：「話者分離モデル一覧」に「{name}」が2行あります")
         models[name] = (call, venv, int(version))
     if not models:
-        raise SystemExit(f"{SETTING.name}：「話者分離モデル一覧」にモデルが1つもありません")
+        raise ToolError("S102", f"{SETTING.name}：「話者分離モデル一覧」にモデルが1つもありません")
     return models
 
 
@@ -300,7 +311,7 @@ def venv_for_version(version: int, models: dict | None = None) -> str:
     for _, venv, v in models.values():
         if v == version:
             return venv
-    raise SystemExit(f"{SETTING.name}：「話者分離モデル一覧」に pyannote {version} のモデルがありません")
+    raise ToolError("S102", f"{SETTING.name}：「話者分離モデル一覧」に pyannote {version} のモデルがありません")
 
 
 def diar_model(values: dict | None = None, models: dict | None = None) -> str:
@@ -309,7 +320,7 @@ def diar_model(values: dict | None = None, models: dict | None = None) -> str:
     models = models or diar_models()
     name = str(values["diar_model"]).strip()  # Excel では 3.1 が数値になることがある
     if name not in models:
-        raise SystemExit(f"{SETTING.name}：「話者分離のモデル」は {' / '.join(models)} で指定してください（今の値 {name}）")
+        raise ToolError("S102", f"{SETTING.name}：「話者分離のモデル」は {' / '.join(models)} で指定してください（今の値 {name}）")
     return name
 
 
@@ -324,7 +335,7 @@ def diarize_args(values: dict | None = None, models: dict | None = None) -> list
     mcs = values["diar_min_cluster_size"]
     if str(mcs).strip() != AUTO:
         if not (isinstance(mcs, (int, float)) and float(mcs).is_integer() and mcs >= 2):
-            raise SystemExit(f"{SETTING.name}：最低特徴量数は「{AUTO}」か 2 以上の整数で指定してください（今の値 {mcs}）")
+            raise ToolError("S101", f"{SETTING.name}：最低特徴量数は「{AUTO}」か 2 以上の整数で指定してください（今の値 {mcs}）")
         if version == 3:
             args += ["--min-cluster-size", str(int(mcs))]
         else:
@@ -361,12 +372,12 @@ def diarize_enabled(info_file: Path | None, values: dict | None = None) -> tuple
         try:
             codes = parse_list(info.get("会議の種類"))
         except ValueError as e:
-            raise SystemExit(f"会議情報ファイル：{e}")
+            raise ToolError("U205", f"会議情報ファイル：{e}")
         if diarize_by_default(codes):
             return True, f"会議の種類（{'、'.join(label(c) for c in codes)}）の既定でする"
     choice = choice or str(values["diar_enabled"]).strip()
     if choice not in (DO, DONT):
-        raise SystemExit(f"{source}：「話者分離」は「{DO}」か「{DONT}」で指定してください（今の値 {choice}）")
+        raise ToolError("S101" if source == SETTING.name else "U204", f"{source}：「話者分離」は「{DO}」か「{DONT}」で指定してください（今の値 {choice}）")
     return choice == DO, f"{source}の設定で{choice}"
 
 
@@ -411,7 +422,8 @@ def whisper_hotwords(info_file: Path | None, values: dict | None = None) -> tupl
     if choice == NOT_GIVE:
         return None, f"{source}の設定で渡さない"
     if choice != GIVE:
-        raise SystemExit(f"{source}：「Whisper に用語集を渡す」は「{GIVE}」か「{NOT_GIVE}」で指定してください（今の値 {choice}）")
+        raise ToolError("S101" if source == SETTING.name else "U204",
+                        f"{source}：「Whisper に用語集を渡す」は「{GIVE}」か「{NOT_GIVE}」で指定してください（今の値 {choice}）")
     max_chars = number("whisper_glossary_max_chars", values)
 
     words = list(info.get("参加者", []))
@@ -453,10 +465,10 @@ def pick_model(key: str, name: str, path: Path = SETTING) -> tuple[str, str]:
     """「モデル一覧」シートから、使えるモデルの (提供元, 呼び出し名) を返す。ない・「使えない」なら止める。"""
     models = model_list(path)
     if name not in models:
-        raise SystemExit(f"{SETTING.name}：{key} のモデル「{name}」が「モデル一覧」シートにありません（{' / '.join(models)}）")
+        raise ToolError("S103", f"{SETTING.name}：{key} のモデル「{name}」が「モデル一覧」シートにありません（{' / '.join(models)}）")
     provider, call, usable = models[name]
     if not usable:
-        raise SystemExit(f"{SETTING.name}：{key} のモデル「{name}」は「モデル一覧」シートで「使えない」になっています")
+        raise ToolError("S103", f"{SETTING.name}：{key} のモデル「{name}」は「モデル一覧」シートで「使えない」になっています")
     return provider, call
 
 
@@ -468,13 +480,13 @@ def review_agent(values: dict | None = None) -> tuple[bool, str | None, str | No
     values = values or load()
     use = str(values["review_agent"]).strip()
     if use not in CHOICES["review_agent"]:
-        raise SystemExit(f"{SETTING.name}：「レビュー Agent を使う」は「使う」か「使わない」で指定してください（今の値 {use}）")
+        raise ToolError("S101", f"{SETTING.name}：「レビュー Agent を使う」は「使う」か「使わない」で指定してください（今の値 {use}）")
     if use == "使わない":
         return False, None, None, f"{SETTING.name}の設定で使わない"
     name = str(values["review_model"]).strip()
     provider, call = pick_model("review_model", name)
     if provider == "OpenAI" and (not call or call.startswith("（")):
-        raise SystemExit(f"{SETTING.name}：モデル「{name}」（OpenAI）の呼び出し名に、OpenAI のモデル名を書いてください")
+        raise ToolError("S103", f"{SETTING.name}：モデル「{name}」（OpenAI）の呼び出し名に、OpenAI のモデル名を書いてください")
     return True, provider, (call or None), f"{SETTING.name}の設定で使う（{name}：{provider} {call or '書き手と同じ'}）"
 
 
@@ -496,7 +508,7 @@ def section_writer(path: Path = SETTING) -> str | None:
     name = str(load(path)["section_writer_model"]).strip()
     provider, call = pick_model("section_writer_model", name, path)
     if provider != "Claude":
-        raise SystemExit(f"{SETTING.name}：section_writer_model は提供元が Claude のモデルを選んでください（今の値 {name}：{provider}）")
+        raise ToolError("S103", f"{SETTING.name}：section_writer_model は提供元が Claude のモデルを選んでください（今の値 {name}：{provider}）")
     return call or None
 
 
@@ -521,13 +533,16 @@ def time_ratios(values: dict | None = None) -> tuple[dict, dict]:
     for f in (ROOT / "transcripts").glob("*/*.timing.json"):
         meta = f.with_name(f.name.replace(".timing.json", ".meta.json"))
         try:
-            sec = json.loads(meta.read_text(encoding="utf-8")).get("audio_duration_sec")
+            record = json.loads(meta.read_text(encoding="utf-8"))
+            sec = record.get("audio_duration_sec")
             steps = json.loads(f.read_text(encoding="utf-8")).get("steps", [])
         except (OSError, ValueError):
             continue
         if not sec:
             continue
         for s in steps:
+            if s.get("step") == "① 文字起こし" and record.get("resumed_from_sec"):  # 続きの分だけの時間なので数えない
+                continue
             if s.get("step") in defaults and "elapsed_min" in s and s.get("returncode", 0) == 0:
                 found.setdefault(s["step"], []).append(s["elapsed_min"] * 60 / sec)
     ratios = {k: (statistics.median(found[k]) if found.get(k) else v) for k, v in defaults.items()}

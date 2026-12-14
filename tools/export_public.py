@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 from archive import ARCHIVE, FRAME  # noqa: E402
 from paths import move_into  # noqa: E402
-from setting import publish_max_bytes
+from setting import PRIVATE, publish_max_bytes  # noqa: E402
 
 REPO = "meeting-minutes-tool"
 DEST = ROOT.parent / "GitHub_Repositories" / f"{REPO}-public"
@@ -176,6 +176,11 @@ def write_xlsx(src: Path, dst: Path, table) -> None:
 
     wb = load_workbook(src)
     for ws in wb.worksheets:
+        header = [c.value for c in ws[1]]
+        if "キー" in header and "設定値" in header:
+            for row in ws.iter_rows(min_row=2):
+                if row[header.index("キー")].value in PRIVATE:  # 通知メールの宛先は上げない
+                    row[header.index("設定値")].value = None
         ws.title = anonymize(ws.title, table)
         for row in ws.iter_rows():
             for c in row:

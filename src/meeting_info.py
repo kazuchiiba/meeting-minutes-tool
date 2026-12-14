@@ -19,6 +19,8 @@ import re
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from errors import ToolError, step_main
+
 ROOT = Path(__file__).resolve().parent.parent
 WEEKDAYS = "月火水木金土日"
 FIELDS = ["会議名", "日時", "場所", "会議の種類", "記録者", "参加者", "資料", "会議の開始位置", "会議の終了位置", "話者分離", "Whisperに用語集を渡す", "Whisperに渡す追加の語"]
@@ -173,7 +175,7 @@ def position(value: str, field: str) -> float | None:
     if not value:
         return None
     if not re.fullmatch(r"\d{1,2}:[0-5]\d(:[0-5]\d)?", value := value.replace("：", ":")):
-        raise SystemExit(f"会議情報ファイル：「{field}」は「4:40」「1:02:30」の形で書いてください（今の値 {value}）")
+        raise ToolError("U202", f"会議情報ファイル：「{field}」は「4:40」「1:02:30」の形で書いてください（今の値 {value}）")
     seconds = 0
     for part in value.split(":"):
         seconds = seconds * 60 + int(part)
@@ -187,7 +189,7 @@ def meeting_range(path: Path) -> tuple[float | None, float | None]:
     info = parse(path.read_text(encoding="utf-8"))
     start, end = (position(info[f], f) for f in ("会議の開始位置", "会議の終了位置"))
     if start is not None and end is not None and start >= end:
-        raise SystemExit("会議情報ファイル：「会議の終了位置」は「会議の開始位置」より後にしてください")
+        raise ToolError("U203", "会議情報ファイル：「会議の終了位置」は「会議の開始位置」より後にしてください")
     return start, end
 
 
@@ -197,8 +199,8 @@ def check_meeting_range(path: Path, seconds: float | None) -> None:
     if start is None and end is None:
         return
     if seconds and max(start or 0, end or 0) > seconds:
-        raise SystemExit("会議情報ファイル：「会議の開始位置」「会議の終了位置」が録音の長さ"
-                         f"（{seconds / 60:.0f}分）を超えています。時計の時刻ではなく、録音を再生したときの時間を書いてください")
+        raise ToolError("U203", "会議情報ファイル：「会議の開始位置」「会議の終了位置」が録音の長さ"
+                                f"（{seconds / 60:.0f}分）を超えています。時計の時刻ではなく、録音を再生したときの時間を書いてください")
     before = f"録音の最初の {start / 60:.1f}分" if start else ""
     after = f"録音の {end / 60:.1f}分 より後" if end is not None else ""
     print(f"会議の前後とみなす部分：{'、'.join(x for x in (before, after) if x) or 'なし'}（作られた文らしい文を議事録に渡しません）", flush=True)
@@ -266,7 +268,7 @@ def main() -> None:
         return
 
     if not path.exists():
-        raise SystemExit(f"会議情報ファイルがありません：{path}（init で作成し、記録者に記入してもらう）")
+        raise ToolError("U201", f"会議情報ファイルがありません：{path}（init で作成し、記録者に記入してもらう）")
     info = parse(path.read_text(encoding="utf-8"))
     if not info["会議名"]:
         info["会議名"] = args.audio.stem  # 空欄なら入力ファイル名を使う
@@ -279,7 +281,7 @@ def main() -> None:
     try:
         codes = parse_list(info["会議の種類"])
     except ValueError as e:
-        raise SystemExit(f"会議情報ファイル：{e}（記録者に確認する）")
+        raise ToolError("U205", f"会議情報ファイル：{e}（記録者に確認する）")
     print(f"会議の種類（パターン）：{'、'.join(label(c) for c in codes)}{'' if info['会議の種類'] else '（空欄のため汎用）'}")
     edited = info["会議名"] != args.audio.stem
     print(f"タイトル：{'記録者が付けた会議名を使う' if edited else '会議名が既定のまま（【会議要旨】から付ける）'}")
@@ -295,4 +297,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    step_main(main)

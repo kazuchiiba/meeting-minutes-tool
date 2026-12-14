@@ -42,6 +42,7 @@ from docx import Document
 from docx.enum.text import WD_BREAK, WD_COLOR_INDEX
 from docx.text.paragraph import Paragraph
 
+from errors import ToolError, step_main
 from paths import OLD, archive_old_docx, meeting_folder_of
 from patterns import for_meeting, label, parse_list
 
@@ -291,7 +292,7 @@ def main() -> None:
     try:
         codes = parse_list(args.type)
     except ValueError as e:
-        raise SystemExit(str(e))
+        raise ToolError("U205", str(e))
     meetings = parse(args.md.read_text(encoding="utf-8"))["meetings"]
     for i, m in enumerate(meetings):
         print(f"会議{i + 1}：{label(for_meeting(codes, i))}　{m['title']}")
@@ -301,4 +302,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    step_main(main)

@@ -21,6 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
 
+from errors import ToolError, step_main
 from meeting_info import info_path, parse, update_table
 from merge_speakers import fingerprint, fmt_ts, merge, split_path
 from paths import ROOT, transcript_stem
@@ -29,8 +30,8 @@ from voice_store import (
     LIVE,
     MATCH,
     MIC,
-    SPLIT_HINT,
     NEW,
+    SPLIT_HINT,
     UNSURE,
     VOICES,
     clean_name,
@@ -62,7 +63,7 @@ const send=(path,data)=>fetch(path+location.search,{method:'POST',headers:{'Cont
 const state=t=>document.getElementById('state').textContent=t;
 const known=$('#people option').map(o=>o.value),clean=n=>n.trim().replace(/(さん|様)$/,'').trim();
 const problems=d=>d.flatMap(g=>{const v=Object.values(g.clips),use=v.includes('use');
- return v.includes('')?[g.id+'：まだ選んでいない音声があります']:use&&!clean(g.name)?[g.id+'：名前が入っていません']:[]});
+ return v.includes('')?[g.id+'：まだ選んでいない音声があります（U304）']:use&&!clean(g.name)?[g.id+'：名前が入っていません（U304）']:[]});
 // 迷う発言の選択肢に、上の欄の今の名前を出す
 const rename=()=>$('[name=name]').forEach(i=>{const id=i.closest('section').dataset.id,n=clean(i.value);
  $('input[value="'+id+'"]+span').forEach(e=>e.textContent=id+'（'+(n?n+'さん':'名前の分からない声')+'）')});rename();
@@ -163,12 +164,12 @@ def confirm(voices: Path, audio: Path, data: dict, answers: list[dict]) -> str:
     for g in data["groups"]:
         a = given[g["id"]]
         if not all(a["clips"][c["file"]] in ("use", "skip") for c in g["clips"]):
-            raise ValueError(f"{g['id']} に、まだ選んでいない音声があります")
+            raise ValueError(f"{g['id']} に、まだ選んでいない音声があります（U304）")
         clips = [{**c, "use": a["clips"][c["file"]] == "use"} for c in g["clips"]]
         name = clean_name(a["name"])
         if any(c["use"] for c in clips):
             if not name:
-                raise ValueError(f"{g['id']} に名前がありません")
+                raise ValueError(f"{g['id']} に名前がありません（U304）")
             names[g["id"]] = name
         if a["type"] not in (LIVE, MIC):
             raise ValueError("音の種類が違います")
@@ -267,16 +268,16 @@ def ensure_candidates(audio: Path, voices: Path = VOICES) -> None:
     """今の話者分離の結果と、今の「混ざった話者を声で分ける」の設定で作った候補がなければ、先に照合する。"""
     source = Path(f"{transcript_stem(audio.stem)}.diarization.json")
     if not source.exists():
-        raise SystemExit("確認する声がありません（話者分離をした会議だけが対象です）")
+        raise ToolError("A102", "確認する声がありません（話者分離をした会議だけが対象です）")
     found = read_json(review_dir(voices, audio.stem) / "候補.json", {})
     if found.get("diarization") == fingerprint(source) and found.get("split") == voice_split_enabled():
         return
     command = voice_match_command(audio)
     if not Path(command[0]).exists():
-        raise SystemExit(f"声の照合に使う {Path(command[0]).parents[1].name} がありません。README の「環境の作り方」で作ってください")
+        raise ToolError("S201", f"声の照合に使う {Path(command[0]).parents[1].name} がありません。README の「環境の作り方」で作ってください")
     print("今の話者分離の結果と設定に合う候補がないので、先に声の照合をします（数分かかります）", flush=True)
     if subprocess.run(command, cwd=ROOT, env={**os.environ, "PYTHONUTF8": "1"}, check=False).returncode:
-        raise SystemExit("声の照合が失敗しました。上の表示を確かめてください")
+        raise ToolError("A101", "声の照合が失敗しました。上の表示を確かめてください")
 
 
 def main() -> None:
@@ -296,4 +297,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    step_main(main)

@@ -34,7 +34,8 @@ from pyannote.audio import Pipeline  # noqa: E402
 
 from audio_io import SAMPLE_RATE, load_audio  # noqa: E402
 from diar_timing import DEFAULT_STEP, StageTimer, configure, set_step  # noqa: E402
-from merge_speakers import merge  # noqa: E402
+from errors import ToolError, step_main  # noqa: E402
+from merge_speakers import first_path, first_result, merge, write_work  # noqa: E402
 from paths import transcript_stem  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -49,6 +50,8 @@ def load_pipeline(pipeline_name: str, version: int, step: float, min_cluster_siz
     token = os.environ.get("HF_TOKEN") or True  # なければ `hf auth login` で保存したトークンを使う
     if version == 3:
         pipeline = Pipeline.from_pretrained(pipeline_name, use_auth_token=token)
+        if pipeline is None:  # pyannote 3 は、利用の許可がないときに例外を出さず None を返す
+            raise ToolError("S202")
         min_cluster_size = configure(pipeline, step, min_cluster_size)
     else:
         pipeline = Pipeline.from_pretrained(pipeline_name, token=token)
@@ -88,6 +91,8 @@ def main() -> None:
     ]
     Path(f"{stem}.diarization.json").write_text(json.dumps(turns, ensure_ascii=False, indent=1), encoding="utf-8")
 
+    if first_path(stem).exists():  # 話者分離だけをやり直すとき：③で直した文ではなく、①の結果に話者を付ける
+        write_work(stem, first_result(stem))
     merge(stem)
 
     meta_path = Path(f"{stem}.meta.json")
@@ -108,4 +113,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    step_main(main)

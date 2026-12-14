@@ -25,6 +25,7 @@ import math
 import re
 from pathlib import Path
 
+from errors import ToolError, step_main
 from paths import move_into, transcript_stem
 from setting import load, number, section_writer, split_chars
 
@@ -87,7 +88,7 @@ def main() -> None:
     stem = transcript_stem(args.name)
     src = args.source or next((p for p in (Path(f"{stem}.speakers.txt"), Path(f"{stem}.txt")) if p.exists()), None)
     if src is None or not src.exists():
-        raise SystemExit(f"文字起こしがありません：{stem}.speakers.txt")
+        raise ToolError("A102", f"文字起こしがありません：{stem}.speakers.txt")
     limit = args.chars or split_chars(_SETTING)
     lines = [l for l in src.read_text(encoding="utf-8").splitlines() if l.strip()]
     total = sum(len(l) for l in lines)
@@ -132,4 +133,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    step_main(main)

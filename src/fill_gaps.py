@@ -18,8 +18,9 @@ from pathlib import Path
 from faster_whisper import WhisperModel
 
 from audio_io import SAMPLE_RATE, load_audio
+from errors import step_main
 from meeting_info import info_path, meeting_range
-from merge_speakers import fmt_ts, merge, plain_lines
+from merge_speakers import first_result, fmt_ts, merge, plain_lines
 from paths import transcript_stem
 from setting import load, number
 from suspect import mark, options
@@ -105,7 +106,7 @@ def main() -> None:
     meeting = meeting_range(info_path(args.audio))  # 書き方の誤りを、時間のかかる処理の前に知らせる
 
     stem = transcript_stem(args.name or args.audio.stem)
-    segments = [s for s in json.loads(stem.with_suffix(".json").read_text(encoding="utf-8")) if not s.get("filled")]
+    segments = first_result(stem)
     audio = None
     speech_file = Path(f"{stem}.speech.json")
     vad = None
@@ -221,4 +222,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    step_main(main)

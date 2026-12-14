@@ -54,6 +54,11 @@ FIXED = {
     "suspect.FLOOR_PERCENTILE": "雑音の床の測り方。調整の強さは suspect_snr_step で変える",
     "suspect.DIGITAL_SILENCE": "録音アプリの無音処理で消された部分を除くための値",
     "suspect.FRAME": "音の大きさを測る細かさ（30ミリ秒）",
+    "errors.NO_MEMORY_WINERROR": "Windows が決めたエラー番号（メモリ不足）。調整する値ではない",
+    "errors.DISK_FULL_WINERROR": "Windows が決めたエラー番号（ディスクの空き不足）。調整する値ではない",
+    "errors.EXIT_NO_MEMORY": "Windows が決めた終了コード（メモリ不足）。調整する値ではない",
+    "errors.EXIT_CTRL_C": "Windows が決めた終了コード（Ctrl+C）。調整する値ではない",
+    "resume.STAGE": "工程の番号。名前そのもので、調整する値ではない",
     "setting.DEFAULTS": "設定の既定値そのもの（REQ-V04）",
     "setting.RANGES": "設定の入力できる値そのもの（REQ-V04）",
     "setting.DEFAULT_MODELS": "「モデル一覧」シートがないときの既定の一覧",
@@ -199,7 +204,7 @@ def test_T_V04_excel_matches_code():
         if isinstance(want, (int, float)):
             assert default == pytest.approx(want), key
         else:
-            assert str(default).strip() == want, key
+            assert str(default or "").strip() == want, key
         if key in setting.RANGES:
             lo, hi = setting.RANGES[key]
             assert allowed == f"{lo:g}〜{hi:g}", key
@@ -208,7 +213,7 @@ def test_T_V04_excel_matches_code():
     # 範囲・選べる値の表にない項目は、入力できる値の書き方を個別に確かめる
     free = {k: a for k, (_, a) in rows.items() if k not in setting.RANGES and k not in setting.CHOICES}
     assert set(free) == {"diar_min_cluster_size", "diar_model", "review_model", "section_writer_model", "whisper_model",
-                         "detect_model", "detect_venv", "whisper_language", "suspect_phrases"}
+                         "detect_model", "detect_venv", "whisper_language", "suspect_phrases", *setting.PRIVATE}
     assert free["diar_min_cluster_size"] == "「自動」または 2 以上の整数"
     assert free["diar_model"] == "「話者分離モデル一覧」シートの「名前」から1つ"
     assert free["suspect_phrases"] == "文字（「、」区切り）または「なし」"
@@ -260,6 +265,7 @@ def test_T_V08_no_secret_in_setting():
     wb = load_workbook(ROOT / "setting" / "setting.xlsx", read_only=True)
     cells = [str(c) for ws in wb.worksheets for row in ws.iter_rows(values_only=True) for c in row if c is not None]
     wb.close()
+    assert not [c for c in cells if "@" in c]  # 通知メールの宛先（REQ-R21）
     assert not [c for c in cells if re.search(r"\b(sk-|hf_)[A-Za-z0-9_-]{16,}", c)]
     assert not [k for k in setting.DEFAULTS if re.search(r"(^|_)(api_?key|key|token|secret|password)$", k, re.IGNORECASE)]
 

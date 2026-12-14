@@ -42,6 +42,7 @@ from body_candidates import (
     review_folder,
     save_candidates,
 )
+from errors import step_main
 
 MAX_BODY = 1_000_000
 CHOOSE, EDIT, REJECT, HOLD = "選ぶ", "直して選ぶ", "却下", "保留"
@@ -144,7 +145,7 @@ def confirm(root: Path, meeting: Path, data: dict, answers: dict, *, sync_paused
     """記録者が選んだ候補だけを反映する。保留と未確認は残し、却下は記録する（REQ-M45・M66〜M68・M70）。"""
     if needs_move(data, answers) and synced(root) and not sync_paused:
         return ("会議を移す候補を選んでいますが、保管場所はクラウドに同期されるフォルダにあります。同期を止めてから、"
-                "--sync-paused を付けて画面を開き直してください（選んだ内容は保存されています）")
+                "--sync-paused を付けて画面を開き直してください（選んだ内容は保存されています）（S401）")
     problem = check_answers(data, answers)
     if problem:
         return problem
@@ -268,4 +269,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    step_main(main)

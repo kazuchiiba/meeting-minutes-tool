@@ -26,6 +26,7 @@ from archive import (
     read_json,
     write_json,
 )
+from errors import ToolError, step_main
 from setting import load, number
 
 # 頻度の名前と日数（表 M-3 の頻度の書き方の決まり）。「不定期」は日数を持たない
@@ -208,11 +209,11 @@ def main() -> None:
     args = parser.parse_args()
     meeting = args.meeting.resolve()
     if not (meeting / INFO_FILE).exists():
-        raise SystemExit(f"{meeting} は保管された会議のフォルダではありません")
+        raise ToolError("U303", f"{meeting} は保管された会議のフォルダではありません")
     found = save_candidates(ARCHIVE, meeting)
     where = meeting.relative_to(ROOT) if meeting.is_relative_to(ROOT) else meeting
     print(f"候補を出しました：{where}" if found else "候補はありません")
 
 
 if __name__ == "__main__":
-    main()
+    step_main(main)
