@@ -3,6 +3,7 @@
 氏名は架空。声の特徴と音は計算で作るので、録音もモデルも使わない。
 """
 
+import ast
 import json
 import subprocess
 import sys
@@ -332,6 +333,41 @@ def test_T_A10_台帳が読めなくても文字起こしは止まらない(tmp_
     monkeypatch.setattr(run_pipeline, "load_ledger", load_ledger)
     assert run_steps(tmp_path, monkeypatch, env=True) == ["src/transcribe.py", "src/diarize.py", "src/fill_gaps.py"]
     assert "人の台帳を読めない" in capsys.readouterr().out
+
+
+def loaded_at_start(name: str, seen: set[str] | None = None) -> set[str]:
+    """src/<name>.py を起動したときに読み込む部品の名前。src の中のファイルは、読み込み先までたどる（関数の中の import は除く）。"""
+    seen = set() if seen is None else seen
+    seen.add(name)
+    path = ROOT / "src" / f"{name}.py"
+    if path.exists():
+        todo = list(ast.parse(path.read_text(encoding="utf-8")).body)
+        while todo:
+            node = todo.pop()
+            if isinstance(node, ast.Import):
+                found = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                found = [node.module]
+            else:
+                found = []
+                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    todo += ast.iter_child_nodes(node)
+            for module in {f.split(".")[0] for f in found} - seen:
+                loaded_at_start(module, seen)
+    return seen
+
+
+@pytest.mark.parametrize("name", ["voice_match", "diarize", "detect_speech"])
+def test_T_A14_話者分離の環境で動く処理は_Excel_の部品を起動時に読み込まない(name):
+    loaded = loaded_at_start(name)
+    assert {"audio_io", "paths"} <= loaded  # 読み込み先までたどれている
+    assert "openpyxl" not in loaded
+
+
+def test_T_A14_openpyxl_がなくても照合のファイルを読み込める():
+    code = "import sys; sys.modules['openpyxl'] = None; import voice_match"  # None を入れると import が失敗する
+    done = subprocess.run([sys.executable, "-c", code], cwd=ROOT / "src", capture_output=True)
+    assert done.returncode == 0, done.stderr.decode(errors="replace")
 
 
 # --- 確認画面 ------------------------------------------------------------------------------------
