@@ -1,4 +1,4 @@
-"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23）。"""
+"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31）。"""
 
 import re
 import shutil
@@ -15,6 +15,9 @@ from openpyxl import load_workbook
 import app
 import app_screens
 import archive
+import meeting_info
+import new_meeting
+import patterns
 import records
 import run_status
 import setting
@@ -494,3 +497,166 @@ def test_T_U23_bodies_and_decisions_escape_text(stored):
         assert "<b>前日" not in page and "<i>進み" not in page
     page = app.bodies_page(places, app.View("tok", USER, "bodies"))
     assert "週次&amp;定例" in page and "&lt;i&gt;進み具合&lt;/i&gt;" in page
+
+
+@pytest.fixture
+def inbox(tmp_path, monkeypatch):
+    """input/ に録音（中身は偽物）とテキストと会議情報を置いた一時フォルダ。録音の長さは10分とみなす。"""
+    folder = tmp_path / "input"
+    folder.mkdir()
+    (folder / "20261210_定例.m4a").write_bytes(bytes(range(256)) * 40)
+    (folder / "20261211_打合せ.vtt").write_text("WEBVTT\n", encoding="utf-8")
+    (folder / "メモ.pdf").write_bytes(b"x")
+    info = meeting_info.template(folder / "20261210_定例.m4a", ["P001", "P002"], "A", meeting_info.parse("[話者対応表]\nSPEAKER_00: P001\n"))
+    meeting_info.info_path(folder / "20261210_定例.m4a").write_text(info, encoding="utf-8")
+    monkeypatch.setattr(new_meeting, "audio_seconds", lambda p: 600.0 if p.suffix == ".m4a" else None)
+    return folder
+
+
+def put(url: str, name: str, data: bytes, token: str) -> tuple[int, str]:
+    req = urllib.request.Request(f"{url.partition('?')[0]}upload?{urllib.parse.urlencode({'t': token, 'name': name})}", data=data)
+    try:
+        with urllib.request.urlopen(req) as r:
+            return r.status, r.read().decode()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()
+
+
+@pytest.fixture
+def inbox_server(inbox, tmp_path):
+    places = app.Places(archive=tmp_path / "なし", transcripts=tmp_path / "transcripts", input=inbox, logs=tmp_path / "logs")
+    server, url = app.make_server(places)
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+    yield url, url.partition("t=")[2], places
+    server.shutdown()
+    server.server_close()
+
+
+def test_T_U25_new_meeting_list_and_upload(inbox_server, inbox, monkeypatch, capsys):
+    url, token, places = inbox_server
+    names = [r["ファイル"] for r in new_meeting.inputs(inbox, places.transcripts)]
+    assert names == ["20261210_定例.m4a", "20261211_打合せ.vtt"]
+    page = get(f"{url}&p=new_meeting")[1]
+    assert all(n in page for n in names) and "会議情報.txt" not in page and "メモ.pdf" not in page
+    monkeypatch.setattr(new_meeting, "INPUT", inbox)
+    monkeypatch.setattr(sys, "argv", ["new_meeting.py", "list"])
+    monkeypatch.setattr(new_meeting, "TRANSCRIPTS", places.transcripts)
+    new_meeting.main()
+    assert [line.split("\t")[0] for line in capsys.readouterr().out.splitlines()] == names
+    data = bytes(range(256)) * 9000
+    assert put(url, "20261212_新しい会議.m4a", data, token) == (200, "20261212_新しい会議.m4a")
+    assert (inbox / "20261212_新しい会議.m4a").read_bytes() == data
+    before = snapshot(inbox)
+    code, text = put(url, "20261212_新しい会議.m4a", b"other", token)
+    assert code == 400 and "同じ名前" in text
+    assert put(url, "資料.pdf", b"x", token)[0] == 400 and put(url, "../外.m4a", b"x", token)[0] == 400
+    assert put(url, "x.m4a", b"x", "wrong")[0] == 404
+    assert snapshot(inbox) == before and not list(inbox.glob(".*.part"))
+
+
+def test_T_U26_new_meeting_saves_meeting_info(inbox_server, inbox):
+    url, token, _ = inbox_server
+    f = "20261210_定例.m4a"
+    page = get(f"{url}&p=new_meeting&f={urllib.parse.quote(f)}")[1]
+    assert "id=kinddesc" in page and "種類ごとの説明" in page
+    assert all(app.esc(patterns.DEFINITIONS[c]) in page and patterns.DEFINITIONS[c] in page.split("<script>(()=>{const d=")[1] for c in patterns.PATTERNS)
+    base = {"t": token, "r": USER, "p": "new_meeting", "op": "info", "f": f}
+    code, page = post(url, base | {"会議名": "週次の定例", "参加者": "P001、P003", "会議の種類": "A 定例会型", "話者分離": "しない"})
+    assert code == 200 and "会議情報を保存しました" in page
+    info = new_meeting.read_info(inbox / f)
+    assert (info["会議名"], info["参加者"], info["会議の種類"], info["話者分離"]) == ("週次の定例", ["P001", "P003"], "A 定例会型", "しない")
+    assert info["記録者"] == "A" and info["話者対応表"] == {"SPEAKER_00": "P001"}
+    before = snapshot(inbox)
+    for wrong, code_ in (({"会議の種類": "Z 不明型"}, "U205"), ({"会議の開始位置": "4分"}, "U202")):
+        page = post(url, base | wrong)[1]
+        assert "保存しませんでした" in page and f"（{code_}）" in page
+    assert snapshot(inbox) == before
+
+
+def test_T_U27_new_meeting_starts_one_pipeline(inbox_server, inbox, monkeypatch):
+    url, token, places = inbox_server
+    started = []
+    monkeypatch.setattr(new_meeting.subprocess, "Popen", lambda cmd, **kw: started.append(cmd))
+    page = get(f"{url}&p=new_meeting&f={urllib.parse.quote('20261210_定例.m4a')}")[1]
+    assert "見込み" in page and "① 文字起こし 約" in page and "④議事録を作る" in page and "name='model'" in page
+    base = {"t": token, "r": USER, "p": "new_meeting", "op": "start"}
+    page = post(url, base | {"f": "20261211_打合せ.vtt"})[1]
+    assert "（U201）" in page and not started
+    page = post(url, base | {"f": "20261210_定例.m4a"})[1]
+    assert "始めました" in page and "pipeline.log" in page
+    assert (places.logs / "20261210_定例.pipeline.log").read_bytes().startswith(b"\xef\xbb\xbf")  # PowerShell で読める
+    assert len(started) == 1 and started[0][-2:] == [str(ROOT / "src" / "run_pipeline.py"), str(inbox / "20261210_定例.m4a")]
+    assert "いま始めたところです" in post(url, base | {"f": "20261210_定例.m4a"})[1] and len(started) == 1  # 二度押し
+    write_json(places.transcripts / "b" / "b.status.json", {"runs": [run([step("① 文字起こし", "処理中")], run_status.process_id(), end=None)]})
+    page = post(url, base | {"f": "20261210_定例.m4a"})[1]
+    assert "（R103）" in page and "ほかの録音（b）" in page and len(started) == 1
+
+
+def test_T_U28_audio_range_screen_and_media(inbox_server, inbox):
+    url, token, _ = inbox_server
+    f = "20261210_定例.m4a"
+    page = get(f"{url}&p=audio_range&f={urllib.parse.quote(f)}")[1]
+    assert "<audio id=au" in page and "<canvas id=wave" in page and "name=start" in page
+    base = {"t": token, "r": USER, "p": "audio_range", "op": "range", "f": f}
+    assert "保存しました" in post(url, base | {"start": "1:30", "end": "9:00"})[1]
+    info = new_meeting.read_info(inbox / f)
+    assert (info["会議の開始位置"], info["会議の終了位置"], info["話者対応表"]) == ("1:30", "9:00", {"SPEAKER_00": "P001"})
+    before = snapshot(inbox)
+    for wrong, code_ in (({"start": "5:00", "end": "2:00"}, "U203"), ({"start": "0:00", "end": "20:00"}, "U203"), ({"start": "1分"}, "U202")):
+        assert f"（{code_}）" in post(url, base | {"start": "", "end": ""} | wrong)[1]
+    assert snapshot(inbox) == before
+    media = f"{url.partition('?')[0]}media?{urllib.parse.urlencode({'t': token, 'f': f})}"
+    whole = (inbox / f).read_bytes()
+    with urllib.request.urlopen(media) as r:
+        assert r.status == 200 and r.read() == whole
+    with urllib.request.urlopen(urllib.request.Request(media, headers={"Range": "bytes=100-199"})) as r:
+        assert r.status == 206 and r.read() == whole[100:200] and r.headers["Content-Range"] == f"bytes 100-199/{len(whole)}"
+    with urllib.request.urlopen(urllib.request.Request(media, headers={"Range": "bytes=-50"})) as r:  # 最後の50バイト
+        assert r.status == 206 and r.read() == whole[-50:]
+    try:
+        urllib.request.urlopen(urllib.request.Request(media, headers={"Range": f"bytes={len(whole)}-"}))
+        raise AssertionError("範囲外の指定に答えた")
+    except urllib.error.HTTPError as e:
+        assert e.code == 416
+    for bad in ({"t": token, "f": "20261211_打合せ.vtt"}, {"t": token, "f": "../x.m4a"}, {"t": "wrong", "f": f}, {"f": f}):
+        assert get(f"{url.partition('?')[0]}media?{urllib.parse.urlencode(bad)}")[0] == 404
+
+
+def test_T_U29_home_explains_and_links_every_screen(archive_root):
+    for role in ROLES:
+        page = app.home(app.Places(archive=archive_root), app.View("tok", role, "home"))
+        assert all(w in page for w in ("目的", "位置づけ", "使い方", "議事録の叩き"))
+        whole = app.render(app.Places(archive=archive_root), "tok", role, "home")
+        assert "<div class=brand>議事録叩き作成ツール</div>" in whole and "｜議事録叩き作成ツール</title>" in whole
+        own = [s for s in SCREENS if s["役割"] == role and s["id"] != "home"]
+        assert all(f"p={s['id']}" in page and app.esc(s["名前"]) in page for s in own)
+        assert not any(f"p={s['id']}&" in page or f"p={s['id']}'" in page for s in SCREENS if s["役割"] != role)
+
+
+def test_T_U31_minutes_button_runs_claude_code_with_chosen_model(inbox_server, inbox, monkeypatch):
+    url, token, places = inbox_server
+    started = []
+
+    class Proc:
+        pid = 4321
+
+    monkeypatch.setattr(new_meeting.subprocess, "Popen", lambda cmd, **kw: started.append(cmd) or Proc())
+    monkeypatch.setattr(new_meeting.shutil, "which", lambda name: "/usr/local/bin/claude" if name == "claude" else None)
+    base = {"t": token, "r": USER, "p": "new_meeting", "op": "minutes", "f": "20261210_定例.m4a", "model": "sonnet"}
+    assert "（A102）" in post(url, base)[1] and not started  # ①〜③がまだ
+    write_json(places.transcripts / "20261210_定例" / "20261210_定例.status.json", {"runs": [run([step("① 文字起こし", "済")])]})
+    assert "（S103）" in post(url, base | {"model": "ないモデル"})[1] and not started
+    page = post(url, base)[1]
+    assert "④を始めました" in page and len(started) == 1
+    cmd = started[0]
+    assert cmd[0] == "/usr/local/bin/claude" and cmd[cmd.index("--model") + 1] == "sonnet" and "20261210_定例 の議事録を作って" in cmd[2]
+    assert "--allowedTools" in cmd and "--permission-mode" in cmd
+    job = new_meeting.minutes_job(inbox / "20261210_定例.m4a", places.transcripts)
+    assert job["model"] == "sonnet" and job["process"]["pid"] == 4321
+    monkeypatch.setattr(new_meeting, "alive", lambda *a: True)
+    assert "（R103）" in post(url, base)[1] and len(started) == 1
+    monkeypatch.setattr(new_meeting, "alive", lambda *a: False)
+    monkeypatch.setattr(new_meeting.shutil, "which", lambda name: None)
+    assert "（S103）" in post(url, base)[1] and len(started) == 1
+    models = [n for n, _ in new_meeting.claude_models()]
+    assert "sonnet" in models and all(m in get(f"{url}&p=new_meeting&f={urllib.parse.quote('20261210_定例.m4a')}")[1] for m in models)
