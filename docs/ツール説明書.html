@@ -24,8 +24,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 11:48 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>50</b></div><div class="card">Issue（未完了）<b>24</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.10（2026/12/14。決定台帳の約束を Alloy で確かめた結果を反映。REQ-M13〜M15 を変更し、REQ-M19・M20・M24 と 2.9（REQ-M25〜M29、表 M-7）を追加。1章に CI の REQ-E09 を追加。未決事項 4・7・8 を決定（GitHub Issue #29））</li>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 12:04 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>50</b></div><div class="card">Issue（未完了）<b>24</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.10（2026/12/14。決定台帳の約束を Alloy で確かめた結果を反映。REQ-M13〜M15 を変更し、REQ-M19・M20・M24 と 2.9（REQ-M25〜M29、表 M-7）を追加。1章に CI の REQ-E09 を追加。未決事項 4・7・8 を決定。8章の REQ-F04 の対象外に Alloy のモデルを追加（GitHub Issue #29））</li>
 <li>前の版：Ver1.9（2026/12/14。3章の補完する最短の長さを3秒に決定（GitHub Issue #1））</li>
 <li>前の版：Ver1.8（2026/12/14。2章の保管の仕組みと会議体の候補を実装し、状態を書き直した。会議の種類を会議情報では「会議の区分」の欄に持つことにした（ISSUE-047）（GitHub Issue #4・#35））</li>
 <li>前の版：Ver1.7（2026/12/14。8章 確認用ファイルの名前（REQ-F01〜F05）を追加（GitHub Issue #61））</li>
@@ -1619,8 +1619,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-F04</td>
-<td>対象は <code>private/</code> と <code>docs/verification/</code> の直下に置くもの。ツールが決まった名前で出すもの（<code>private/voices/</code> の下、議事録の <code>evidence_log/</code>、<code>docs/verification/reports/</code>・<code>results/</code> など）と、検証の計画・結果の一覧など決まった名前の資料は対象外。2026/12/14 より前に作り、どの Issue のものか分からないファイルは、今の名前のままでよい</td>
-<td>2026/12/14</td>
+<td>対象は <code>private/</code> と <code>docs/verification/</code> の直下に置くもの。ツールが決まった名前で出すもの（<code>private/voices/</code> の下、議事録の <code>evidence_log/</code>、<code>docs/verification/reports/</code>・<code>results/</code> など）と、検証の計画・結果の一覧・Lean や Alloy のモデル（<code>.lean</code>・<code>.als</code>）など決まった名前の資料は対象外。2026/12/14 より前に作り、どの Issue のものか分からないファイルは、今の名前のままでよい</td>
+<td>2026/12/14（変更。GitHub Issue #29）</td>
 </tr>
 <tr>
 <td>REQ-F05</td>
@@ -2734,8 +2734,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>テスト結果の記録のツール（<code>verification</code> スキル）が、実行の日時で決まった名前を付ける</td>
 </tr>
 <tr>
-<td><code>docs/verification/議事録検証計画.md</code>・<code>テスト結果一覧.xlsx</code>・<code>MinutesVerification.lean</code></td>
-<td>確認の結果ではなく、決まった名前の資料</td>
+<td><code>docs/verification/議事録検証計画.md</code>・<code>テスト結果一覧.xlsx</code>・<code>MinutesVerification.lean</code>・<code>decision_ledger.als</code></td>
+<td>確認の結果ではなく、決まった名前の資料（<code>.lean</code> と <code>.als</code> は、Lean と Alloy で約束や合否ルールを確かめるモデル。ツールと CI がこの名前で読む）</td>
 </tr>
 <tr>
 <td><code>docs/verification/</code> の 2026/11 の比較3件（<code>20261119_…</code>・<code>20261120_…</code>）</td>
@@ -3121,7 +3121,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.10（2026/12/14。2章に決定台帳の約束の T-M19・T-M20・T-M24〜T-M30 を追加し、T-M13・T-M14 を変更。1章に CI の T-E14 を追加し、T-E01 を変更（GitHub Issue #29・#49））</li>
+<li>版数：Ver1.10（2026/12/14。2章に決定台帳の約束の T-M19・T-M20・T-M24〜T-M30 を追加し、T-M13・T-M14 を変更。1章に CI の T-E14 を追加し、T-E01 を変更。8章の T-F01 の例外に Alloy のモデルを追加（GitHub Issue #29・#49））</li>
 <li>前の版：Ver1.9（2026/12/14。3章の T-N11 の結果を記録（GitHub Issue #1））</li>
 <li>前の版：Ver1.8（2026/12/14。2章の実装に合わせて状態とテストコードを書いた。T-M21 の確かめ方を「会議の区分」に合わせた（GitHub Issue #4・#35））</li>
 <li>前の版：Ver1.7（2026/12/14。8章に確認用ファイルの名前の T-F01〜T-F06 を追加（GitHub Issue #61））</li>
@@ -4260,7 +4260,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>REQ-F01・F02・F04</td>
 <td>自動</td>
 <td><code>docs/verification/</code> の直下のファイルとフォルダの名前を調べる</td>
-<td>例外の一覧にあるもの以外は、すべて <code>Issue番号_</code> か <code>PR番号_</code> で始まり、<code>_日付</code> を含む</td>
+<td>例外の一覧（検証の計画・結果の一覧、Lean と Alloy のモデルなど）にあるもの以外は、すべて <code>Issue番号_</code> か <code>PR番号_</code> で始まり、<code>_日付</code> を含む</td>
 </tr>
 <tr>
 <td>T-F02</td>
@@ -5863,7 +5863,7 @@ py -3.12 -m venv .venv-diar4
 │   │   ├─ 議事録作成用の用語集.xlsx（用語・人名・候補。記録者が編集する）
 │   │   └─ design_detail/            コードごとの詳細設計書
 │   ├─ verification/                 評価
-│   │   ├─ 議事録検証計画.md、MinutesVerification.lean、&lt;名前&gt;_比較.md
+│   │   ├─ 議事録検証計画.md、MinutesVerification.lean、decision_ledger.als、&lt;名前&gt;_比較.md
 │   │   ├─ テスト結果一覧.xlsx       人が見る一覧（生成物）
 │   │   ├─ results/&lt;run_id&gt;.json     1回分の結果（正本）
 │   │   └─ reports/&lt;run_id&gt;.md       1回分の報告（生成物）
@@ -14379,7 +14379,7 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 </tr>
 <tr>
 <td>関連</td>
-<td>GitHub Issue #29・#49、ISSUE-030、REQ-M13〜M15・M19・M20・M24〜M29、T-M13・T-M14・T-M19・T-M20・T-M24〜T-M30</td>
+<td>GitHub Issue #29・#49、ISSUE-030、REQ-M13〜M15・M19・M20・M24〜M29、REQ-F04、T-M13・T-M14・T-M19・T-M20・T-M24〜T-M30・T-F01</td>
 </tr>
 </tbody>
 </table>
