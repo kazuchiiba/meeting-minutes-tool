@@ -65,6 +65,7 @@ FIXED = {
     "voice_match.WINDOW_SEC": "照合の条件。基準 0.55（setting.xlsx の voice_threshold）はこの条件で決めたので、変えると基準の意味が変わる",
     "voice_match.SAME_VOICE": "照合の条件。基準 0.55（setting.xlsx の voice_threshold）はこの条件で決めたので、変えると基準の意味が変わる",
     "voice_match.MIN_GROUP": "照合の条件。基準 0.55（setting.xlsx の voice_threshold）はこの条件で決めたので、変えると基準の意味が変わる",
+    "voice_match.MIN_GROUP_ALL": "照合の条件。3か所のままだと、同じ人の声が細かく分かれて候補に出た（GitHub Issue #70 で測った）",
     "voice_match.MAX_PER_SPEAKER": "処理時間とメモリを抑えるための上限",
     "voice_match.CLIPS": "要件（REQ-A03）で決めた音声の数",
     "voice_match.CLIPS_MATCH": "要件（REQ-A03）で決めた音声の数",

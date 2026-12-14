@@ -41,6 +41,7 @@ MIN_SEC, WINDOW_SEC = 3.0, 6.0  # 照合に使う区間の最短と、長い発�
 MAX_PER_SPEAKER = 40  # 話者記号ごとに調べる区間の上限。録音全体から等間隔に選ぶ（処理時間を抑えるため）
 SAME_VOICE = 0.5  # 区間どうしの距離の平均がこれ以下なら、同じ声にまとめる
 MIN_GROUP = 3  # 区間がこれより少ない声は候補にしない
+MIN_GROUP_ALL = 5  # 選ばずに全部の区間を調べた話者での、同じ数。区間が増える分、たまたま似た区間がまとまりやすい
 CLIPS, CLIPS_MATCH = 5, 2  # 確認画面に出す音声の数と、はっきり一致した声のときの数
 PIECE_MIN_SEC = 1.0  # 発言ごとに声を確かめるときの最短（秒）。これより短い声では、だれの声かを決めない
 HELD_CLIPS = 10  # だれの声か迷う発言のうち、確認画面に出す数
@@ -127,23 +128,31 @@ def group_voices(vectors: np.ndarray) -> list[np.ndarray]:
     return sorted((g for g in groups if len(g) >= MIN_GROUP), key=len, reverse=True)
 
 
-def split_mixed(audio: Path, turns: list[dict], mixed: dict[str, list[str]], models: dict[str, list[np.ndarray]],
-                names: dict[str, str], threshold: float, embed) -> list[dict]:
-    """2人以上の声が入っている話者記号の発言を1つずつ確かめ、どの声かを付けて返す（REQ-A13・A14）。
+def voices_by_speaker(groups: list[np.ndarray], windows: list[dict]) -> tuple[dict[str, dict[str, int]], dict[str, list[str]]]:
+    """話者記号ごとの声の番号と区間の数と、そのうち2人以上の声が入っている話者記号の {話者記号: 声の番号} を返す。"""
+    speakers: dict[str, dict[str, int]] = {}
+    for number, members in enumerate(groups, 1):
+        for speaker, n in Counter(windows[i]["speaker"] for i in members).items():
+            speakers.setdefault(speaker, {})[f"声{number}"] = n
+    return speakers, {s: found for s, n in speakers.items() if len(found := [v for v, c in n.items() if c >= MIN_GROUP]) > 1}
+
+
+def split_mixed(pieces: list[dict], vectors: np.ndarray, mixed: dict[str, list[str]], models: dict[str, list[np.ndarray]],
+                names: dict[str, str], threshold: float) -> list[dict]:
+    """2人以上の声が入っている話者記号の発言（pieces。特徴は vectors）を1つずつ確かめ、どの声かを付けて返す（REQ-A13・A14）。
 
     mixed：{話者記号: その中にある声の番号}。models：{声の番号: 手本の特徴}。1つ目は同じ会議の長い発言、残りは候補の人の登録した声。
     names：{声の番号: 候補の氏名}。同じ人が2つの声に分かれていても、どちらか迷うとはみなさない。
     基準に届かないか、ほかの人の声（別の話者記号の声も含む）と差がない発言は、voice を空にする。
     """
-    pieces = [w for w in voice_windows(turns, PIECE_MIN_SEC, None) if w["speaker"] in mixed]
-    for piece, x in zip(pieces, read_windows(audio, pieces)):
-        vector = embed(x)
+    result = []
+    for piece, vector in zip(pieces, vectors):
         near = {v: (max(float(vector @ m) for m in found), float(vector @ found[0])) for v, found in models.items()}
         voice = max(mixed[piece["speaker"]], key=near.get)  # 登録した声で並べば、同じ会議の声で決める
         score = near[voice][0]
         rivals = [s for v, (s, _) in near.items() if v != voice and not (names[v] and names[v] == names[voice])]
-        piece["voice"] = voice if score >= threshold and all(score - s >= MARGIN for s in rivals) else ""
-    return pieces
+        result.append({**piece, "voice": voice if score >= threshold and all(score - s >= MARGIN for s in rivals) else ""})
+    return result
 
 
 def pick_clips(members: np.ndarray, vectors: np.ndarray, windows: list[dict], suspects: list[int], limit: int) -> list[int]:
@@ -179,13 +188,34 @@ def match(audio: Path, threshold: float, voices: Path = VOICES, embed=None, spli
         return None
     embed = embed or Embedder()
     references = reference_vectors(voices, embed, name)
+    heard: dict[tuple, tuple[np.ndarray, str]] = {}  # 区間ごとの声の特徴と音の種類
+
+    def listen(windows: list[dict]) -> tuple[np.ndarray, list[str]]:
+        """区間の声の特徴と音の種類。同じ区間は計算し直さない。"""
+        keys = [(w["speaker"], w["start"], w["end"]) for w in windows]
+        new = [(k, w) for k, w in zip(keys, windows) if k not in heard]
+        for (k, _), x in zip(new, read_windows(audio, [w for _, w in new])):
+            heard[k] = embed(x), sound_type(x)
+        return np.array([heard[k][0] for k in keys]), [heard[k][1] for k in keys]
+
     windows = voice_windows(turns)
-    vectors, kinds = [], []
-    for x in read_windows(audio, windows):
-        vectors.append(embed(x))
-        kinds.append(sound_type(x))
-    vectors = np.array(vectors)
+    vectors, kinds = listen(windows)
     groups = group_voices(vectors)
+    speakers, mixed = voices_by_speaker(groups, windows)
+
+    def mixed_windows(min_sec: float) -> list[dict]:
+        """2人以上の声が入っている話者の、min_sec 以上の発言の全部。分けない設定なら空。"""
+        return [w for w in voice_windows(turns, min_sec, None) if w["speaker"] in mixed] if split else []
+
+    listen(mixed_windows(PIECE_MIN_SEC))  # 次の every の区間も全部含む。録音を読む回数を減らすため、先にまとめて計算する
+    every = mixed_windows(MIN_SEC)
+    full = {s for s, n in Counter(w["speaker"] for w in every).items() if n > MAX_PER_SPEAKER}
+    if full:  # 発言の少ない人も見つかるよう、区間を選んで調べていた話者は、長い発言を全部使って声をまとめ直す（REQ-A16）
+        windows = [w for w in windows if w["speaker"] not in full] + [w for w in every if w["speaker"] in full]
+        vectors, kinds = listen(windows)
+        groups = [g for g in group_voices(vectors)
+                  if len(g) >= MIN_GROUP_ALL or not all(windows[i]["speaker"] in full for i in g)]
+        speakers, mixed = voices_by_speaker(groups, windows)
     segments = read_json(Path(f"{stem}.json"), [])
     info = info_path(audio)
     table = parse(info.read_text(encoding="utf-8"))["話者対応表"] if info.exists() else {}
@@ -195,11 +225,6 @@ def match(audio: Path, threshold: float, voices: Path = VOICES, embed=None, spli
         move_into(folder, voices / "確認_old")
     (folder / "clips").mkdir(parents=True)
     voice_members = {f"声{n}": members for n, members in enumerate(groups, 1)}
-    speakers: dict[str, dict[str, int]] = {}  # 話者記号ごとの、声の番号と区間の数
-    for voice, members in voice_members.items():
-        for speaker, n in Counter(windows[i]["speaker"] for i in members).items():
-            speakers.setdefault(speaker, {})[voice] = n
-    mixed = {s: found for s, n in speakers.items() if len(found := [v for v, c in n.items() if c >= MIN_GROUP]) > 1}
 
     def spoken(w: dict) -> str:
         return " ".join(marked(s) for s in segments if min(w["end"], s["end"]) - max(w["start"], s["start"]) > 0.3)
@@ -219,7 +244,8 @@ def match(audio: Path, threshold: float, voices: Path = VOICES, embed=None, spli
             clips.append({"file": file, "start": w["start"], "end": w["end"], "text": spoken(w), "suspect": i in suspects})
         models[voice] = [unit(vectors[members].mean(0)), *(v for (person, _), v in references.items() if person == verdict["candidate"])]
         result.append({"id": voice, **verdict, "type": kind, "clips": clips})
-    pieces = split_mixed(audio, turns, mixed, models, {g["id"]: g["candidate"] for g in result}, threshold, embed) if split else []
+    pieces = mixed_windows(PIECE_MIN_SEC)
+    pieces = split_mixed(pieces, listen(pieces)[0], mixed, models, {g["id"]: g["candidate"] for g in result}, threshold)
     unsure = sorted((p for p in pieces if not p["voice"]), key=lambda p: p["start"] - p["end"])[:HELD_CLIPS]
     held = [{"file": f"迷う発言_{number}.wav", "start": p["start"], "end": p["end"], "text": spoken(p), "voices": mixed[p["speaker"]]}
             for number, p in enumerate(sorted(unsure, key=lambda p: p["start"]), 1)]

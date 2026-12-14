@@ -221,21 +221,16 @@ def test_T_A16_混ざった話者の発言ごとに声を決める(matched):
     (0.55, 0.10, {"声1": "", "声2": ""}, "声1"),  # 基準ちょうど
     (0.75, 0.70, {"声1": "", "声2": ""}, "声1"),  # 差がちょうど 0.05
     (0.40, 0.80, {"声1": "", "声2": ""}, "声2")])
-def test_T_A16_迷う発言には声を付けない(own, other, names, voice, monkeypatch):
-    monkeypatch.setattr(voice_match, "read_windows", lambda audio, windows: [np.zeros(1) for _ in windows])
+def test_T_A16_迷う発言には声を付けない(own, other, names, voice):
     vector = np.array([own, other, np.sqrt(max(0, 1 - own ** 2 - other ** 2))])
     models = {"声1": [np.eye(3)[0]], "声2": [np.eye(3)[1]]}
-    turns = [{"speaker": "S0", "start": 0, "end": 2}, {"speaker": "S0", "start": 5, "end": 5.9}]  # 1秒より短い発言は調べない
-    got = voice_match.split_mixed(Path("a"), turns, {"S0": ["声1", "声2"]}, models, names, 0.55, lambda x: vector)
+    got = voice_match.split_mixed([piece("")], [vector], {"S0": ["声1", "声2"]}, models, names, 0.55)
     assert [p["voice"] for p in got] == [voice]
 
 
-def test_T_A16_ほかの話者の声や同じ人の2つの声があるとき(monkeypatch):
-    monkeypatch.setattr(voice_match, "read_windows", lambda audio, windows: [np.zeros(1) for _ in windows])
-    turns = [{"speaker": "S0", "start": 0, "end": 2}]
-
+def test_T_A16_ほかの話者の声や同じ人の2つの声があるとき():
     def voice(models: dict, names: dict) -> str:
-        return voice_match.split_mixed(Path("a"), turns, {"S0": ["声2", "声3"]}, models, names, 0.55, lambda x: axis(0))[0]["voice"]
+        return voice_match.split_mixed([piece("")], [axis(0)], {"S0": ["声2", "声3"]}, models, names, 0.55)[0]["voice"]
 
     far = [axis(5)]
     assert voice({"声1": [near(0, 0.9)], "声2": [near(0, 0.6)], "声3": far}, dict.fromkeys(("声1", "声2", "声3"), "")) == ""
@@ -244,6 +239,44 @@ def test_T_A16_ほかの話者の声や同じ人の2つの声があるとき(mon
     assert voice({"声1": [near(0, 0.7), near(0, 0.9)], "声2": far, "声3": [near(0, 0.6), near(0, 0.9)]}, names) == "声3"
     # 2つともこの話者の中にあるときは、同じ会議の声に近い方にする
     assert voice({"声1": far, "声2": [near(0, 0.6), near(0, 0.9)], "声3": [near(0, 0.7), near(0, 0.9)]}, dict.fromkeys(("声1", "声2", "声3"), "山田")) == "声3"
+
+
+def test_T_A16_1秒より短い発言は調べない():
+    turns = [{"speaker": "S0", "start": 0, "end": 1.3}, {"speaker": "S0", "start": 5, "end": 6.1}]  # 前後 0.1 秒を除いた長さで決める
+    assert [w["start"] for w in voice_match.voice_windows(turns, voice_match.PIECE_MIN_SEC, None)] == [0.1]
+
+
+@pytest.mark.parametrize("third, fourth, found", [(6, 4, {1, 2, 3}), (6, 5, {1, 2, 3, 4})])
+def test_T_A22_発言の少ない人の声も候補に出す(third, fourth, found, tmp_path, monkeypatch):
+    stem = tmp_path / "transcripts" / MEETING
+    # 1人の話者に4人。最大40か所を等間隔に選ぶと、3人目と4人目は候補に要る3か所に届かない
+    spoken = [1] * 170 + [2] * 40
+    for voice, n in ((3, third), (4, fourth)):
+        for i in range(n):
+            spoken.insert(voice + i * 20 + (1 if i % 2 else 2), voice)
+    turns = [{"speaker": "S0", "start": i * 10.0, "end": i * 10 + 6.2, "voice": v} for i, v in enumerate(spoken)]
+    turns += [{"speaker": "S1", "start": 9000.0 + i * 10, "end": 9006.2 + i * 10, "voice": 5} for i in range(3)]  # 混ざっていない話者は、3か所でも候補に出す
+    write_json(Path(f"{stem}.diarization.json"), turns)
+    write_json(Path(f"{stem}.json"), [])
+    voice_at = {round(t["start"] + 0.1, 2): t["voice"] for t in turns}
+    read = []
+    monkeypatch.setattr(voice_match, "transcript_stem", lambda name: stem)
+    monkeypatch.setattr(voice_match, "read_windows", lambda audio, windows: read.append(len(windows)) or (np.full(RATE, voice_at[w["start"]] / 32768) for w in windows))
+    monkeypatch.setattr(voice_match, "sound_type", lambda x: LIVE)
+
+    def match(split: bool) -> tuple[dict, set[int]]:
+        read.clear()
+        path = voice_match.match(tmp_path / f"{MEETING}.m4a", 0.55, tmp_path / "voices",
+                                 embed=lambda x: axis(round(float(x[0]) * 32768)), split=split)
+        data = read_json(path)
+        return data, {voice_at[g["clips"][0]["start"]] for g in data["groups"]}
+
+    assert match(split=False)[1] == {1, 2, 5}
+    data, voices = match(split=True)
+    assert voices == found | {5}
+    number = {voice_at[g["clips"][0]["start"]]: g["id"] for g in data["groups"]}
+    assert all(p["voice"] == number.get(voice_at[p["start"]], "") for p in data["pieces"]) and len(data["pieces"]) == len(spoken)
+    assert sum(read[:-1]) == len(turns)  # 同じ区間の声を2回計算しない（最後は画面に出す音声の読み込み）
 
 
 def piece(voice: str, start: float = 0.0, speaker: str = "S0") -> dict:
@@ -599,9 +632,11 @@ def test_T_A21_既定では発言ごとに分けない(matched, tmp_path, monkey
         setting.voice_match_command("a.m4a", {**values, "voice_split": "はい"})
 
     audio, voices, run = matched
-    with monkeypatch.context() as m:
-        m.setattr(voice_match, "split_mixed", lambda *_: pytest.fail("発言ごとの声を計算した"))
-        run(split=False)
+    stem = tmp_path / "transcripts" / MEETING
+    read, original = [], voice_match.read_windows
+    monkeypatch.setattr(voice_match, "read_windows", lambda audio, windows: (read.append(windows) if windows else None) or original(audio, windows))
+    run(split=False)
+    assert read[0] == voice_match.voice_windows(read_json(Path(f"{stem}.diarization.json"))) and len(read) == 2  # 読むのは、まとめる区間と、画面に出す音声だけ
     assert "「混ざった話者を声で分ける」を「使う」に" in capsys.readouterr().out
     data = read_json(review_dir(voices, MEETING) / "候補.json")
     assert (data["mixed"], data["split"], data["pieces"], data["held"]) == (True, False, [], [])
@@ -610,7 +645,6 @@ def test_T_A21_既定では発言ごとに分けない(matched, tmp_path, monkey
     assert hint not in voice_review.page({**data, "split": True}, [], [], "t") + voice_review.page({**data, "mixed": False}, [], [], "t")
     answers = [{"id": g["id"], "name": g["candidate"] or f"新しい人{g['id']}", "type": g["type"],
                 "clips": {c["file"]: "use" for c in g["clips"]}} for g in data["groups"]]
-    stem = tmp_path / "transcripts" / MEETING
     before = Path(f"{stem}.json").read_bytes()
     voice_review.confirm(voices, audio, data, answers)
     assert Path(f"{stem}.json").read_bytes() == before and not split_path(stem).exists()
