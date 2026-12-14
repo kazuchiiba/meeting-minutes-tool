@@ -26,7 +26,12 @@ import argparse
 import json
 import re
 from pathlib import Path
+from zipfile import BadZipFile
 
+from docx import Document
+from docx.opc.exceptions import PackageNotFoundError
+
+from errors import ToolError, step_main
 from merge_speakers import fmt_ts, speaker_lines
 from paths import transcript_stem
 
@@ -104,9 +109,7 @@ def parse(path: Path) -> tuple[list[dict], str]:
     if suffix == ".vtt":
         return parse_vtt(path.read_text(encoding="utf-8-sig")), "WebVTT"
     if suffix == ".docx":
-        import docx
-
-        return parse_lines([p.text for p in docx.Document(str(path)).paragraphs]), "Word（Teams の文字起こしなど）"
+        return parse_lines([p.text for p in Document(str(path)).paragraphs]), "Word（Teams の文字起こしなど）"
     text = path.read_text(encoding="utf-8-sig")
     if "-->" in text and re.search(rf"^{TIME}\s*-->", text, re.M):
         return parse_vtt(text), "WebVTT 形式のテキスト"
@@ -130,7 +133,14 @@ def readable(rows: list[dict]) -> str:
 
 def cmd_import(name: str, text_file: Path, text_only: bool) -> None:
     stem = transcript_stem(name)
-    rows, fmt = parse(text_file)
+    try:
+        rows, fmt = parse(text_file)
+    except FileNotFoundError:
+        raise ToolError("U101") from None
+    except (ValueError, KeyError, BadZipFile, PackageNotFoundError) as e:  # 文字として読めない、Word として開けない
+        raise ToolError("U103") from e
+    if not rows:
+        raise ToolError("U103")
     fill_end(rows)
     Path(f"{stem}.text.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
     Path(f"{stem}.text.txt").write_text(readable(rows), encoding="utf-8")
@@ -199,4 +209,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    step_main(main)

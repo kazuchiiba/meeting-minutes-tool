@@ -193,9 +193,19 @@ def test_T_N10_shortest_gap_follows_setting(shortest, expected, monkeypatch):
     assert fill_gaps.speech_spans(turns) == expected
 
 
-def test_T_N08_pipeline_checks_meeting_range_before_transcribing():
-    source = Path(run_pipeline.__file__).read_text(encoding="utf-8")
-    assert source.index("meeting_range(src") < source.index("subprocess.run(cmd")
+def test_T_N08_pipeline_checks_meeting_range_before_transcribing(tmp_path, monkeypatch):
+    """会議の位置の書き方の誤りは、①文字起こしを始める前に止める。"""
+    import run_pipeline
+
+    audio = tmp_path / "会議.m4a"
+    audio.write_bytes(b"")
+    audio.with_name("会議.会議情報.txt").write_text("話者分離: しない\n会議の開始位置: 16時30分\n", encoding="utf-8")
+    monkeypatch.setattr(run_pipeline, "transcript_stem", lambda name: tmp_path / name)
+    monkeypatch.setattr(run_pipeline, "print_estimate", lambda *a: None)
+    monkeypatch.setattr(run_pipeline.subprocess, "run", lambda *a, **k: pytest.fail("①を始めてしまった"))
+    monkeypatch.setattr("sys.argv", ["run_pipeline.py", str(audio)])
+    with pytest.raises(SystemExit, match="会議の開始位置"):
+        run_pipeline.main()
 
 
 @pytest.mark.parametrize("limit, done", [(0, ["追加", "追加", "置換"]), (1, ["追加"])])

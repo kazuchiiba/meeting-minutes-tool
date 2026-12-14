@@ -34,6 +34,7 @@ from check_coverage import (
     norm,
     tokens,
 )
+from errors import ToolError, step_main
 from merge_speakers import marked
 from paths import OLD, move_into
 from setting import load, number
@@ -337,7 +338,7 @@ def run(transcript: Path, minutes: Path, values: dict | None = None) -> dict:
         elif xlsx.exists():
             xlsx.open("r+b").close()  # 開いていて書けないなら、何も書き換える前に止める
     except PermissionError:
-        raise SystemExit(f"{xlsx.name} を Excel で開いていると作り直せません。閉じてから、もう一度実行してください")
+        raise ToolError("U305", f"{xlsx.name} を Excel で開いていると作り直せません。閉じてから、もう一度実行してください")
     known = {s["no"] for s in segments}
     keys = text_keys(row["text"] for row in lines)
     gold_cells = [previous.get(k, (None, None)) for k in keys]
@@ -375,4 +376,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    step_main(main)

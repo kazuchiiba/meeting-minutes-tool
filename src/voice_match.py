@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from audio_io import SAMPLE_RATE, load_audio, read_windows
+from errors import step_main
 from meeting_info import info_path, parse, table_name
 from merge_speakers import fingerprint, marked
 from paths import move_into, transcript_stem
@@ -276,4 +277,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    step_main(main)

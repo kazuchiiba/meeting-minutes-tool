@@ -7,6 +7,8 @@ import hashlib
 import json
 from pathlib import Path
 
+from paths import replace_text
+
 
 def fmt_ts(sec: float) -> str:
     h, rem = divmod(int(sec), 3600)
@@ -55,6 +57,34 @@ def speaker_lines(segments: list[dict]) -> str:
 
 def marked(seg: dict) -> str:
     return (MARK if seg.get("suspect") else "") + seg["text"]
+
+
+CONFIDENCE_KEYS = ("no_speech_prob", "avg_logprob", "compression_ratio")  # ①・③が文ごとに残す、Whisper の信頼度
+
+
+def first_path(stem: Path) -> Path:
+    """①文字起こしの元の結果。②・③は書き換えない（REQ-R08）。"""
+    return Path(f"{stem}.whisper.json")
+
+
+def first_result(stem: Path) -> list[dict]:
+    """①の元の結果。②・③はいつもここから作る。残す前の古い文字起こしでは、.json から③で足した文を除いたもの。"""
+    path = first_path(stem)
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    return [s for s in json.loads(stem.with_suffix(".json").read_text(encoding="utf-8")) if not s.get("filled")]
+
+
+def write_work(stem: Path, rows: list[dict]) -> None:
+    """②・③が書き足していく .json・.txt を、①の結果で作る。"""
+    stem.with_suffix(".json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
+    stem.with_suffix(".txt").write_text(plain_lines(rows), encoding="utf-8")
+
+
+def write_first(stem: Path, rows: list[dict]) -> None:
+    """①の結果を、書き換えられない .whisper.json と、.json・.txt に書く。"""
+    replace_text(first_path(stem), json.dumps(rows, ensure_ascii=False, indent=1))
+    write_work(stem, rows)
 
 
 def fingerprint(path: Path) -> str:

@@ -24,6 +24,7 @@ from datetime import datetime
 from pathlib import Path
 
 from check_evidence import review_part
+from errors import ToolError, step_main
 from paths import transcript_stem
 from setting import review_agent
 
@@ -42,7 +43,7 @@ def api_key() -> str:
             if m:
                 key = m.group(1)
     if not key:
-        sys.exit("OPENAI_API_KEY がありません（環境変数か、プロジェクト直下の .env に書く）")
+        raise ToolError("S202", "OPENAI_API_KEY がありません（環境変数か、プロジェクト直下の .env に書く）")
     return key
 
 
@@ -56,14 +57,14 @@ def main() -> None:
     name = sys.argv[1]
     use, provider, model, reason = review_agent()
     if not use or provider != "OpenAI":
-        sys.exit(f"setting.xlsx のレビュー Agent が OpenAI になっていません（{reason}）")
+        raise ToolError("S103", f"setting.xlsx のレビュー Agent が OpenAI になっていません（{reason}）")
 
     stem = transcript_stem(name)
     transcript = Path(f"{stem}.speakers.txt") if Path(f"{stem}.speakers.txt").exists() else stem.with_suffix(".txt")
     evidence = ROOT / "output_MeetingMinutes" / name / "evidence_log"
     minutes = evidence / f"{name}_議事録.md"
     if not minutes.exists():
-        sys.exit(f"議事録がありません：{minutes}")
+        raise ToolError("A102", f"議事録がありません：{minutes}")
 
     from glossary_tool import dump  # 用語集（Claude のレビュー Agent と同じ出力）
 
@@ -104,4 +105,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    step_main(main)

@@ -19,7 +19,7 @@ CONFIDENCE = {"no_speech_prob": 0.7123, "avg_logprob": -0.9877, "compression_rat
 
 
 def whisper_segment(start, end, text):
-    return SimpleNamespace(start=start, end=end, text=text,
+    return SimpleNamespace(start=start, end=end, seek=0, text=text,
                            no_speech_prob=0.71234, avg_logprob=-0.98765, compression_ratio=1.23456)
 
 

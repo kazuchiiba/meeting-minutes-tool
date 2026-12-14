@@ -9,10 +9,24 @@ from pathlib import Path
 import av
 import numpy as np
 
+from errors import ToolError, code_of
+
 SAMPLE_RATE = 16000
 
 
 def load_audio(path: Path) -> np.ndarray:
+    """録音を読む。見つからない・読めないときは、理由の分かるエラーで止める。"""
+    try:
+        return decode(path)
+    except FileNotFoundError:
+        raise ToolError("U101") from None
+    except (av.FFmpegError, IndexError, ValueError) as e:  # 形式が違う、音声が入っていない、1つも読めなかった
+        if code_of(e) != "A101" or isinstance(e, PermissionError):  # メモリ不足・ほかのアプリが使用中など、録音のせいではないもの
+            raise
+        raise ToolError("U102") from e
+
+
+def decode(path: Path) -> np.ndarray:
     container = av.open(str(path))
     resampler = av.AudioResampler(format="flt", layout="mono", rate=SAMPLE_RATE)
     chunks = []

@@ -19,6 +19,9 @@ pyannote が使えない（.venv-diar がない・失敗した）場合は、Sil
     .venv/Scripts/python src/run_pipeline.py INPUT/<名前>.m4a --no-diarize   # ②を飛ばす検証用（<名前>_話者分離なし に出力）
     .venv/Scripts/python src/run_pipeline.py INPUT/<名前>.vtt                # テキストのみ（同名の音声があれば テキスト＋音声）
     .venv/Scripts/python src/run_pipeline.py INPUT/<名前>.m4a --text INPUT/<別名>.docx   # テキストを明示する
+    .venv/Scripts/python src/run_pipeline.py INPUT/<名前>.m4a --resume       # 止まった所の続きから（終わった工程は飛ばす）
+    .venv/Scripts/python src/run_pipeline.py --resume                        # 止まったままの録音を、1本ずつ全部続きから
+    .venv/Scripts/python src/run_pipeline.py INPUT/<名前>.m4a --from 3       # ③からやり直す（1・2・3。前の結果は old/ に残る）
     .venv/Scripts/python src/run_pipeline.py INPUT/<名前>.m4a --estimate     # 見込みの処理時間だけを表示する（処理はしない）
 
 ①を始める前に、全パターンの見込みの処理時間を表示する（REQ-P09）。見込みは過去の処理時間の記録
@@ -27,6 +30,7 @@ pyannote が使えない（.venv-diar がない・失敗した）場合は、Sil
 出力:
     transcripts/<名前>/<名前>.*            各工程の出力
     transcripts/<名前>/<名前>.timing.json  工程ごとの開始・終了時刻と処理時間
+    transcripts/<名前>/<名前>.status.json  工程ごとの状態・使った設定・止まった理由（前の実行の分も残る。src/run_status.py）
     （--no-diarize の場合、または②を行わない設定で、話者分離済みの結果が既にある場合は、
       <名前>_話者分離なし という名前で出力し、通常の結果を上書きしない）
 """
@@ -38,13 +42,49 @@ import os
 import subprocess
 import sys
 import time
+from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 
-from meeting_info import audio_seconds, check_meeting_range
-from paths import transcript_stem
-from setting import (DO, choice, detect_args, diar_model, diar_models, diarize_args, diarize_enabled, estimate, gap_fill_vad,
-                     load, number, time_ratios, venv_for_version, voice_match_command, voice_match_enabled, whisper_hotwords)
+from errors import STEP_FILE, ToolError, as_tool_error, code_of, code_of_exit, failure, popup, step_main
+from meeting_info import audio_seconds, check_meeting_range, info_path
+from merge_speakers import write_first
+from paths import OLD, TRANSCRIPTS, move_into, transcript_stem
+from resume import (
+    ALIGN,
+    DETECT,
+    DIARIZE,
+    FILL,
+    IMPORT,
+    TRANSCRIBE,
+    VOICE,
+    broken,
+    clear,
+    first_step,
+    original_rows,
+    settings_of,
+    whisper_settings,
+)
+from run_status import AUTO, DONE, FAILED, RUNNING, STOPPED, WAITING, RunStatus, now, read_or_empty
+from setting import (
+    DO,
+    choice,
+    detect_args,
+    diar_model,
+    diar_models,
+    diarize_args,
+    diarize_enabled,
+    estimate,
+    gap_fill_vad,
+    load,
+    number,
+    time_ratios,
+    venv_for_version,
+    voice_match_command,
+    voice_match_enabled,
+    whisper_hotwords,
+)
 from suspect import options as suspect_options
 from voice_store import VOICES, load_ledger
 
@@ -72,34 +112,17 @@ def keep_awake(on: bool, values: dict | None = None) -> None:
 
 
 def reuse_srt(src: Path, dst: Path) -> int:
-    """既存の文字起こしの .srt（③の補完で書き換えられない、Whisper の元の出力）から、.json / .txt / .meta.json を作る。"""
-    known = {}  # 元の .json にある Whisper の信頼度を引き継ぐ（③で置き換えられた文と、保存前の過去の文字起こしにはない）
-    if src.with_suffix(".json").exists():
-        for s in json.loads(src.with_suffix(".json").read_text(encoding="utf-8")):
-            if not s.get("filled"):
-                known.setdefault(s["text"], []).append((s["start"], {k: s[k] for k in CONFIDENCE_KEYS if k in s}))
-    rows = []
-    for block in src.with_suffix(".srt").read_text(encoding="utf-8").strip().split("\n\n"):
-        lines = block.strip().splitlines()
-        if len(lines) < 2 or "-->" not in lines[1]:
-            continue
-        to_sec = lambda t: sum(float(x) * m for x, m in zip(t.replace(",", ".").split(":"), (3600, 60, 1)))
-        start, end = (to_sec(t.strip()) for t in lines[1].split("-->"))
-        text = " ".join(lines[2:]).strip()
-        rows.append({"id": len(rows) + 1, "start": start, "end": end, "text": text,
-                     **next((c for t, c in known.get(text, []) if abs(t - start) < 0.01), {})})
-    fmt = lambda s: f"{int(s) // 3600:02}:{int(s) % 3600 // 60:02}:{int(s) % 60:02}"
-    dst.with_suffix(".json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
-    dst.with_suffix(".txt").write_text("\n".join(f"[{fmt(r['start'])}] {r['text']}" for r in rows) + "\n", encoding="utf-8")
-    dst.with_suffix(".srt").write_text(src.with_suffix(".srt").read_text(encoding="utf-8"), encoding="utf-8")
-    meta = json.loads(Path(f"{src}.meta.json").read_text(encoding="utf-8"))
-    meta = {k: v for k, v in meta.items() if k not in ("diarization", "gap_fill", "suspect")}
+    """既存の文字起こし（③の補完で書き換えられない、Whisper の元の出力）から、①の出力を作る。"""
+    rows = original_rows(src)
+    srt = src.with_suffix(".srt").read_text(encoding="utf-8")
+    write_first(dst, rows)
+    dst.with_suffix(".srt").write_text(srt, encoding="utf-8")
+    meta = {k: v for k, v in read_or_empty(Path(f"{src}.meta.json")).items() if k not in ("diarization", "gap_fill", "suspect")}
     meta["note"] = f"文字起こしは {src.name}.srt（Whisper の元の出力）を再利用。話者分離なし。"
     Path(f"{dst}.meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     return len(rows)
 
 
-CONFIDENCE_KEYS = ("no_speech_prob", "avg_logprob", "compression_ratio")  # transcribe.confidence が残す項目
 AUDIO_EXT = [".m4a", ".mp3", ".wav", ".mp4", ".aac", ".flac", ".ogg", ".webm", ".mov"]
 TEXT_EXT = [".vtt", ".docx", ".txt", ".md"]
 
@@ -128,10 +151,6 @@ def fill_participants(info: Path, speakers: list[str]) -> None:
     if "\n参加者: \n" in text or text.rstrip().endswith("参加者:"):
         info.write_text(text.replace("参加者: \n", f"参加者: {'、'.join(speakers)}\n", 1), encoding="utf-8")
         print(f"会議情報ファイルの参加者欄に、テキストの話者名を入れました：{'、'.join(speakers)}")
-
-
-DETECT = "区間検出（pyannote）"
-VOICE = "声の照合"
 
 
 def print_estimate(audio: Path | None, info: Path, mode: str, current: bool) -> None:
@@ -184,10 +203,9 @@ def detect_steps(audio: Path, name: str, timing: dict) -> list[tuple[str, list[s
     timing["gap_fill_vad"] = vad
     print(f"③ 抜けの補完の発話区間：{vad}", flush=True)
     if vad != "pyannote":
-        return [("③ 抜けの補完", fill + ["--vad", "silero"])]
-    Path(f"{transcript_stem(name)}.speech.json").unlink(missing_ok=True)  # 前の実行の結果を使わない
+        return [(FILL, fill + ["--vad", "silero"])]
     detect = [str(py_detect), "src/detect_speech.py", str(audio), "--name", name, *args]
-    return [(DETECT, detect), ("③ 抜けの補完", fill)]
+    return [(DETECT, detect), (FILL, fill)]
 
 
 def diar_python(model: str, models: dict) -> Path:
@@ -196,150 +214,358 @@ def diar_python(model: str, models: dict) -> Path:
     python = venv_python(venv)
     if not python.exists():
         others = " / ".join(m for m in models if m != model)
-        sys.exit(f"話者分離のモデル {model} の環境（{venv}）がありません。README の「環境の作り方」の手順で作るか、"
-                 f"setting.xlsx の「話者分離のモデル」を {others} に変えてください")
+        raise ToolError("S201", f"話者分離のモデル {model} の環境（{venv}）がありません。README の「環境の作り方」の手順で作るか、"
+                                f"setting.xlsx の「話者分離のモデル」を {others} に変えてください")
     return python
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("input", type=Path, help="音声ファイル、またはテキストファイル（Teams・Notion）")
-    parser.add_argument("--text", type=Path, default=None, help="組み合わせるテキストファイル（既定：同じ名前のもの）")
-    parser.add_argument("--name", default=None, help="出力先の名前（既定：入力ファイル名）")
-    parser.add_argument("--speakers", type=int, default=None, help="参加人数")
-    parser.add_argument("--no-diarize", action="store_true", help="②話者分離（pyannote）を飛ばす")
-    parser.add_argument("--estimate", action="store_true", help="見込みの処理時間だけを表示して終わる")
-    args = parser.parse_args()
+def carry_out(steps: list[tuple], records: list[dict], status: RunStatus, stem: Path, timing: dict) -> None:
+    """工程を順に動かす。steps は [(工程, コマンド, 設定を調べる関数)]、records は status に入っている同じ順の記録。"""
+    env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", HF_HUB_DISABLE_SYMLINKS_WARNING="1",
+               **{STEP_FILE: str(status.step_file)})
+    for (step_name, cmd, settings), record in zip(steps, records):
+        record.update(state=RUNNING, start=now(), settings=settings())  # 設定は、動かす直前の値を残す
+        status.save()
+        if step_name == DETECT:
+            set_aside(Path(f"{stem}.speech.json"))  # 前の実行の結果を使わない
+        remove(status.step_file)
+        started = datetime.now()
+        t0 = time.time()
+        print(f"[{started:%H:%M:%S}] {step_name} 開始", flush=True)
+        result = subprocess.run(cmd, cwd=ROOT, env=env)
+        elapsed = time.time() - t0
+        report = read_or_empty(status.step_file)
+        remove(status.step_file)
+        timing["steps"].append({
+            "step": step_name,
+            "start": started.isoformat(timespec="seconds"),
+            "end": datetime.now().isoformat(timespec="seconds"),
+            "elapsed_min": round(elapsed / 60, 1),
+            "returncode": result.returncode,
+        })
+        write_timing(stem, timing)
+        print(f"[{datetime.now():%H:%M:%S}] {step_name} 終了（{elapsed / 60:.1f}分）", flush=True)
+        if result.returncode == 0:
+            record.update(state=DONE, end=now())
+            status.save()
+            continue
+        error = ToolError(report.get("code") or code_of_exit(result.returncode), report.get("message"))
+        record.update(state=FAILED, end=now(), **failure(error.error_code, error.message), returncode=result.returncode,
+                      **({"detail": report["detail"]} if "detail" in report else {}))
+        status.save()
+        if error.error_code == "R102" or step_name not in (DETECT, VOICE):
+            raise ToolError(error.error_code, f"{step_name}：{error.message}")
+        if step_name == DETECT:
+            print(f"{DETECT} が失敗したので、③は Silero VAD で発話区間を求めます（{error.error_code}）", flush=True)
+            timing["gap_fill_vad"] += "（区間検出が失敗したため Silero）"
+            set_aside(Path(f"{stem}.speech.json"))
+        else:  # 文字起こしの結果は使えるので止めない（REQ-A10）
+            print(f"{VOICE}が失敗しました。文字起こしの結果はそのまま使えます（{error.error_code}）", flush=True)
 
-    src = args.input.resolve()
+
+def set_aside(path: Path) -> None:
+    if path.exists():
+        move_into(path, path.parent / OLD)
+
+
+def remove(step_file: Path) -> None:
+    """工程との受け渡しのファイルを消す。ほかのアプリが使っていて消せなくても、工程が書き直すので続ける。"""
+    try:
+        step_file.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def write_timing(stem: Path, timing: dict) -> None:
+    Path(f"{stem}.timing.json").write_text(json.dumps(timing, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def record_failure(status: RunStatus, error: BaseException) -> None:
+    """止まった理由を記録に残す。工程を始める前に止まったときは、工程のない実行として残す。"""
+    if status.running() and not status.mine():  # 別の一括実行が動いている記録には書かない
+        return
+    coded = as_tool_error(error)
+    reason = failure(coded.error_code, coded.message)
+    if coded is not error and coded.error_code == "A101":
+        reason["detail"] = f"{type(error).__name__}: {error}"
+    if not status.mine():
+        status.close_stopped()
+        status.start("工程を始める前", [])
+    for step in status.runs[-1]["steps"]:
+        if step["state"] == RUNNING:
+            step.update(state=FAILED, end=now(), **reason)
+    status.finish(reason)
+
+
+@dataclass
+class Job:
+    """何を、どの名前で処理するか。"""
+
+    src: Path
+    audio: Path | None
+    text: Path | None
+    mode: str
+    diarize: bool
+    reason: str
+    name: str
+
+    @property
+    def info(self) -> Path:
+        return info_path(self.src)
+
+
+def choose_job(args: argparse.Namespace, src: Path) -> Job:
+    """入力の組み合わせ・話者分離をするか・出力先の名前を決める。"""
     if src.suffix.lower() in TEXT_EXT:
         text, audio = src, find_pair(src, AUDIO_EXT)
     else:
         audio, text = src, (args.text.resolve() if args.text else find_pair(src, TEXT_EXT))
     mode = "テキスト＋音声" if audio and text else ("テキストのみ" if text else "音声のみ")
     base = src.stem
-    diarize, diarize_reason = False, "テキストの話者名を使う（②は不要）"
+    diarize, reason = False, "テキストの話者名を使う（②は不要）"
     if mode == "音声のみ":
         if args.no_diarize:
-            diarize, diarize_reason = False, "コマンドの --no-diarize（検証用）"
+            diarize, reason = False, "コマンドの --no-diarize（検証用）"
         else:
-            diarize, diarize_reason = diarize_enabled(src.with_name(f"{base}.会議情報.txt"))
+            diarize, reason = diarize_enabled(info_path(src))
     no_diar_name = args.no_diarize or (not diarize and Path(f"{transcript_stem(base)}.diarization.json").exists())
     name = args.name or (f"{base}_話者分離なし" if mode == "音声のみ" and no_diar_name else base)
     if mode == "テキスト＋音声" and not args.name and Path(f"{transcript_stem(base)}.diarization.json").exists():
         name = f"{base}_テキスト併用"  # 「音声のみ」で処理済みの会議は、その結果を上書きしない
-    stem = transcript_stem(name)
-    env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", HF_HUB_DISABLE_SYMLINKS_WARNING="1")
-    speakers = ["--speakers", str(args.speakers)] if args.speakers else []
-    timing = {"input": src.name, "mode": mode, "text": text.name if text else None, "audio": audio.name if audio else None,
-              "diarize": diarize, "diarize_reason": diarize_reason, "speakers": args.speakers, "steps": []}
-    print(f"入力：{mode}（音声：{audio.name if audio else 'なし'}、テキスト：{text.name if text else 'なし'}）→ {name}", flush=True)
-    if mode == "音声のみ":
-        print(f"② 話者分離（pyannote）：{'する' if diarize else 'しない'}（{diarize_reason}）", flush=True)
-    print_estimate(audio, src.with_name(f"{base}.会議情報.txt"), mode, diarize)
-    if args.estimate:
-        return
+    return Job(src, audio, text, mode, diarize, reason, name)
 
-    if mode == "テキストのみ":
-        steps = [("テキストの取り込み", [str(PY), "src/import_text.py", "import", name, str(text), "--text-only"])]
-    elif mode == "テキスト＋音声":
-        source = transcript_stem(audio.stem)
-        if source.with_suffix(".srt").exists():  # 同じ音声の文字起こしがあれば、やり直さずに再利用する
-            n = reuse_srt(source, stem)
-            print(f"① 文字起こし：既存の {source.name}.srt を再利用（{n} セグメント）", flush=True)
-            timing["steps"].append({"step": "① 文字起こし（既存を再利用）", "elapsed_min": 0.0, "returncode": 0})
-            steps = []
-        else:
-            steps = [("① 文字起こし", [str(PY), "src/transcribe.py", str(audio), "--name", name])]
-        steps += [
-            *detect_steps(audio, name, timing),
-            ("テキストの取り込み", [str(PY), "src/import_text.py", "import", name, str(text)]),
-            ("話者の対応付け", [str(PY), "src/import_text.py", "align", name]),
-        ]
-    elif not diarize:
-        source = transcript_stem(audio.stem)
-        if source.with_suffix(".srt").exists():  # 同じ音声の文字起こしがあれば、やり直さずに再利用する
-            n = reuse_srt(source, stem)
-            print(f"① 文字起こし：既存の {source.name}.srt を再利用（{n} セグメント）", flush=True)
-            timing["steps"].append({"step": "① 文字起こし（既存を再利用）", "elapsed_min": 0.0, "returncode": 0})
-            steps = []
-        else:
-            steps = [("① 文字起こし", [str(PY), "src/transcribe.py", str(audio), "--name", name])]
-        steps += detect_steps(audio, name, timing)
-    else:
-        if name != audio.stem:
-            sys.exit("音声のみの通常処理では --name は使えません（②話者分離の出力先が音声ファイル名で決まるため）")
-        values, models = load(), diar_models()
-        timing["diar_model"] = model = diar_model(values, models)
-        print(f"② 話者分離のモデル：{model}", flush=True)
-        steps = [
-            ("① 文字起こし", [str(PY), "src/transcribe.py", str(audio)]),
-            ("② 話者分離", [str(diar_python(model, models)), "src/diarize.py", str(audio), *speakers, *diarize_args(values, models)]),
-            ("③ 抜けの補完", [str(PY), "src/fill_gaps.py", str(audio)]),
-        ]
-        if voice_match_enabled(values):
-            try:
-                people = load_ledger(VOICES)["people"]
-            except (OSError, ValueError) as e:
-                people = []
-                print(f"{VOICE}：人の台帳を読めないので行いません（{e}）", flush=True)
-            voice_venv = venv_for_version(3, models)  # 声の照合は pyannote 3 の環境で行う
-            if people and not venv_python(voice_venv).exists():
-                print(f"{VOICE}：{voice_venv} がないので行いません", flush=True)
-            elif people:  # 登録済みの声がなければ今までどおり（REQ-A10）
-                steps.append((VOICE, voice_match_command(audio, values)))
 
-    awake = load()  # スリープを防ぐか（始めと終わりで同じ値を使う）
+def build_steps(job: Job, speakers: int | None, timing: dict) -> list[tuple[str, list[str]]]:
+    """行う工程を、①から順に並べる：[(工程, コマンド), ...]。"""
+    audio, text, name = str(job.audio), str(job.text), job.name
+    if job.mode == "テキストのみ":
+        return [(IMPORT, [str(PY), "src/import_text.py", "import", name, text, "--text-only"])]
+    if not job.diarize:
+        steps = [(TRANSCRIBE, [str(PY), "src/transcribe.py", audio, "--name", name]), *detect_steps(job.audio, name, timing)]
+        if job.text:
+            steps += [(IMPORT, [str(PY), "src/import_text.py", "import", name, text]),
+                      (ALIGN, [str(PY), "src/import_text.py", "align", name])]
+        return steps
+    if name != job.audio.stem:
+        sys.exit("音声のみの通常処理では --name は使えません（②話者分離の出力先が音声ファイル名で決まるため）")
+    values, models = load(), diar_models()
+    timing["diar_model"] = model = diar_model(values, models)
+    print(f"② 話者分離のモデル：{model}", flush=True)
+    count = ["--speakers", str(speakers)] if speakers else []
+    steps = [
+        (TRANSCRIBE, [str(PY), "src/transcribe.py", audio]),
+        (DIARIZE, [str(diar_python(model, models)), "src/diarize.py", audio, *count, *diarize_args(values, models)]),
+        (FILL, [str(PY), "src/fill_gaps.py", audio]),
+    ]
+    if voice_match_enabled(values):
+        try:
+            people = load_ledger(VOICES)["people"]
+        except (OSError, ValueError) as e:
+            people = []
+            print(f"{VOICE}：人の台帳を読めないので行いません（{e}）", flush=True)
+        voice_venv = venv_for_version(3, models)  # 声の照合は pyannote 3 の環境で行う
+        if people and not venv_python(voice_venv).exists():
+            print(f"{VOICE}：{voice_venv} がないので行いません", flush=True)
+        elif people:  # 登録済みの声がなければ今までどおり（REQ-A10）
+            steps.append((VOICE, voice_match_command(job.audio, values)))
+    return steps
+
+
+REUSED = f"{TRANSCRIBE}（既存を再利用）"
+
+
+def run(args: argparse.Namespace, job: Job, status: RunStatus, how: str) -> None:
+    stem = transcript_stem(job.name)
+    if status.running():
+        raise ToolError("R103")
+    if status.interrupted() and not args.start and not args.resume and choice("auto_resume") == DO:
+        print("前回は途中で止まっているので、続きから行います（最初からやり直すときは --from 1）", flush=True)
+        args.resume = True
+    status.close_stopped()
+    timing = {"input": job.src.name, "mode": job.mode, "text": job.text.name if job.text else None,
+              "audio": job.audio.name if job.audio else None, "diarize": job.diarize, "diarize_reason": job.reason,
+              "speakers": args.speakers, "steps": []}
+    steps = build_steps(job, args.speakers, timing)
+    values = load()
+    choice("auto_resume", values)  # 処理が終わってから誤りに気づくことがないように、先に確かめる
+    number("auto_resume_limit", values)
+    hotwords, seconds = None, audio_seconds(job.audio) if job.audio else None
     # Whisper に渡す語（会議情報ファイル ＞ setting.xlsx。docs/issue/issue_md/ISSUE-025）
-    if audio:
+    if job.audio:
         # 書き方の誤りを、時間のかかる①の前に知らせる
-        check_meeting_range(src.with_name(f"{base}.会議情報.txt"), audio_seconds(audio))
-        suspect_options(awake)
-        number("gap_limit_min", awake)
-        hotwords, reason = whisper_hotwords(src.with_name(f"{base}.会議情報.txt"))
+        check_meeting_range(job.info, seconds)
+        suspect_options(values)
+        number("gap_limit_min", values)
+        hotwords, reason = whisper_hotwords(job.info)
         timing["hotwords"] = {"words": hotwords, "reason": reason}
         print(f"Whisper に渡す語：{reason}{'：' + hotwords if hotwords else ''}", flush=True)
         if hotwords:
-            for _, cmd in steps:
-                if cmd[1] in ("src/transcribe.py", "src/fill_gaps.py"):
+            for step_name, cmd in steps:
+                if step_name in (TRANSCRIBE, FILL):
                     cmd += ["--hotwords", hotwords]
+    steps = [(step_name, cmd, partial(settings_of, step_name, cmd, job.text if step_name == IMPORT else job.audio, hotwords))
+             for step_name, cmd in steps]
 
-    keep_awake(True, awake)
+    records, begin = start_point(args, job, stem, steps, status, timing, seconds, how)
+    if begin == len(steps):
+        print("すべての工程が済んでいて、設定も変わっていません。やり直すときは --from 1（2・3）を付けてください", flush=True)
+        if not status.runs[-1].get("error"):
+            return
+        status.start(how, records, "工程はすべて済んでいたので、仕上げだけを行った", command_of(args))
+    keep_awake(True, values)
     try:
-        for step_name, cmd in steps:
-            started = datetime.now()
-            t0 = time.time()
-            print(f"[{started:%H:%M:%S}] {step_name} 開始", flush=True)
-            result = subprocess.run(cmd, cwd=ROOT, env=env)
-            elapsed = time.time() - t0
-            timing["steps"].append({
-                "step": step_name,
-                "start": started.isoformat(timespec="seconds"),
-                "end": datetime.now().isoformat(timespec="seconds"),
-                "elapsed_min": round(elapsed / 60, 1),
-                "returncode": result.returncode,
-            })
-            Path(f"{stem}.timing.json").write_text(json.dumps(timing, ensure_ascii=False, indent=1), encoding="utf-8")
-            print(f"[{datetime.now():%H:%M:%S}] {step_name} 終了（{elapsed / 60:.1f}分）", flush=True)
-            if result.returncode != 0 and step_name == DETECT:
-                print(f"{DETECT} が失敗したので、③は Silero VAD で発話区間を求めます", flush=True)
-                timing["gap_fill_vad"] += "（区間検出が失敗したため Silero）"
-                Path(f"{stem}.speech.json").unlink(missing_ok=True)
-                continue
-            if result.returncode != 0 and step_name == VOICE:  # 文字起こしの結果は使えるので止めない（REQ-A10）
-                print(f"{VOICE}が失敗しました。文字起こしの結果はそのまま使えます", flush=True)
-                continue
-            if result.returncode != 0:
-                sys.exit(f"{step_name} が失敗しました（終了コード {result.returncode}）")
+        carry_out(steps[begin:], records[begin:], status, stem, timing)
     finally:
-        keep_awake(False, awake)
-    if text:  # テキストの話者名を、会議情報ファイルの参加者欄に入れる
+        keep_awake(False, values)  # 始めと同じ設定で戻す
+    if job.text:  # テキストの話者名を、会議情報ファイルの参加者欄に入れる
         rows = json.loads(Path(f"{stem}.text.json").read_text(encoding="utf-8"))
         names = list(dict.fromkeys(r["speaker"] for r in rows if r["speaker"]))
-        fill_participants(src.with_name(f"{base}.会議情報.txt"), names)
+        fill_participants(job.info, names)
+        if job.audio:  # 参加者欄が変わると渡す語も変わる。次の「続きから」で、設定が変わったことにしない
+            accept(status.steps()[0], "渡した語", whisper_hotwords(job.info)[0])
+    status.finish()
     total = sum(s["elapsed_min"] for s in timing["steps"])
     print(f"完了：合計 {total:.1f}分 → {stem}.speakers.txt")
 
 
+def accept(record: dict, key: str, value) -> None:
+    """次に比べる設定だけを今の値にし、実際に使った設定は made_with に残す。"""
+    if "settings" in record and record["settings"].get(key) != value:  # 記録を残す前の①を使ったときは、比べる設定がない
+        record.setdefault("made_with", record["settings"])
+        record["settings"] = {**record["settings"], key: value}
+
+
+def start_point(args: argparse.Namespace, job: Job, stem: Path, steps: list[tuple], status: RunStatus, timing: dict,
+                seconds: float | None, how: str) -> tuple[list[dict], int]:
+    """どの工程から始めるかを決め、やり直す工程の前の結果を片付けて、実行の記録を始める。(工程ごとの記録, 始める番号) を返す。"""
+    names = [step_name for step_name, _, _ in steps]
+    before = {r["step"]: r for r in status.steps()}
+    again = bool(args.start or (args.resume and before))
+    begin, reason = 0, ""
+    if not job.diarize and job.audio and args.start != 1:  # 同じ音声の文字起こしがあれば、やり直さずに再利用する
+        source = transcript_stem(job.audio.stem)
+        if source.with_suffix(".srt").exists() and not (again and (args.resume or broken(TRANSCRIBE, stem, seconds) is None)):
+            n = reuse_srt(source, stem)
+            print(f"{TRANSCRIBE}：既存の {source.name}.srt を再利用（{n} セグメント）", flush=True)
+            timing["steps"].append({"step": REUSED, "elapsed_min": 0.0, "returncode": 0})
+            meta = read_or_empty(Path(f"{source}.meta.json"))
+            before[TRANSCRIBE] = {  # 設定が違っても再利用するので、次の「続きから」では今の設定と比べる
+                "step": TRANSCRIBE, "state": DONE, "settings": steps[0][2](),
+                "made_with": whisper_settings(job.audio, meta.get("settings", {}), meta.get("hotwords"))}
+            begin = 1
+    if again:
+        begin, reason = first_step([(step_name, settings()) for step_name, _, settings in steps], before, stem, seconds, args.start)
+        if begin < len(steps):
+            print(f"{names[begin]} から始めます（{reason}）", flush=True)
+    elif args.resume and begin == 0:
+        print("この録音には処理の記録がないので、①から始めます", flush=True)
+    elif before and status.runs[-1].get("error"):
+        print(f"前回：{status.runs[-1]['error']['message']}（{status.runs[-1]['error']['code']}）"
+              "。今回は①から始めます。続きから始めるには、止めてから --resume を付けて実行してください", flush=True)
+
+    records = [{**{k: v for k, v in before.get(n, {}).items() if k in ("start", "end", "settings", "made_with")}, "step": n, "state": DONE, "reused": True}
+               for n in names[:begin]] + [{"step": n, "state": WAITING} for n in names[begin:]]
+    if begin == len(steps):
+        return records, begin
+    how = f"{'①②③'[args.start - 1]}から" if args.start else how if again else "最初から"
+    status.start(how, records, reason, command_of(args))
+    if args.start or args.resume:
+        if not timing["steps"]:  # 飛ばす工程の処理時間は、前の記録を引き継ぐ
+            done = {*names[:begin], *([REUSED] if begin else [])}
+            timing["steps"] = [s for s in read_or_empty(Path(f"{stem}.timing.json")).get("steps", []) if s["step"] in done]
+        if moved := clear(stem, names[begin:], keep_partial=args.resume):
+            print(f"前の結果を {moved.relative_to(stem.parent).as_posix()}/ に移しました", flush=True)
+        write_timing(stem, timing)
+    if args.resume and begin == 0 and TRANSCRIBE in names:
+        steps[0][1].append("--resume")
+    return records, begin
+
+
+def command_of(args: argparse.Namespace) -> list[str]:
+    """あとから自動で再開するための、同じ処理の引数。"""
+    options = [("--text", args.text and args.text.resolve()), ("--name", args.name), ("--speakers", args.speakers)]
+    return [str(args.input.resolve()), *(str(x) for key, value in options if value for x in (key, value)),
+            *(["--no-diarize"] if args.no_diarize else [])]
+
+
+def stopped_recordings(values: dict) -> list[list[str]]:
+    """PC の停止などで止まったままの録音を、続きから行うための引数。ほかの処理が動いているときは、重ねないように何も返さない。"""
+    found, limit = [], number("auto_resume_limit", values)
+    for path in sorted(TRANSCRIPTS.glob("*/*.status.json")):
+        status = RunStatus(path.with_name(path.name.removesuffix(".status.json")))
+        if status.running():
+            print(f"{path.parent.name} を処理中なので、止まったままの録音は再開しません", flush=True)
+            return []
+        # 記録者が止めたもの（R102）と、そのあと直すエラーが見つかったものは、勝手に始めない
+        command = status.runs[-1]["command"] if status.interrupted() == STOPPED and status.runs[-1]["steps"] else None
+        if not command:
+            continue
+        if not Path(command[0]).exists():
+            print(f"{path.parent.name} は途中で止まっていますが、元のファイルがないので再開しません", flush=True)
+        elif status.auto_tries() >= limit:
+            print(f"{path.parent.name} は自動で{limit}回再開しても止まったので、再開しません。--resume を付けて実行してください", flush=True)
+        else:
+            found.append(command)
+    return found
+
+
+def restart_stopped(parser: argparse.ArgumentParser) -> None:
+    """止まったままの録音を、1本ずつ続きから行う（REQ-R17）。頼まれた処理は終わっているので、失敗しても知らせるだけにする。"""
+    for command in stopped_recordings(load()):
+        print(f"\n止まったままの録音を、続きから行います：{Path(command[0]).name}", flush=True)
+        try:
+            process(parser.parse_args([*command, "--resume"]), AUTO)
+        except (Exception, SystemExit) as e:
+            error = as_tool_error(e)
+            print(error, flush=True)
+            popup(error)
+            return
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("input", type=Path, nargs="?", help="音声ファイル、またはテキストファイル（Teams・Notion）。--resume だけなら、止まったままの録音を全部")
+    parser.add_argument("--text", type=Path, default=None, help="組み合わせるテキストファイル（既定：同じ名前のもの）")
+    parser.add_argument("--name", default=None, help="出力先の名前（既定：入力ファイル名）")
+    parser.add_argument("--speakers", type=int, default=None, help="参加人数")
+    parser.add_argument("--no-diarize", action="store_true", help="②話者分離（pyannote）を飛ばす")
+    again = parser.add_mutually_exclusive_group()
+    again.add_argument("--resume", action="store_true", help="続きから（終わっていて、設定も変わっていない工程は飛ばす）")
+    again.add_argument("--from", type=int, choices=(1, 2, 3), default=None, dest="start", help="①②③のどれからやり直すか")
+    parser.add_argument("--estimate", action="store_true", help="見込みの処理時間だけを表示して終わる")
+    args = parser.parse_args()
+    if not args.input and not args.resume:
+        parser.error("音声ファイルかテキストファイルを指定してください")
+    if args.input:
+        process(args)
+    if not args.estimate and (not args.input or choice("auto_resume") == DO):
+        restart_stopped(parser)
+
+
+def process(args: argparse.Namespace, how: str = "続きから") -> None:
+    """1つの録音（テキスト）を処理する。how：続きから行うときに、記録に残す呼び名。"""
+    src = args.input.resolve()
+    for path in filter(None, (src, args.text)):
+        if not path.exists():
+            raise ToolError("U101", f"{path} が見つかりません。置き場所と名前を確かめてください")
+    status = None if args.estimate else RunStatus(transcript_stem(args.name or src.stem))
+    try:
+        job = choose_job(args, src)
+        print(f"入力：{job.mode}（音声：{job.audio.name if job.audio else 'なし'}、テキスト：{job.text.name if job.text else 'なし'}）→ {job.name}",
+              flush=True)
+        if job.mode == "音声のみ":
+            print(f"② 話者分離（pyannote）：{'する' if job.diarize else 'しない'}（{job.reason}）", flush=True)
+        print_estimate(job.audio, job.info, job.mode, job.diarize)
+        if status:
+            status = RunStatus(transcript_stem(job.name))
+            run(args, job, status, how)
+    except (Exception, KeyboardInterrupt, ToolError) as e:
+        if status and code_of(e) != "R103":
+            record_failure(status, e)
+        if isinstance(e, KeyboardInterrupt):
+            raise ToolError("R102") from None
+        raise
+
+
 if __name__ == "__main__":
-    main()
+    step_main(main)

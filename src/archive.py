@@ -24,6 +24,7 @@ from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import quote
 
+from errors import ToolError, step_main
 from meeting_info import parse
 from paths import EVIDENCE, MINUTES, OLD, ROOT, TRANSCRIPTS, move_into
 
@@ -81,7 +82,7 @@ def write_json(path: Path, data) -> None:
 def check_root(root: Path) -> Path:
     """保管場所は作業フォルダの中の MeetingMinutesFiles/ だけ（REQ-M01・M02。テストは一時フォルダの同じ名前）。"""
     if root.name != ARCHIVE.name:
-        raise SystemExit(f"保管場所は {ARCHIVE.name}/ にしてください（今の指定：{root}）")
+        raise ToolError("S101", f"保管場所は {ARCHIVE.name}/ にしてください（今の指定：{root}）")
     return root
 
 
@@ -89,7 +90,7 @@ def safe_name(name: str, what: str) -> str:
     """フォルダ名に使えるか確かめる（REQ-M43）。使えない文字があれば、理由を出して止める。"""
     name = name.strip()
     if not name or BAD_CHARS.search(name) or is_frame(name) or name in (".", "..", REVIEW):
-        raise SystemExit(f"{what}「{name}」はフォルダ名に使えません（使えない文字：\\ / : * ? \" < > |、先頭の _、「{REVIEW}」）")
+        raise ToolError("U303", f"{what}「{name}」はフォルダ名に使えません（使えない文字：\\ / : * ? \" < > |、先頭の _、「{REVIEW}」）")
     return name
 
 
@@ -151,13 +152,13 @@ def meeting_date(info: dict, name: str) -> str:
         return f"{int(m[1]):04}{int(m[2]):02}{int(m[3]):02}"
     if m := re.match(r"(\d{8})", name):
         return m[1]
-    raise SystemExit("会議の日付が分かりません。--date YYYYMMDD で指定してください")
+    raise ToolError("U302", "会議の日付が分かりません。--date YYYYMMDD で指定してください")
 
 
 def latest_docx(source: Path) -> Path:
     found = [f for f in sorted(source.glob("*.docx")) if not f.name.startswith("~$")]
     if not found:
-        raise SystemExit(f"{source} に議事録の Word がありません")
+        raise ToolError("A102", f"{source} に議事録の Word がありません")
     return max(found, key=lambda f: f.stat().st_mtime)
 
 
@@ -171,7 +172,7 @@ def check_day(day: str) -> str:
     try:
         datetime.strptime(day, "%Y%m%d")
     except ValueError:
-        raise SystemExit(f"日付「{day}」は YYYYMMDD（例：20260105）で指定してください") from None
+        raise ToolError("U302", f"日付「{day}」は YYYYMMDD（例：20260105）で指定してください") from None
     return day
 
 
@@ -190,7 +191,7 @@ def target_folder(root: Path, body: str, stem: str, source: str, span: str) -> t
         old = read_json(folder / INFO_FILE)
         if old is None and not folder.exists():
             return folder, False
-    raise SystemExit(f"{parent} に同じ名前の会議が多すぎます")
+    raise ToolError("U303", f"{parent} に同じ名前の会議が多すぎます")
 
 
 def store(root: Path, source: Path, *, confirmed: bool, body: str = "", kind: str = "", name: str = "",
@@ -201,7 +202,7 @@ def store(root: Path, source: Path, *, confirmed: bool, body: str = "", kind: st
     """
     check_root(root)
     if not confirmed:
-        raise SystemExit("記録者が確認した議事録だけを保管します。確認したら --confirmed を付けてください（REQ-M54）")
+        raise ToolError("U301", "記録者が確認した議事録だけを保管します。確認したら --confirmed を付けてください（REQ-M54）")
     source = source.resolve()
     key = source.name
     info_txt = ROOT / "input" / f"{key}.会議情報.txt"
@@ -209,7 +210,7 @@ def store(root: Path, source: Path, *, confirmed: bool, body: str = "", kind: st
     kind = kind or OTHER
     known = kinds(root)
     if kind not in known:
-        raise SystemExit(f"会議の種類「{kind}」は {KINDS_FILE} にありません（{' / '.join(known)}）")
+        raise ToolError("U205", f"会議の種類「{kind}」は {KINDS_FILE} にありません（{' / '.join(known)}）")
     body = safe_name(body or OTHER, "会議体の名前")
     title = safe_name(name or found.get("会議名") or key, "会議名")
     stem = f"{check_day(day) if day else meeting_date(found, key)}_{title}"
@@ -258,24 +259,24 @@ def move(root: Path, meeting: Path, body: str, *, sync_paused: bool, by: str = "
     """会議のフォルダを別の会議体へ移す（REQ-M58・M33）。消さずに移動し、前後でファイルの数を確かめる。"""
     check_root(root)
     if synced(root) and not sync_paused:
-        raise SystemExit("保管場所はクラウドに同期されるフォルダにあります。移す間は同期を止めてください"
-                         "（OneDrive ならタスクバーの雲のアイコン → 設定 → 同期の一時停止）。止めたら --sync-paused を付けて、もう一度実行してください")
+        raise ToolError("S401", "保管場所はクラウドに同期されるフォルダにあります。移す間は同期を止めてください"
+                                "（OneDrive ならタスクバーの雲のアイコン → 設定 → 同期の一時停止）。止めたら --sync-paused を付けて、もう一度実行してください")
     body = safe_name(body, "会議体の名前")
     if not (meeting.resolve().parent.parent == root.resolve() and (meeting / INFO_FILE).exists()):
-        raise SystemExit(f"{meeting} は保管場所の会議のフォルダではありません")
+        raise ToolError("U303", f"{meeting} は保管場所の会議のフォルダではありません")
     if body != OTHER and not (root / body / BODY_FILE).exists():
-        raise SystemExit(f"会議体「{body}」がありません。先に会議体を作ってください")
+        raise ToolError("U303", f"会議体「{body}」がありません。先に会議体を作ってください")
     if meeting.parent.name == body:
-        raise SystemExit(f"この会議は、もう会議体「{body}」に入っています")
+        raise ToolError("U303", f"この会議は、もう会議体「{body}」に入っています")
     if (root / body / meeting.name).exists():
-        raise SystemExit(f"会議体「{body}」に同じ名前の会議「{meeting.name}」があります。名前を確かめてください")
+        raise ToolError("U303", f"会議体「{body}」に同じ名前の会議「{meeting.name}」があります。名前を確かめてください")
     before = count_files(meeting)
     origin = meeting.parent.name
     dest_parent = root / body
     dest_parent.mkdir(parents=True, exist_ok=True)
     moved = move_into(meeting, dest_parent)
     if count_files(moved) != before:
-        raise SystemExit(f"移したあとのファイルの数が合いません（前 {before}・後 {count_files(moved)}）。{moved} を確かめてください")
+        raise ToolError("A201", f"移したあとのファイルの数が合いません（前 {before}・後 {count_files(moved)}）。{moved} を確かめてください")
     info = read_json(moved / INFO_FILE)
     info["会議体"] = body
     write_json(moved / INFO_FILE, info)
@@ -387,4 +388,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    step_main(main)
