@@ -65,6 +65,7 @@ DEFAULTS = {
     "estimate_gap_fill": 0.25,  # 処理時間の見込み：③ 抜けの補完
     "estimate_minutes": 0.06,  # 処理時間の見込み：④ 議事録の作成
     "estimate_check": 0.02,  # 処理時間の見込み：⑤ 自己点検
+    "gap_limit_min": 0.0,  # 抜けの補完：文字起こしし直す合計時間の上限（分）。0 なら上限なし（REQ-N10）
     "gap_min_chunk_sec": 0.3,  # 抜けの補完：これより短い区切りは文字起こしし直さない（秒）
     "detect_model": "pyannote/segmentation-3.0",  # 抜けの補完：区間検出のモデル
     "detect_venv": ".venv-diar",  # 抜けの補完：区間検出を動かす環境（pyannote 3 の環境）
@@ -73,6 +74,15 @@ DEFAULTS = {
     "timezone_hours": 9.0,  # 共通：録音の開始日時を表す時差（日本時間）
     "keep_awake": "する",  # 共通：処理中に PC のスリープを止めるか
     "publish_max_mb": 5.0,  # 共通：公開前の検査のファイルの大きさの上限（MB。5 より大きくはできない。REQ-V13）
+    # 作られた文の見分け（GitHub Issue #1。REQ-N08。根拠は docs/verification/20261213_作られた文を見分ける基準の比較.md）
+    "suspect_mark": "付ける",  # 作られた文らしい文に印を付けるか
+    "suspect_logprob_in": -1.1,  # 会議中：Whisper の自信の度合いがこれ未満の文に印を付ける
+    "suspect_target_in": "補完した文だけ",  # 会議中：印を付ける対象
+    "suspect_logprob_out": -0.7,  # 会議の前後：同上
+    "suspect_target_out": "すべての文",  # 会議の前後：同上
+    "suspect_snr_step": 0.0,  # 声と雑音の差が小さい文ほど基準を 0 に近づける幅（1dB あたり）。0 なら使わない
+    "suspect_keep_chars": 0,  # この文字数以下の文には、自信の度合いでは印を付けない。0 なら使わない
+    "suspect_phrases": "ご視聴ありがとうございました",  # 自信の度合いによらず印を付ける定型文（「、」区切り。使わないなら「なし」）
 }
 # 数値の項目の入力できる値（下限, 上限）。既定値が整数の項目は整数だけ（REQ-V03・V04）
 RANGES = {
@@ -109,11 +119,16 @@ RANGES = {
     "estimate_gap_fill": (0.001, 10.0),
     "estimate_minutes": (0.001, 10.0),
     "estimate_check": (0.001, 10.0),
+    "gap_limit_min": (0.0, 180.0),
     "gap_min_chunk_sec": (0.0, 3.0),
     "detect_min_on_sec": (0.0, 5.0),
     "detect_min_off_sec": (0.0, 5.0),
     "timezone_hours": (-12.0, 14.0),
     "publish_max_mb": (0.1, 5.0),  # 上限の 5 を超える値は止める。大きくするときは PR で記録者の OK を取る（REQ-V13）
+    "suspect_logprob_in": (-5.0, 0.0),
+    "suspect_logprob_out": (-5.0, 0.0),
+    "suspect_snr_step": (0.0, 0.2),
+    "suspect_keep_chars": (0, 20),
 }
 # 選ぶ項目の選べる値
 DO, DONT = "する", "しない"
@@ -129,6 +144,9 @@ CHOICES = {
     "keep_awake": (DO, DONT),
     "whisper_vad_filter": ("使う", "使わない"),
     "whisper_previous_text": ("引き継ぐ", "引き継がない"),
+    "suspect_mark": ("付ける", "付けない"),
+    "suspect_target_in": ("補完した文だけ", "すべての文"),
+    "suspect_target_out": ("補完した文だけ", "すべての文"),
 }
 # setting.xlsx に「モデル一覧」シートがない場合の既定の一覧：名前 → (提供元, 呼び出し名, 使える)
 DEFAULT_MODELS = {

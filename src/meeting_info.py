@@ -23,7 +23,7 @@ from setting import number
 
 ROOT = Path(__file__).resolve().parent.parent
 WEEKDAYS = "月火水木金土日"
-FIELDS = ["会議名", "日時", "場所", "会議の種類", "記録者", "参加者", "資料", "話者分離", "Whisperに用語集を渡す", "Whisperに渡す追加の語"]
+FIELDS = ["会議名", "日時", "場所", "会議の種類", "記録者", "参加者", "資料", "会議の開始位置", "会議の終了位置", "話者分離", "Whisperに用語集を渡す", "Whisperに渡す追加の語"]
 UNKNOWN_TIME = "XX:XX-XX:XX"
 
 
@@ -124,6 +124,10 @@ def template(audio: Path, participants: list[str], recorder: str, values: dict |
         f"資料: {v.get('資料', '')}",
         "",
         "# 以下は処理の設定。空欄なら setting/setting.xlsx の設定に従う（この会議だけ変えるときに書く）",
+        "# 録音の中で会議が始まる位置と終わる位置（例：4:40、1:02:30。時計の時刻ではなく、再生したときの時間）",
+        "# 書くと、その前後の雑音から作られたらしい文を議事録に渡さない。空欄なら録音全体を会議中とみなす",
+        f"会議の開始位置: {v.get('会議の開始位置', '')}",
+        f"会議の終了位置: {v.get('会議の終了位置', '')}",
         "# する / しない",
         f"話者分離: {v.get('話者分離', '')}",
         "# 渡す / 渡さない",
@@ -162,6 +166,42 @@ def parse(text: str) -> dict:
             info[key] = value
     info["参加者"] = [p.strip() for p in re.split(r"[、,]", info["参加者"]) if p.strip()]
     return info
+
+
+def position(value: str, field: str) -> float | None:
+    """録音の中の位置（「分:秒」か「時:分:秒」）を秒にする。空欄なら None。"""
+    if not value:
+        return None
+    if not re.fullmatch(r"\d{1,2}:[0-5]\d(:[0-5]\d)?", value := value.replace("：", ":")):
+        raise SystemExit(f"会議情報ファイル：「{field}」は「4:40」「1:02:30」の形で書いてください（今の値 {value}）")
+    seconds = 0
+    for part in value.split(":"):
+        seconds = seconds * 60 + int(part)
+    return float(seconds)
+
+
+def meeting_range(path: Path) -> tuple[float | None, float | None]:
+    """会議情報ファイルの、録音の中の会議の開始・終了（秒）。ファイルがない・空欄なら None（REQ-N07）。"""
+    if not path.exists():
+        return None, None
+    info = parse(path.read_text(encoding="utf-8"))
+    start, end = (position(info[f], f) for f in ("会議の開始位置", "会議の終了位置"))
+    if start is not None and end is not None and start >= end:
+        raise SystemExit("会議情報ファイル：「会議の終了位置」は「会議の開始位置」より後にしてください")
+    return start, end
+
+
+def check_meeting_range(path: Path, seconds: float | None) -> None:
+    """会議の開始・終了を読み取った結果を知らせる。録音の長さより後なら、時計の時刻の書き間違いとみて止まる。"""
+    start, end = meeting_range(path)
+    if start is None and end is None:
+        return
+    if seconds and max(start or 0, end or 0) > seconds:
+        raise SystemExit("会議情報ファイル：「会議の開始位置」「会議の終了位置」が録音の長さ"
+                         f"（{seconds / 60:.0f}分）を超えています。時計の時刻ではなく、録音を再生したときの時間を書いてください")
+    before = f"録音の最初の {start / 60:.1f}分" if start else ""
+    after = f"録音の {end / 60:.1f}分 より後" if end is not None else ""
+    print(f"会議の前後とみなす部分：{'、'.join(x for x in (before, after) if x) or 'なし'}（作られた文らしい文を議事録に渡しません）", flush=True)
 
 
 def table_name(value: str) -> str:
