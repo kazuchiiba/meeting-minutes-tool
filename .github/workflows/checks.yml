@@ -48,10 +48,36 @@ jobs:
         env:
           RUN_ALLOY: "1"
 
+  lean:
+    name: Leanの検査
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lean を入れる（版は仕様書「決定台帳」と合わせる）
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/v4.5.0/elan-init.sh -o elan-init.sh
+          sh elan-init.sh -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install pytest hypothesis
+      - name: Lean のファイルの型検査
+        run: |
+          for f in docs/verification/*.lean; do
+            echo "$f"
+            lean "$f"
+          done
+      # 決定台帳の約束を、Lean の採点役とランダムな操作で確かめる。Lean がなければ飛ばさずに不合格にする
+      - run: python -m pytest -q tests/test_decision_ledger.py
+        env:
+          REQUIRE_LEAN: "1"
+
   all-checks:
     name: すべてのチェック
     if: always()
-    needs: [pytest, alloy]
+    needs: [pytest, alloy, lean]
     runs-on: ubuntu-latest
     steps:
       - name: どれか1つでも合格でなければ失敗にする

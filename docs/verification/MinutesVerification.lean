@@ -166,7 +166,7 @@ theorem no_fabrication_of_all_supported
     (t : Transcript) (keys : List ClaimId) (m : Minutes)
     (h : ∀ i ∈ m, isSupported t i = true) :
     (evaluate t keys m).fabricated = 0 := by
-  simp only [evaluate, countIf, List.length_eq_zero]
+  simp only [evaluate, countIf, List.length_eq_zero_iff]
   apply List.filter_eq_nil_iff.mpr
   intro i hi
   simp [isFabricated, h i hi]
