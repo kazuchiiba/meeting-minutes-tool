@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 12:23 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>50</b></div><div class="card">Issue（未完了）<b>24</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.11（2026/12/14。4章に、混ざった話者を発言ごとに分ける REQ-A13〜A15 を追加し、REQ-A01・A09 を変更（GitHub Issue #38））</li>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 12:48 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>50</b></div><div class="card">Issue（未完了）<b>24</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.12（2026/12/14。4章に、発言の少ない人の声も候補に出す REQ-A16 を追加（GitHub Issue #70））</li>
+<li>前の版：Ver1.11（2026/12/14。4章に、混ざった話者を発言ごとに分ける REQ-A13〜A15 を追加し、REQ-A01・A09 を変更（GitHub Issue #38））</li>
 <li>前の版：Ver1.10（2026/12/14。3章に REQ-N11 を追加し、抜けの補完に軽いモデルを使わないことを決定（GitHub Issue #59））</li>
 <li>前の版：Ver1.9（2026/12/14。3章の補完する最短の長さを3秒に決定（GitHub Issue #1））</li>
 <li>前の版：Ver1.8（2026/12/14。2章の保管の仕組みと会議体の候補を実装し、状態を書き直した。会議の種類を会議情報では「会議の区分」の欄に持つことにした（ISSUE-047）（GitHub Issue #4・#35））</li>
@@ -996,6 +997,11 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>REQ-A15</td>
 <td>混ざった話者を発言ごとに分けるかを、<code>setting/setting.xlsx</code>（<code>voice_split</code>）で選べる。既定は「使わない」で、このときは発言ごとの確認をせず、照合の時間も話者の付け方も変わらない。混ざった話者が見つかったら、「使う」にすれば分けられることを、照合の終わりの表示と確認画面で知らせる。設定を変えて確認画面を開くと、今の設定で照合し直す</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-A16</td>
+<td>混ざった話者を分けるとき（REQ-A15 が「使う」）は、その話者の3秒以上の発言を全部使って声をまとめ直し、発言の少ない人（3人目など）の声も候補に出す。たまたま似た発言のまとまりを別の人と誤らないよう、このときは5か所以上ある声だけを候補にする。もともと全部の発言を調べていた話者（40か所以下）は変えない。同じ発言の声を2回計算せず、「使わない」のときの処理は変えない</td>
 <td>2026/12/14</td>
 </tr>
 </tbody>
@@ -2175,9 +2181,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li><code>.claude/skills/</code> の手順書に、<code>model: opus</code>・<code>model="sonnet"</code> のように model の後にモデル名を直接書いていれば不合格（Agent の定義ファイル <code>.claude/agents/*.md</code> の先頭の <code>model:</code> は、Agent の既定なので対象外）。</li>
 </ul>
 <p>関数の中に書いた数値（<code>[:80]</code> など表示の都合のもの）は検査しない。そうした値は push 前の見直し（CLAUDE.md）で確かめる。</p></div></details><details id="spec-声の登録と確認画面" class="doc"><summary>仕様書：声の登録と確認画面</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-A01〜A15（<a href="#requirements">要件定義書</a> 4章）</li>
+<li>満たす要件：REQ-A01〜A16（<a href="#requirements">要件定義書</a> 4章）</li>
 <li>対象のコード：<code>src/voice_match.py</code>（照合）、<code>src/voice_review.py</code>（確認画面）、<code>src/voice_store.py</code>（台帳と判定）、<code>src/audio_io.py</code>（区間の読み込み）、<code>src/meeting_info.py</code>（話者対応表の更新）、<code>src/merge_speakers.py</code>（文字起こしの話者の書き直し）、<code>src/run_pipeline.py</code>・<code>src/setting.py</code>（呼び出しと設定）</li>
-<li>テスト：T-A01〜T-A21（<a href="#tests">テスト指示書</a> 4章）、<code>tests/test_voice.py</code></li>
+<li>テスト：T-A01〜T-A22（<a href="#tests">テスト指示書</a> 4章）、<code>tests/test_voice.py</code></li>
 </ul>
 <h2>フォルダ（<code>private/voices/</code>。GitHub に上げない）</h2>
 <pre><code>人の台帳.json            people：[{id, name, samples:[{file, type, meeting, start, end}]}]、history：[{at, by, meeting, action, person, file}]
@@ -2249,11 +2255,12 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table>
-<h3>2人以上の声が入っている話者を分ける（REQ-A13〜A15）</h3>
+<h3>2人以上の声が入っている話者を分ける（REQ-A13〜A16）</h3>
 <p><code>voice_split</code> が「使う」のときだけ行う。既定の「使わない」のときは、混ざった話者が見つかったことだけを、照合の終わりの表示と確認画面の上に出し、<code>pieces</code> と <code>held</code> は空にする。確認画面を開いたとき、候補を作ったときの設定（<code>候補.json</code> の <code>split</code>）が今の設定と違えば、照合し直す。<code>split</code> がない前の版の候補も、1回だけ照合し直す。</p>
 <p>話者分離が2人を1つの話者記号にまとめていたとき（3区間以上の声が2つ以上あるとき）だけ行う。</p>
 <ol>
-<li>その話者の発言から、ほかの人と重ならない1秒以上の所を全部拾い、約6秒ずつに分ける。</li>
+<li>その話者の発言から、ほかの人と重ならない1秒以上の所を全部拾い、約6秒ずつに分けて、声の特徴を計算する（はじめに調べた区間は計算し直さない）。
+   - 3秒以上の区間が40か所を超える話者は、はじめの照合では40か所だけを等間隔に選んでいるので、発言の少ない人の声が3か所に届かず、候補に出ないことがある。そこで、3秒以上の区間を全部使って声をまとめ直す。このとき、その話者だけでできた声は5か所以上あるものを候補にする（3か所のままだと、同じ人の声が細かく分かれて出た）。</li>
 <li>発言ごとに、(a) 同じ会議でまとめた声の平均、(b) その声の候補の人の、登録した声、の近い方と比べる。</li>
 <li>その話者の中でいちばん近い声が、基準（<code>voice_threshold</code>）に届き、ほかの人の声（別の話者の声も含む）との差が 0.05 以上あれば、声の番号を付ける。それ以外は空（迷う発言）。2つの声の候補が同じ人なら、その2つの間の差は見ない。</li>
 <li><code>候補.json</code> の <code>pieces</code> に全部の発言と声の番号を、<code>held</code> に迷う発言のうち長いもの10個までを残す。</li>
@@ -2983,7 +2990,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.11（2026/12/14。4章に T-A16〜T-A21 を追加（GitHub Issue #38））</li>
+<li>版数：Ver1.12（2026/12/14。4章に T-A22 を追加し、T-A19 の比べ方を足した（GitHub Issue #70））</li>
+<li>前の版：Ver1.11（2026/12/14。4章に T-A16〜T-A21 を追加（GitHub Issue #38））</li>
 <li>前の版：Ver1.10（2026/12/14。3章に T-N13 を追加（GitHub Issue #59））</li>
 <li>前の版：Ver1.9（2026/12/14。3章の T-N11 の結果を記録（GitHub Issue #1））</li>
 <li>前の版：Ver1.8（2026/12/14。2章の実装に合わせて状態とテストコードを書いた。T-M21 の確かめ方を「会議の区分」に合わせた（GitHub Issue #4・#35））</li>
@@ -3775,8 +3783,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>T-A19</td>
 <td>REQ-A13・A14</td>
 <td>Agent</td>
-<td>2人が1人にまとまっていた録音2本を、<code>private/voices</code> の写しを使って照合し、発言ごとの声を、話者分離 4.x の結果と比べる</td>
-<td>声を決めた発言のうち、4.x と食い違うものが 2% 以下（4.x が1人に決めていない発言は、比べようがないので数えない）</td>
+<td>2人以上が1人にまとまっていた録音2本を、<code>private/voices</code> の写しを使って照合し、発言ごとの声を、話者分離 4.x の結果と比べる</td>
+<td>声を決めた発言のうち、4.x と食い違うものが 2% 以下（4.x が1人に決めていない発言は、比べようがないので数えない）。発言の多い3人（3人目を含む）の声が、すべて候補に出る</td>
 </tr>
 <tr>
 <td>T-A20</td>
@@ -3791,6 +3799,13 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>自動</td>
 <td>既定の設定、「使う」、誤った値で、照合のコマンドを作る。混ざった話者がいる会議を「使わない」で照合し、確定する。設定を変えて確認画面を開く</td>
 <td>既定は「使わない」で、発言ごとの声の計算を1回もしない。確定しても文字起こしの話者は元の記号のままで、「使う」にすれば分けられることが、照合の終わりの表示と確認画面に出る。「使う」のときだけ分ける指定が付く。設定を変えると照合し直し、変えなければ前の候補を使う。誤った値は理由を示して止まる</td>
+</tr>
+<tr>
+<td>T-A22</td>
+<td>REQ-A16</td>
+<td>自動</td>
+<td>1人の話者に4人の声が入り、3人目と4人目の発言が少ない会議を、「使わない」と「使う」で照合する。4人目を4か所と5か所に変える。混ざっていない話者も入れる</td>
+<td>「使わない」では2人だけ、「使う」では3人目も候補に出て、その発言に声が付く。5か所の声は出て、4か所の声は出ない。混ざっていない話者の声は、3か所でも出る。同じ発言の声を2回計算しない</td>
 </tr>
 </tbody>
 </table>
@@ -14248,7 +14263,7 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 </tr>
 <tr>
 <td>関連</td>
-<td>GitHub Issue #38・#33・#14、ISSUE-031、REQ-A09・A13〜A15、T-A16〜T-A21</td>
+<td>GitHub Issue #38・#70・#33・#14、ISSUE-031、REQ-A09・A13〜A16、T-A16〜T-A22</td>
 </tr>
 </tbody>
 </table>
@@ -14294,7 +14309,8 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 <h2>ソフトへの影響</h2>
 <p>照合・確認画面・文字起こしの話者の書き直しが変わる。1人の声だけの話者と、確定する前の文字起こしは変わらない。</p>
 <h2>決定内容</h2>
-<p>2026/12/14 記録者：B。短い発言は同じ会議の長い発言とも比べ、迷う発言は確認画面に回す（REQ-A13・A14、T-A16〜T-A20 に反映）。処理時間が延びるので、既定では使わず、必要なときに設定で「使う」にする（REQ-A15、T-A21 に反映）。実際の会議での使い勝手（T-A20）を記録者が確かめたら「済」にする。</p></div></details></section></main><script>
+<p>2026/12/14 記録者：B。短い発言は同じ会議の長い発言とも比べ、迷う発言は確認画面に回す（REQ-A13・A14、T-A16〜T-A20 に反映）。処理時間が延びるので、既定では使わず、必要なときに設定で「使う」にする（REQ-A15、T-A21 に反映）。実際の会議での使い勝手（T-A20）を記録者が確かめたら「済」にする。</p>
+<p>2026/12/14 追記（GitHub Issue #70）：1人の話者に3人が入っていた録音で、3人目の声が候補に出なかった。話者ごとに40か所だけを選んで声をまとめるため、約6分話した3人目の声が3か所しか入らなかった。混ざった話者は長い発言を全部使ってまとめ直すことにした（REQ-A16、T-A22）。録音2本で、4.x と比べられる発言のうち声を決めたものが 639→708件に増え、食い違いは5件のまま。3人目は、99件中56件が分かれた。処理時間は延びなかった。記録者の条件（処理時間がそれほど延びず、精度が上がるなら実装する）を満たすので入れた。</p></div></details></section></main><script>
 document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.filters button').forEach(x=>x.classList.toggle('on',x===b));
   const f=b.dataset.filter;document.querySelectorAll('table.issues tbody tr').forEach(r=>{r.style.display=!f||r.dataset.status===f?'':'none'});
