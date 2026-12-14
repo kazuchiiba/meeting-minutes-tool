@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>文字起こしの方法の比較</title>
+<meta name="claude:search" content="会議の録音を文字にする方法を比べたレポート。今のエンジン、sherpa-onnx、WhisperX について、結論と理由、測った数字、文字起こしを読み比べた評価、限界、次に決めることをまとめている。青い見出しの帯、棒グラフ、表で構成。別名：文字起こしエンジン比較レポート。">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#10131f,#eef1fb);--sub:light-dark(#4a5068,#aab2cc);--pale:light-dark(#eef2ff,#141a30);--line:light-dark(#cfd6ee,#2c3557);--bar:light-dark(#1240e0,#6d8cff);--top:light-dark(#1240e0,#15307f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Yu Gothic UI","Hiragino Sans","Noto Sans JP",Meiryo,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,52px) max(5vw,16px)}.band>*{max-width:1120px;margin-inline:auto}
+header{background:var(--top);color:#fff}header p{font-size:17px}
+h1{font-size:clamp(28px,4.6vw,44px);line-height:1.25;margin:0 auto 14px}
+h2{font-size:clamp(22px,3vw,28px);line-height:1.35;margin:0 auto 14px}h3{font-size:18px;margin:26px auto 6px}
+p{margin:0 auto 12px}ul,ol{padding-inline-start:1.4em}li{margin-block:5px}
+.pale{background:var(--pale)}a{color:var(--bar)}header a{color:#fff}
+nav{display:flex;gap:20px;overflow-x:auto;border-bottom:1px solid var(--line);padding:0 max(5vw,16px)}nav a{flex:none;padding:12px 0;text-decoration:none}
+.note{color:var(--sub);font-size:14px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:32px}
+.three h3{margin-top:0}
+.row{margin-block:10px;font-size:14px}.row div:first-child{display:flex;justify-content:space-between;gap:8px}
+.track{background:var(--line);height:14px;border-radius:0 4px 4px 0}.track i{display:block;height:100%;background:var(--bar);border-radius:0 4px 4px 0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.6}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}thead th{border-bottom:2px solid var(--bar)}
+#reading tbody th{min-width:7em}.num{min-width:860px}.num td{white-space:nowrap}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:block;padding-block:12px;border-bottom:1px solid var(--line)}.stack td,.stack th{display:block;border:0;padding:3px 0}.stack th{font-size:16px}.stack td::before{content:attr(data-l);display:block;color:var(--sub);font-size:13px}}
+</style></head><body>
+<header class="band">
+<h1>文字起こしは今のエンジンのまま続ける</h1>
+<p>sherpa-onnx と WhisperX を、同じ録音・同じ PC で今のエンジンと比べました。どちらも、入れ替えるほどの利点は確かめられませんでした。ただし、それぞれ一部だけ取り入れる価値がありそうな点が見つかっています。</p>
+<p>2026年12月14日時点。関係する課題：<a href="https://github.com/kazuchiiba/meeting-minutes-tool/issues/42">#42 sherpa-onnx</a>、<a href="https://github.com/kazuchiiba/meeting-minutes-tool/issues/44">#44 WhisperX</a>、<a href="https://github.com/kazuchiiba/meeting-minutes-tool/pull/57">PR 57</a></p>
+</header>
+<nav><a href="#verdict">結論と理由</a><a href="#numbers">測った数字</a><a href="#reading">読み比べた評価</a><a href="#limits">限界</a><a href="#next">次に決めること</a></nav>
+
+<section class="band" id="verdict"><h2>結論と、その理由</h2>
+<p>これは私（Claude）の推奨で、まだ決定ではありません。</p>
+<table class="stack"><thead><tr><th>方法</th><th>推奨</th><th>理由</th></tr></thead><tbody>
+<tr><th>今のエンジン<br>（faster-whisper）</th><td data-l="推奨">続ける</td><td data-l="理由">文がいちばん読みやすく、専門用語の誤りも少ない。弱点は、短い返事の約3割が落ちることと、静かな所に決まり文句などを書くこと。</td></tr>
+<tr><th>sherpa-onnx で同じ Whisper を動かす</th><td data-l="推奨">使わない</td><td data-l="理由">同じ音を延々と繰り返す、文が途中で切れる、が多発した。速くもならなかった。</td></tr>
+<tr><th>sherpa-onnx で軽いモデルを動かす<br>（4種類）</th><td data-l="推奨">入れ替えない。抜けを補う役としては調べる</td><td data-l="理由">速く、短い返事もよく拾う。一方で用語が音の似た別の語になりやすく、そのまま議事録の元にすると直しが増える。拾った文が本当の発言かは、人がまだ聞いていない。</td></tr>
+<tr><th>WhisperX</th><td data-l="推奨">入れ替えない。区切り直す考え方だけ試す</td><td data-l="理由">心配していた「短い返事が大きく減る」ことは起きなかったが、拾える量も増えなかった。時間は2倍以上かかり、何人もの発言が1つの長い文にまとまる。</td></tr>
+</tbody></table>
+<p class="note">faster-whisper も sherpa-onnx も「モデルを動かすエンジン」です。WhisperX は、今と同じ faster-whisper を使い、その前後のやり方（先に声を切り出す、細かい時刻を付ける）を変えた道具です。</p>
+</section>
+
+<section class="band pale" id="numbers"><h2>短い返事は、今のツールも WhisperX も約3割落とす</h2>
+<p>会議の抜粋4本（計44分）で数えました。軽いモデルは、数え方で有利にならない parakeet-ja を代表にしています。</p>
+<div class="three" id="bars"></div>
+<p class="note">sherpa-onnx の Whisper は抜粋2本だけで測ったため、分母が小さくなっています。「今のツール」は抜けの補完まで含めた数です。ただし「声がないとされた所」だけは補完前のエンジンの数です（この分類が、今のツールの出力をもとに作られたため）。</p>
+<h3>数え方</h3>
+<ul>
+<li><b>声がある所（265か所）</b>：Whisper ではない3つの軽いモデルのうち、2つ以上が似た文を出した所。今のエンジンの結果を正解にすると、今のエンジンが有利になるためです。人が聞いて確かめた正解ではありません。</li>
+<li><b>拾えた</b>：その時刻の前後に、読みで5割以上一致する文がある。</li>
+<li><b>声がないとされた所（46か所）</b>：以前の確認（#1）で付けた分類。一部は記録者が聞いて確かめ、残りは文の内容から付けたものです。</li>
+</ul>
+<h3>すべての結果</h3>
+<div class="scroll"><table class="num"><thead><tr><th></th><th>今のエンジン<br>（補完前）</th><th>今のツール<br>（補完まで）</th><th>WhisperX</th><th>sherpa-onnx<br>Whisper</th><th>parakeet-ja</th><th>Haas-ja</th><th>SenseVoice</th><th>Reazon<br>Speech</th></tr></thead><tbody>
+<tr><th>拾えた所（265か所中）</th><td>212</td><td>217</td><td>205</td><td>43（130中）</td><td>244</td><td>257※</td><td>256※</td><td>208※</td></tr>
+<tr><th>うち短い返事など（92か所中）</th><td>64</td><td>65</td><td>65</td><td>16（51中）</td><td>76</td><td>87※</td><td>88※</td><td>71※</td></tr>
+<tr><th>うち長い発言（173か所中）</th><td>148</td><td>152</td><td>140</td><td>27（79中）</td><td>168</td><td>170※</td><td>168※</td><td>137※</td></tr>
+<tr><th>声がないとされた所に文を書いた（46か所中）</th><td>5</td><td>―</td><td>4</td><td>3（18中）</td><td>16</td><td>21</td><td>21</td><td>21</td></tr>
+<tr><th>公開音声の誤り率（読みで比較）</th><td>1.3%</td><td>―</td><td>1.0%（20文）</td><td>29.2%（10文）</td><td>2.2%</td><td>1.9%</td><td>3.0%</td><td>6.7%</td></tr>
+<tr><th>音声1分あたりの処理時間</th><td>0.83分</td><td>―</td><td>約2.1分</td><td>1.17分</td><td>0.15分</td><td>0.24分</td><td>0.10分</td><td>0.09分</td></tr>
+<tr><th>使用メモリ（最大）</th><td>約1.6GB</td><td>―</td><td>約1.6GB</td><td>約1.4GB</td><td>約0.8GB</td><td>約1.1GB</td><td>約0.4GB</td><td>約0.6GB</td></tr>
+</tbody></table></div>
+<p class="note">※「声がある所」を決めるのに使ったモデルなので、有利な数字です。公開音声は、注記のないものが50文。今のエンジンは、WhisperX と同じ20文では 0.4%、sherpa-onnx の Whisper と同じ10文では 0.7% でした。今のエンジンの処理時間は、PC が空いているときの以前の記録では約0.5分です。WhisperX の時間は、文字起こし 1.09分と時刻合わせ約1.0分（1本だけで測定）の合計です。</p>
+<h3>差はどのくらい確かか</h3>
+<ul>
+<li><b>今のツールと WhisperX</b>：今のツールだけが拾えた所が30、WhisperX だけが拾えた所が18。偶然でも起こりうる程度の差です。</li>
+<li><b>今のツールと parakeet-ja</b>：今のツールだけが11、parakeet-ja だけが38。偶然とは考えにくい差です。ただし38か所を読むと、「で」「これ」のようなごく短い語や、今のツールが別の言い方で書いていた所も多く、<b>本当に増える発言は38より少ない</b>と見ています。</li>
+</ul></section>
+
+<section class="band" id="reading"><h2>文字起こしを読み比べた評価</h2>
+<p>4本の文字起こしを、同じ時刻どうしで並べて私が読みました。<b>録音を聞いた評価ではない</b>ため、「誤り」は前後の文脈や、ほかの方法との食い違いから判断しています。</p>
+<table class="stack"><thead><tr><th>観点</th><th>今のツール</th><th>WhisperX</th><th>sherpa-onnx の Whisper</th><th>sherpa-onnx の軽いモデル</th></tr></thead><tbody>
+<tr><th>文の作り出し</th><td data-l="今のツール">ある。静かな所に「ご視聴ありがとうございました」や、渡した用語を並べただけの文を書く。補完の処理でも増える。</td><td data-l="WhisperX">ある。同じ決まり文句のほか、渡した用語の羅列が1本の抜粋で3か所出た。</td><td data-l="sherpa-onnx の Whisper">ある。下の「繰り返し」がほとんど。</td><td data-l="軽いモデル">雑音らしい所に、脈絡のない短い語を書くことがある。長い作り話は少ない。</td></tr>
+<tr><th>用語の誤り</th><td data-l="今のツール">いちばん少ない。英字の製品名も正しい表記で出やすい。</td><td data-l="WhisperX">今のツールと同じくらい。</td><td data-l="sherpa-onnx の Whisper">出た部分の用語は読めるが、抜けが多く評価しにくい。</td><td data-l="軽いモデル">多い。「フロー」が「風呂」、「アジャイル」が「アジア」になるなど、音の似た語に化ける。英字の製品名はカタカナになる。</td></tr>
+<tr><th>繰り返し</th><td data-l="今のツール">少ない。補完した所に、同じ語の連続が数か所ある。</td><td data-l="WhisperX">少ない。用語の羅列が中心。</td><td data-l="sherpa-onnx の Whisper">ひどい。「あーあーあー…」「もらってもらって…」が続き、出た文字の半分以上が繰り返しだった。</td><td data-l="軽いモデル">ほとんどない。</td></tr>
+<tr><th>短い返事の扱い</th><td data-l="今のツール">長い文の中に吸収するか、省く。「確かに」と言ったらしい所に、関係のない文を書いた例が1つあった。</td><td data-l="WhisperX">今のツールと同じように落とす。落とす場所は違い、今のツールが落とした文を拾うこともある。</td><td data-l="sherpa-onnx の Whisper">大半が抜ける。</td><td data-l="軽いモデル">よく拾う。「うん」「オッケー」や、早いやり取りも別々の文で残る。ReazonSpeech だけは抜けが多い。</td></tr>
+<tr><th>読みやすさ</th><td data-l="今のツール">いちばん読みやすい。文の切れ目も自然。ただし、言い回しを整えて書くことがある。</td><td data-l="WhisperX">文は自然だが、句読点が少なく、1つのまとまりが最長30秒と長い。</td><td data-l="sherpa-onnx の Whisper">途中で切れ、読めない所が多い。</td><td data-l="軽いモデル">細切れで、漢字とかなの書き方がそろわない。SenseVoice は語順や記号が崩れ、ReazonSpeech は句読点がない。</td></tr>
+<tr><th>話者の混ざりやすさ</th><td data-l="今のツール">1つの文に2人の発言が入ることがある。</td><td data-l="WhisperX">そのままでは今より混ざる。44分が79のまとまりにしかならない（今のエンジンは230）。</td><td data-l="sherpa-onnx の Whisper">評価していない。</td><td data-l="軽いモデル">発話ごとに細かく切って渡したので、混ざりにくい形になった。モデルの力ではない。</td></tr>
+</tbody></table>
+<h3>「声がないとされた所に文を書いた」数の読み方</h3>
+<p>軽いモデルは16〜21か所と多く見えますが、そのうち7〜8か所では、系統の違うモデルも似た文を書いていました。別々のモデルが同じ作り話をするとは考えにくいので、実際には発言があった所が混ざっている可能性があります。軽いモデルの作り出しは、数字ほど多くないかもしれません。これは人が聞かないと決められません。</p>
+</section>
+
+<section class="band pale"><h2>結論をどう導いたか</h2>
+<ol>
+<li><b>議事録は、文字起こしの文を元に書く。</b>用語と文の正しさが崩れると、後の工程で直しきれません。読み比べで最も安定していたのが今のエンジンなので、主役は替えないと判断しました。</li>
+<li><b>短い返事を落としたくない。</b>この点で今のエンジンに勝ったのは軽いモデルだけで、WhisperX は変わりませんでした。そこで、軽いモデルは「主役」ではなく「抜けを補う役」として検討する価値があると考えました。</li>
+<li><b>補う役にも危険がある。</b>今の補完の処理でも、静かな所に作られた文が増えています。軽いモデルが拾った文が本当の発言だと確かめる前に入れると、同じ問題を増やしかねません。</li>
+<li><b>WhisperX の良さは、文字ではなく話者の付け方にある。</b>細かい時刻を使って話者の変わり目で区切る考え方は、今のエンジンが出せる単語ごとの時刻でも試せます。重い道具に替える必要はないと判断しました。</li>
+</ol></section>
+
+<section class="band" id="limits"><h2>この比較で言い切れないこと</h2>
+<ul>
+<li><b>正解がない。</b>265か所は、複数のモデルが同じ聞き違いをした所を含む可能性があります。</li>
+<li><b>切り方の影響を分けられていない。</b>軽いモデルには、発話を細かく切って渡しました。今のエンジンにも同じ切り方で渡そうとしましたが、30分で1本も終わらず打ち切りました。拾えた数の差は、モデルではなく切り方の差かもしれません。</li>
+<li><b>sherpa-onnx の Whisper が崩れる原因は分からない。</b>文の長さの上限と、後ろに足す無音の長さを変えても直りませんでした。軽量化していない版は試していません。</li>
+<li><b>話者の取り違えが減るかは測っていない。</b>WhisperX は文字と時刻までで、時刻が正しいかも確かめていません。1本の抜粋で、すべての文字に時刻が付くことだけ確かめました。</li>
+<li><b>軽いモデルに社内用語を渡す方法は試していない。</b>用語の誤りは減らせるかもしれません。</li>
+<li><b>処理時間は目安。</b>測定中、PC のメモリ（8GB）が不足していました。公開音声は読み上げなので、会議より易しい条件です。</li>
+</ul></section>
+
+<section class="band pale" id="next"><h2>次に決めること</h2>
+<ol>
+<li><b>軽いモデルだけが拾えた38か所を、記録者が聞いて確かめるか。</b>本当の発言が多ければ、抜けの補完に使う案を検討します。少なければ、sherpa-onnx の検討はここで終えられます。</li>
+<li><b>今のエンジンの単語ごとの時刻で、話者の変わり目を区切り直す試しをするか。</b>話者の取り違えが減るかを測ってから、採用を決めます。</li>
+</ol>
+<p>ツールの動作は何も変えていません。会議の録音は PC の中だけで処理し、外部には送っていません。</p></section>
+<script>{
+const M=["今のツール","WhisperX","sherpa-onnx の Whisper","軽いモデル（parakeet-ja）"];
+const P=[["短い返事などを拾えた割合","高いほどよい",[[65,92],[65,92],[16,51],[76,92]]],["長い発言を拾えた割合","高いほどよい",[[152,173],[140,173],[27,79],[168,173]]],["声がないとされた所に文を書いた割合","低いほどよい",[[5,46],[4,46],[3,18],[16,46]]]];
+document.getElementById("bars").innerHTML=P.map(([t,s,v])=>`<div><h3>${t}</h3><p class="note">${s}</p>${v.map(([a,b],i)=>`<div class="row"><div><span>${M[i]}</span><span><b>${Math.round(a/b*100)}%</b>（${a}/${b}）</span></div><div class="track"><i style="width:${a/b*100}%"></i></div></div>`).join("")}</div>`).join("");
+}</script></body></html>
