@@ -38,7 +38,7 @@ def record(folder: Path, minutes: Path = MINUTES) -> dict:
     score = read(minutes / name / EVIDENCE / f"{name}_議事録.evidence.json")
     times = {step: minutes_of(timing, step) for step in STEPS}
     known = [t for t in times.values() if t is not None]
-    suspect, gap = meta.get("suspect", {}), meta.get("gap_fill", {})
+    suspect, gap = (meta.get(k) if isinstance(meta.get(k), dict) else {} for k in ("suspect", "gap_fill"))
     first = next((s.get("start", "") for s in timing.get("steps", []) if isinstance(s, dict)), "")
     return {"録音": name, "日時": first, **{step: text(t) for step, t in times.items()},
             "合計（分）": text(round(sum(known), 1) if known else None),
