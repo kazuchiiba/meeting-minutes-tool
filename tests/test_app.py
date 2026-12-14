@@ -17,6 +17,7 @@ import app_screens
 import archive
 import meeting_info
 import new_meeting
+import patterns
 import records
 import run_status
 import setting
@@ -556,6 +557,9 @@ def test_T_U25_new_meeting_list_and_upload(inbox_server, inbox, monkeypatch, cap
 def test_T_U26_new_meeting_saves_meeting_info(inbox_server, inbox):
     url, token, _ = inbox_server
     f = "20261210_定例.m4a"
+    page = get(f"{url}&p=new_meeting&f={urllib.parse.quote(f)}")[1]
+    assert "id=kinddesc" in page and "種類ごとの説明" in page
+    assert all(app.esc(patterns.DEFINITIONS[c]) in page and patterns.DEFINITIONS[c] in page.split("<script>(()=>{const d=")[1] for c in patterns.PATTERNS)
     base = {"t": token, "r": USER, "p": "new_meeting", "op": "info", "f": f}
     code, page = post(url, base | {"会議名": "週次の定例", "参加者": "P001、P003", "会議の種類": "A 定例会型", "話者分離": "しない"})
     assert code == 200 and "会議情報を保存しました" in page

@@ -13,6 +13,7 @@
 """
 
 import argparse
+import json
 import secrets
 import webbrowser
 from dataclasses import dataclass, field
@@ -58,7 +59,7 @@ from new_meeting import (
 )
 from new_meeting import find as find_input
 from paths import INPUT, LOGS, MINUTES, TRANSCRIPTS
-from patterns import PATTERNS, label
+from patterns import DEFINITIONS, GENERIC, PATTERNS, label
 from records import COLUMNS as RECORD_COLUMNS
 from records import records
 from run_status import OVERVIEW_COLUMNS, OVERVIEW_STATES, alive, overview
@@ -129,7 +130,7 @@ input.wide{width:100%;max-width:560px}button{font:inherit;font-weight:600;backgr
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:8px}
 .tile{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink);text-decoration:none}
 .tile:hover{border-color:var(--accent)}.tile .t{font-weight:600;display:flex;justify-content:space-between;gap:6px}.tile .d{font-size:12px;color:var(--sub)}
-.tile.wip{opacity:.65}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 18px}.grid .wide{width:100%}
+.tile.wip{opacity:.65}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 18px}.grid .wide{width:100%}.grid .span2{grid-column:span 2}
 button[type=button]{background:#eef2f7;color:var(--ink);font-weight:500;padding:5px 12px}.msg{border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}.msg.ok{background:#d1fae5;color:#065f46}.msg.ng{background:#fee2e2;color:#b91c1c}"""
 
 
@@ -333,6 +334,16 @@ def file_cell(view: View):
     return lambda r, c: f"<a href='{esc(view.href(f=r[c]))}'>{esc(r[c])}</a>" if c == "ファイル" else esc(r[c])
 
 
+def kind_help() -> str:
+    """会議の種類の選ぶ欄の横に、選んだ種類がどういう会議かを出す。全部の種類の説明も開いて見られる（REQ-U22）。"""
+    defs = {("" if c == GENERIC else label(c)): DEFINITIONS[c] for c in PATTERNS}
+    rows = "".join(f"<li><b>{esc(label(c))}</b>：{esc(DEFINITIONS[c])}</li>" for c in PATTERNS)
+    return (f" <span id=kinddesc class=lead></span><details><summary class=lead>種類ごとの説明</summary><ul class=lead>{rows}</ul></details>"
+            "<script>(()=>{const d=" + json.dumps(defs, ensure_ascii=False).replace("<", "\\u003c") + ";"
+            "const s=document.querySelector(\"select[name='会議の種類']\"),o=document.getElementById('kinddesc');"
+            "const f=()=>{o.textContent=d[s.value]||'';};s.addEventListener('change',f);f();})();</script>")
+
+
 def new_meeting_page(places: Places, view: View) -> str:
     """新しい会議（REQ-U22）。録音・テキストを置き、会議情報を入れ、見込みを見て ①〜③ を始める。"""
     rows, picked = inputs(places.input, places.transcripts), view.query.get("f", "")
@@ -351,9 +362,10 @@ def new_meeting_page(places: Places, view: View) -> str:
         return f"<label>{esc(name)}<br><input{' class=wide' if wide else ''} name='{esc(name)}' value='{esc(value)}'></label>"
 
     kinds = select("会議の種類", [("", "汎用（空欄）"), *((label(c), label(c)) for c in PATTERNS if c != "汎用")], info["会議の種類"])
+    kinds += kind_help()
     choose = lambda name, values: select(name, [("", "設定どおり"), *((v, v) for v in values)], info[name])
     form = ("<div class='panel pad grid'>" + text_field("会議名", True) + text_field("日時", True) + text_field("場所")
-            + f"<label>会議の種類<br>{kinds}</label>" + text_field("記録者") + text_field("参加者", True) + text_field("資料", True)
+            + f"<label class=span2>会議の種類<br>{kinds}</label>" + text_field("記録者") + text_field("参加者", True) + text_field("資料", True)
             + f"<label>話者分離<br>{choose('話者分離', ('する', 'しない'))}</label>"
             + f"<label>Whisperに用語集を渡す<br>{choose('Whisperに用語集を渡す', ('渡す', '渡さない'))}</label>"
             + text_field("Whisperに渡す追加の語", True) + "</div>")
