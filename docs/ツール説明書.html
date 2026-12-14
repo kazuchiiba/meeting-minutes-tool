@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 05:53 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>54</b></div><div class="card">Issue（未完了）<b>26</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.16（2026/12/14。10章 統合アプリケーション（REQ-U01〜U14）を追加し、最初の範囲（画面の土台・作成中の画面・ホーム）を実装（GitHub Issue #71））</li>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 06:04 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>54</b></div><div class="card">Issue（未完了）<b>26</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.17（2026/12/14。10章に、録音ステータス確認と処理の記録と精度の画面（REQ-U15・U16）を追加し、表 U-1 の状態を更新（GitHub Issue #71））</li>
+<li>前の版：Ver1.16（2026/12/14。10章 統合アプリケーション（REQ-U01〜U14）を追加し、最初の範囲（画面の土台・作成中の画面・ホーム）を実装（GitHub Issue #71））</li>
 <li>前の版：Ver1.15（2026/12/14。9章 処理の再開とエラーコード（REQ-R01〜R21）を追加（GitHub Issue #73））</li>
 <li>前の版：Ver1.14（2026/12/14。2章に 2.10 決定台帳の処理と約束の確かめ（REQ-M73〜M80）を追加（GitHub Issue #30））</li>
 <li>前の版：Ver1.13（2026/12/14。決定台帳の約束を Alloy で確かめた結果を反映。REQ-M13〜M15 を変更し、REQ-M19・M20・M24 と 2.9（REQ-M25〜M29、表 M-7）を追加。1章に CI の REQ-E09 を追加。未決事項 4・7・8 を決定。8章の REQ-F04 の対象外に Alloy のモデルを追加。REQ-M13・M14・M18・M19 に、モデルとそろえる文を追加（GitHub Issue #29））</li>
@@ -2114,7 +2115,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </table>
 <p>4つ目の分類 R を設けることは、2026/12/14 に記録者が決めた。</p>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）を実装した。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U09〜U14 は未実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
+<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）を実装した。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U09〜U14 は未実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
 <p>ツールの機能を1つのアプリケーションの画面から使えるようにする。機能は今までどおり単独でも（コマンドからも）動き、アプリはそれを呼ぶ入口にする。機能は次の3つの機能群に分ける：議事録を作る機能、会議情報から正しい情報を取り出す機能、ツール全体を正しい状態に維持管理する機能。</p>
 <table>
 <thead>
@@ -2217,6 +2218,16 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>2026/12/14</td>
 </tr>
 <tr>
+<td>REQ-U15</td>
+<td>録音ステータス確認の画面に、処理の記録（9章の <code>.status.json</code>）がある録音を一覧にする。録音ごとに、今の状態（処理中・止まった・エラー・済）、処理中か最後の工程、済んだ工程の数、始めと終わりの時刻、止まった理由（エラーコード・知らせる相手）、実行の回数を出す。画面とコマンドは同じ関数を使い、記録を書き換えない（読めない記録も動かさない）。残り時間と順番待ちは REQ-U12 で足す</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U16</td>
+<td>処理の記録と精度の画面に、録音ごとの記録を一覧にする。工程ごとの処理時間（分）と合計、作られた文の印の数と議事録に渡さなかった数、抜けの補完で補った文の数、議事録の採点（拾えている割合・根拠の見つからない行の割合）。記録がない値は空欄にする。画面とコマンドは同じ関数を使い、記録を書き換えない。設定を変えた前と後の比べ方は、あとで足す</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
 <td>REQ-U14</td>
 <td>議事録の作成をアプリから呼ぶ方法（スキルか API か）は、同じ会議を両方で3回ずつ作り、正しさとばらつき（品質）を優先し、品質がほぼ同じならトークン量で決める。決めるまでは今のスキルで動かす。未決</td>
 <td>2026/12/14</td>
@@ -2262,7 +2273,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>ユーザー</td>
 <td>議事録を作る</td>
 <td>録音ステータス確認</td>
-<td>作成中</td>
+<td>実装済み</td>
 </tr>
 <tr>
 <td>ユーザー</td>
@@ -2304,7 +2315,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>システム管理者</td>
 <td>維持管理する</td>
 <td>処理の記録と精度</td>
-<td>作成中</td>
+<td>実装済み</td>
 </tr>
 <tr>
 <td>システム管理者</td>
@@ -3818,9 +3829,9 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details><details id="spec-統合アプリケーション" class="doc"><summary>仕様書：統合アプリケーション</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-U01〜U08（<a href="#requirements">要件定義書</a> 10章）。REQ-U09〜U14 は未実装（画面ができたときにこの仕様書に足す）</li>
-<li>対象のコード：<code>src/app.py</code>（画面のサーバーとコマンド）、<code>src/app_screens.py</code>（画面の一覧）、<code>src/archive.py</code> の <code>meeting_list</code>（ホームの会議の一覧）</li>
-<li>テスト：T-U01〜T-U10（<a href="#tests">テスト指示書</a> 10章）、テストコード <code>tests/test_app.py</code></li>
+<li>満たす要件：REQ-U01〜U08・U15・U16（<a href="#requirements">要件定義書</a> 10章）。REQ-U09〜U14 は未実装（画面ができたときにこの仕様書に足す）</li>
+<li>対象のコード：<code>src/app.py</code>（画面のサーバーとコマンド）、<code>src/app_screens.py</code>（画面の一覧）、<code>src/archive.py</code> の <code>meeting_list</code>（ホームの会議の一覧）、<code>src/run_status.py</code> の <code>overview</code>（録音ステータス確認）、<code>src/records.py</code>（処理の記録と精度）</li>
+<li>テスト：T-U01〜T-U14（<a href="#tests">テスト指示書</a> 10章）、テストコード <code>tests/test_app.py</code></li>
 </ul>
 <h2>作り</h2>
 <pre><code>画面（ブラウザ）──┐
@@ -3867,6 +3878,22 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <p>画面の名前・機能群・説明・関係する Issue を出し、「この画面は作成中です」と示す。ボタンや入力欄は置かず、何も変えない。</p>
 <h2>ホーム（REQ-U06）</h2>
 <p>保管場所（<code>MeetingMinutesFiles/</code>）の会議を、日付の順に一覧にする。列は、会議体・日付・会議名・会議の区分・会議パターン・参加者・議事録（Word があるか）。保管場所がないとき、会議がないときは「保管されている会議はありません」と出す。サンプル・ひな形は出さない（<code>archive.meetings</code> と同じ）。</p>
+<h2>画面が読む場所</h2>
+<p><code>app.Places</code>（保管場所・<code>transcripts/</code>・<code>output_MeetingMinutes/</code>）にまとめ、画面の中身を作る関数に渡す。テストでは一時フォルダに差し替える。表は <code>app.table</code>（列の名前と、セルの見せ方）で作る。</p>
+<h2>録音ステータス確認（REQ-U15）</h2>
+<ul>
+<li><code>run_status.overview</code> が、<code>transcripts/*/*.status.json</code> を1件ずつ <code>RunStatus.peek</code>（読むだけ。読めない記録も <code>old/</code> に動かさない）で読み、<code>run_status.summary</code> で1行にする。</li>
+<li>状態：プログラムが動いていれば「処理中」。動いていなければ、9章の判断（<code>close_stopped</code>。メモリの中だけで、書かない）のあと、エラーが R101・R102 なら「止まった」、ほかのコードなら「エラー」、全工程が済なら「済」。記録が読めなければ「記録を読めない」。</li>
+<li>列：録音・状態・工程（処理中か失敗した工程。なければ最後の工程）・済んだ工程（済の数 / 工程の数）・始め・終わり・理由（メッセージとコード）・知らせる相手・実行の回数。</li>
+<li>上に、処理中・止まった・エラー・済の件数をカードで出す。</li>
+<li>コマンド：<code>run_status.py --all</code>（同じ関数、同じ列をタブ区切りで出す）。</li>
+</ul>
+<h2>処理の記録と精度（REQ-U16）</h2>
+<ul>
+<li><code>records.records</code> が、<code>transcripts/&lt;名前&gt;/</code> に <code>.timing.json</code> か <code>.meta.json</code> がある録音を集める。日時（<code>.timing.json</code> の最初の工程の始め）の順。</li>
+<li>列：録音・日時・①〜④の処理時間（<code>.timing.json</code> の、工程の名前の頭の番号が同じものの <code>elapsed_min</code> の合計）・合計（分）・作られた文の印（<code>.meta.json</code> の <code>suspect.marked</code>）・議事録に渡さなかった文（<code>suspect.omitted</code>）・補った文（<code>gap_fill.segments_from_refill</code>）・拾えている割合（<code>output_MeetingMinutes/&lt;名前&gt;/evidence_log/&lt;名前&gt;_議事録.evidence.json</code> の <code>coverage</code>）・根拠のない行の割合（<code>ungrounded_ratio</code>）。ない値は空欄。</li>
+<li>コマンド：<code>records.py</code>（同じ関数、同じ列をタブ区切りで出す）。</li>
+</ul>
 <h2>文字の出し方（REQ-U07）</h2>
 <p>画面に出す文字は、すべて <code>html.escape</code> を通す。</p>
 <h2>コマンド（REQ-U02）</h2>
@@ -3874,6 +3901,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 .venv/Scripts/python src/app.py --no-browser  # URL を表示するだけで、ブラウザは開かない
 .venv/Scripts/python src/app.py list       # ホームと同じ会議の一覧を、タブ区切りで出す
 .venv/Scripts/python src/app.py screens    # 画面の一覧（作成中かどうかを含む）を出す
+.venv/Scripts/python src/run_status.py --all  # 録音ステータス確認と同じ一覧
+.venv/Scripts/python src/records.py        # 処理の記録と精度と同じ一覧
 </code></pre>
 <h2>置き場所（REQ-U08）</h2>
 <p>今の範囲のアプリは、ファイルを作らない。外に送る処理はない（ブラウザとの通信は <code>127.0.0.1</code> の中だけ）。</p></div></details><details id="spec-話者分離のモデルの選択" class="doc"><summary>仕様書：話者分離のモデルの選択</summary><div class="doc-body"><ul>
@@ -4198,7 +4227,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.16（2026/12/14。10章に統合アプリケーションの T-U01〜T-U10 を追加（GitHub Issue #71））</li>
+<li>版数：Ver1.17（2026/12/14。10章に T-U11〜T-U14 を追加（GitHub Issue #71））</li>
+<li>前の版：Ver1.16（2026/12/14。10章に統合アプリケーションの T-U01〜T-U10 を追加（GitHub Issue #71））</li>
 <li>前の版：Ver1.15（2026/12/14。9章に処理の再開とエラーコードの T-R01〜T-R23 を追加（GitHub Issue #73））</li>
 <li>前の版：Ver1.14（2026/12/14。2章に決定台帳の処理と約束の確かめの T-M73〜T-M80 を追加。8章の T-F01 の対象外に採点役のファイルを加えた（GitHub Issue #30））</li>
 <li>前の版：Ver1.13（2026/12/14。2章に決定台帳の約束の T-M19・T-M20・T-M24〜T-M30 を追加し、T-M13・T-M14 を変更。1章に CI の T-E14 を追加し、T-E01 を変更。8章の T-F01 の例外に Alloy のモデルを追加（GitHub Issue #29・#49））</li>
@@ -5671,7 +5701,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tbody>
 </table>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08）。REQ-U09〜U14 は未実装のため、画面ができたときにテスト項目を足す。</p>
+<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08・T-U11〜T-U14）。REQ-U09〜U14 は未実装のため、画面ができたときにテスト項目を足す。</p>
 <table>
 <thead>
 <tr>
@@ -5752,6 +5782,34 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>人</td>
 <td>記録者が自分の PC で <code>src/app.py</code> を起動し、ホームと作成中の画面、ユーザーと管理者の切り替えを触る</td>
 <td>ブラウザで開き、メニューから各画面に移れる。会議の一覧が分かる。作成中の画面で何が作られる予定か分かる</td>
+</tr>
+<tr>
+<td>T-U11</td>
+<td>REQ-U15</td>
+<td>自動</td>
+<td>一時フォルダに、処理中（動いているプログラムの番号）・止まった（動いていない番号）・エラー（U のコード）・済の4つの録音の記録を作る。画面とコマンドの <code>run_status.py --all</code> で一覧を出す</td>
+<td>4件が、それぞれ「処理中」「止まった」「エラー」「済」と出る。処理中の工程、済んだ工程の数、エラーコードと知らせる相手が出る。画面とコマンドで同じ件数・同じ状態</td>
+</tr>
+<tr>
+<td>T-U12</td>
+<td>REQ-U15</td>
+<td>自動</td>
+<td>壊れた記録（JSON として読めない・形が違う）、理由の文のないエラーの記録、記録のない録音を混ぜて一覧を出し、出す前と後で一時フォルダのファイルの中身・場所・更新日時を比べる</td>
+<td>壊れた記録は「記録を読めない」、理由の文のないエラーはエラーコードだけを出して止まらない。ファイルは動かず、変わっていない</td>
+</tr>
+<tr>
+<td>T-U13</td>
+<td>REQ-U16</td>
+<td>自動</td>
+<td>一時フォルダに、処理時間・作られた文の印・補った文・採点の記録がそろった録音と、一部しかない録音、処理時間が空や壊れた行の録音を作り、画面とコマンドの <code>records.py</code> で一覧を出す</td>
+<td>値が記録どおりに出る。記録がない値は空欄で、止まらない。画面とコマンドで同じ値。ファイルは変わっていない</td>
+</tr>
+<tr>
+<td>T-U14</td>
+<td>REQ-U15・U16</td>
+<td>自動</td>
+<td>録音の名前に <code>&lt;b&gt;</code> や <code>&amp;</code> を入れて両方の画面を開く</td>
+<td>そのままの文字で出て、タグとして動かない</td>
 </tr>
 </tbody>
 </table></section><section id="patterns"><h2>要件定義書（会議パターン）</h2><ul>
