@@ -41,9 +41,11 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from meeting_info import audio_seconds, check_meeting_range
 from paths import transcript_stem
 from setting import (DO, choice, detect_args, diar_model, diar_models, diarize_args, diarize_enabled, estimate, gap_fill_vad,
-                     load, time_ratios, venv_for_version, voice_match_command, voice_match_enabled, whisper_hotwords)
+                     load, number, time_ratios, venv_for_version, voice_match_command, voice_match_enabled, whisper_hotwords)
+from suspect import options as suspect_options
 from voice_store import VOICES, load_ledger
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -71,6 +73,11 @@ def keep_awake(on: bool, values: dict | None = None) -> None:
 
 def reuse_srt(src: Path, dst: Path) -> int:
     """既存の文字起こしの .srt（③の補完で書き換えられない、Whisper の元の出力）から、.json / .txt / .meta.json を作る。"""
+    known = {}  # 元の .json にある Whisper の信頼度を引き継ぐ（③で置き換えられた文と、保存前の過去の文字起こしにはない）
+    if src.with_suffix(".json").exists():
+        for s in json.loads(src.with_suffix(".json").read_text(encoding="utf-8")):
+            if not s.get("filled"):
+                known.setdefault(s["text"], []).append((s["start"], {k: s[k] for k in CONFIDENCE_KEYS if k in s}))
     rows = []
     for block in src.with_suffix(".srt").read_text(encoding="utf-8").strip().split("\n\n"):
         lines = block.strip().splitlines()
@@ -78,18 +85,21 @@ def reuse_srt(src: Path, dst: Path) -> int:
             continue
         to_sec = lambda t: sum(float(x) * m for x, m in zip(t.replace(",", ".").split(":"), (3600, 60, 1)))
         start, end = (to_sec(t.strip()) for t in lines[1].split("-->"))
-        rows.append({"id": len(rows) + 1, "start": start, "end": end, "text": " ".join(lines[2:]).strip()})
+        text = " ".join(lines[2:]).strip()
+        rows.append({"id": len(rows) + 1, "start": start, "end": end, "text": text,
+                     **next((c for t, c in known.get(text, []) if abs(t - start) < 0.01), {})})
     fmt = lambda s: f"{int(s) // 3600:02}:{int(s) % 3600 // 60:02}:{int(s) % 60:02}"
     dst.with_suffix(".json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
     dst.with_suffix(".txt").write_text("\n".join(f"[{fmt(r['start'])}] {r['text']}" for r in rows) + "\n", encoding="utf-8")
     dst.with_suffix(".srt").write_text(src.with_suffix(".srt").read_text(encoding="utf-8"), encoding="utf-8")
     meta = json.loads(Path(f"{src}.meta.json").read_text(encoding="utf-8"))
-    meta = {k: v for k, v in meta.items() if k not in ("diarization", "gap_fill")}
+    meta = {k: v for k, v in meta.items() if k not in ("diarization", "gap_fill", "suspect")}
     meta["note"] = f"文字起こしは {src.name}.srt（Whisper の元の出力）を再利用。話者分離なし。"
     Path(f"{dst}.meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     return len(rows)
 
 
+CONFIDENCE_KEYS = ("no_speech_prob", "avg_logprob", "compression_ratio")  # transcribe.confidence が残す項目
 AUDIO_EXT = [".m4a", ".mp3", ".wav", ".mp4", ".aac", ".flac", ".ogg", ".webm", ".mov"]
 TEXT_EXT = [".vtt", ".docx", ".txt", ".md"]
 
@@ -126,7 +136,7 @@ VOICE = "声の照合"
 
 def print_estimate(audio: Path | None, info: Path, mode: str, current: bool) -> None:
     """全パターンの見込みの処理時間を表示する（REQ-P09）。current：今回の設定で話者分離をするか。"""
-    from meeting_info import audio_seconds, parse
+    from meeting_info import parse
     from patterns import DIARIZE_BY_DEFAULT, PATTERNS, label, parse_list
 
     seconds = audio_seconds(audio) if audio else None
@@ -279,8 +289,13 @@ def main() -> None:
             elif people:  # 登録済みの声がなければ今までどおり（REQ-A10）
                 steps.append((VOICE, voice_match_command(audio, values)))
 
+    awake = load()  # スリープを防ぐか（始めと終わりで同じ値を使う）
     # Whisper に渡す語（会議情報ファイル ＞ setting.xlsx。docs/issue/issue_md/ISSUE-025）
     if audio:
+        # 書き方の誤りを、時間のかかる①の前に知らせる
+        check_meeting_range(src.with_name(f"{base}.会議情報.txt"), audio_seconds(audio))
+        suspect_options(awake)
+        number("gap_limit_min", awake)
         hotwords, reason = whisper_hotwords(src.with_name(f"{base}.会議情報.txt"))
         timing["hotwords"] = {"words": hotwords, "reason": reason}
         print(f"Whisper に渡す語：{reason}{'：' + hotwords if hotwords else ''}", flush=True)
@@ -289,7 +304,6 @@ def main() -> None:
                 if cmd[1] in ("src/transcribe.py", "src/fill_gaps.py"):
                     cmd += ["--hotwords", hotwords]
 
-    awake = load()  # スリープを防ぐか（始めと終わりで同じ値を使う）
     keep_awake(True, awake)
     try:
         for step_name, cmd in steps:

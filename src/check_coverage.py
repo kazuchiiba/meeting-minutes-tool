@@ -29,6 +29,7 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
+from merge_speakers import marked
 from paths import GLOSSARY
 from setting import load, number
 
@@ -218,7 +219,7 @@ def main() -> None:
     args.transcript, args.minutes = args.paths
 
     pairs, official = load_glossary()
-    segments = json.loads(args.transcript.read_text(encoding="utf-8"))
+    segments = [s for s in json.loads(args.transcript.read_text(encoding="utf-8")) if not s.get("omitted")]
     minutes_text = args.minutes.read_text(encoding="utf-8")
     body = norm(re.sub(r"^>.*$", "", minutes_text, flags=re.M))  # 末尾の注記は除く
 
@@ -265,7 +266,7 @@ def main() -> None:
         "|---|---|---|---|---|",
     ]
     for seg, ratio, missing in gaps:
-        text = seg["text"].replace("|", "｜")
+        text = marked(seg).replace("|", "｜")
         lines.append(f"| {fmt_ts(seg['start'])} | {seg.get('speaker', '')} | {ratio:.0%} | {text} | {'、'.join(missing)} |")
     lines += ["", "## 2. 根拠のない語の候補", "", "| 語 | 議事録の該当行 |", "|---|---|"]
     lines += [f"| {t} | {ctx.replace('|', '｜')} |" for t, ctx in unsupported.items()]

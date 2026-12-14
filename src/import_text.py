@@ -27,7 +27,7 @@ import json
 import re
 from pathlib import Path
 
-from merge_speakers import fmt_ts
+from merge_speakers import fmt_ts, speaker_lines
 from paths import transcript_stem
 
 TIME = r"(\d{1,2}:\d{1,2}(?::\d{1,2})?(?:[.,]\d+)?)"
@@ -168,15 +168,7 @@ def cmd_align(name: str) -> None:
         matched += best is not None
     stem.with_suffix(".json").write_text(json.dumps(segs, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    lines, cur = [], None  # 同じ話者が続く間は1行にまとめる
-    for seg in segs:
-        if cur and cur["speaker"] == seg["speaker"]:
-            cur["text"] += " " + seg["text"]
-        else:
-            cur = {"start": seg["start"], "speaker": seg["speaker"], "text": seg["text"]}
-            lines.append(cur)
-    Path(f"{stem}.speakers.txt").write_text(
-        "\n".join(f"[{fmt_ts(l['start'])}] {l['speaker']}: {l['text']}" for l in lines) + "\n", encoding="utf-8")
+    Path(f"{stem}.speakers.txt").write_text(speaker_lines(segs), encoding="utf-8")
 
     meta_path = Path(f"{stem}.meta.json")
     meta = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}

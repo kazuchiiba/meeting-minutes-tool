@@ -4,7 +4,7 @@
   1. 疎なセグメント: 長いのに文字数が極端に少ない (デコードが崩れて最後の一言だけ残ったもの)。置き換える。
      例: 11/20 CI の 21:22–22:34 (72秒) が「承知です。」の5文字だけになっていた
   2. 空白区間: pyannote は発話を検出しているのに、Whisper のセグメントがほとんどない。追加する。
-最後に話者を割り当て直す。
+最後に、作られた文らしい文に印を付け（suspect.py）、話者を割り当て直す。
 
 使い方 (diarize.py の後に):
     .venv/Scripts/python src/fill_gaps.py INPUT/xxx.m4a
@@ -12,14 +12,17 @@
 
 import argparse
 import json
+import time
 from pathlib import Path
 
 from faster_whisper import WhisperModel
 
 from audio_io import SAMPLE_RATE, load_audio
-from merge_speakers import fmt_ts, merge
+from meeting_info import info_path, meeting_range
+from merge_speakers import fmt_ts, merge, plain_lines
 from paths import transcript_stem
 from setting import load, number
+from suspect import mark, options
 from transcribe import SETTINGS, confidence
 
 # 基準は setting.xlsx の「抜けの補完」シート（GitHub Issue #37。意味は setting.py の DEFAULTS の説明）
@@ -32,6 +35,8 @@ SPARSE_MIN_SEC = number("gap_sparse_min_sec", _SETTING)
 SPARSE_MAX_CPS = number("gap_sparse_max_cps", _SETTING)
 CHUNK_SEC = number("gap_chunk_sec", _SETTING)
 MIN_CHUNK = number("gap_min_chunk_sec", _SETTING)
+LIMIT_MIN = number("gap_limit_min", _SETTING)
+SUSPECT = options(_SETTING)
 
 
 def speech_spans(turns: list[dict]) -> list[tuple[float, float]]:
@@ -97,6 +102,7 @@ def main() -> None:
     parser.add_argument("--vad", choices=["auto", "silero"], default="auto",
                         help="話者分離なしの発話区間：auto＝detect_speech.py の結果があれば使い、なければ Silero VAD")
     args = parser.parse_args()
+    meeting = meeting_range(info_path(args.audio))  # 書き方の誤りを、時間のかかる処理の前に知らせる
 
     stem = transcript_stem(args.name or args.audio.stem)
     segments = [s for s in json.loads(stem.with_suffix(".json").read_text(encoding="utf-8")) if not s.get("filled")]
@@ -126,11 +132,18 @@ def main() -> None:
     targets += [((s, e), None) for s, e in speech_spans(turns) if coverage(s, e, segments + sparse) < MAX_COVERAGE]
     print(f"sparse segments: {len(sparse)}, targets: {len(targets)}")
 
-    added = []
+    if LIMIT_MIN:  # 途中で打ち切ることがあるので、長い区間から先に直す
+        targets.sort(key=lambda t: t[0][0] - t[0][1])
+
+    added, skipped = [], []
     if targets:
         audio = audio if audio is not None else load_audio(args.audio)
         model = WhisperModel(SETTINGS["model"], device=SETTINGS["device"], compute_type=SETTINGS["compute_type"])
+        started = time.monotonic()
         for (s, e), original in targets:
+            if LIMIT_MIN and time.monotonic() - started >= LIMIT_MIN * 60:
+                skipped.append(((s, e), original))
+                continue
             new = []
             # 長い区間を一度に渡すと Whisper がまた潰れる（子会社X定例会：125秒が22文字）。
             # 発話区間を CHUNK_SEC 以内の小さな区切りにまとめ、1つずつ文字起こしする
@@ -156,7 +169,8 @@ def main() -> None:
                 new = [original]  # 再文字起こしで何も出なければ元に戻す
             added += new
         # 発話のない疎なセグメント (冒頭の待ち時間など) はそのまま残す
-        replaced = {id(o) for _, o in targets if o}
+        # 上限で直さなかった疎なセグメントも、元の文を残す
+        replaced = {id(o) for t in targets if t not in skipped and (o := t[1])}
         added += [s for s in sparse if id(s) not in replaced]
     else:
         added = sparse
@@ -164,10 +178,11 @@ def main() -> None:
     segments = sorted(segments + added, key=lambda x: x["start"])
     for i, seg in enumerate(segments, 1):
         seg["id"] = i
+    if SUSPECT["snr_step"] and audio is None:
+        audio = load_audio(args.audio)
+    mark(segments, meeting, SUSPECT, audio)
     stem.with_suffix(".json").write_text(json.dumps(segments, ensure_ascii=False, indent=1), encoding="utf-8")
-    stem.with_suffix(".txt").write_text(
-        "\n".join(f"[{fmt_ts(r['start'])}] {r['text']}" for r in segments) + "\n", encoding="utf-8"
-    )
+    stem.with_suffix(".txt").write_text(plain_lines(segments), encoding="utf-8")
     if args.no_diarize:  # 話者記号なし。議事録作成の入力として同じ名前のファイルを作る
         Path(f"{stem}.speakers.txt").write_text(stem.with_suffix(".txt").read_text(encoding="utf-8"), encoding="utf-8")
     else:
@@ -184,14 +199,25 @@ def main() -> None:
             f"(2) pyannote の発話区間({MIN_SPAN}秒以上)で Whisper の被覆率 {MAX_COVERAGE:.0%} 未満の区間を追加。"
             "いずれも pyannote の発話部分だけを VAD なしで再文字起こし"
         ),
-        "spans": [[fmt_ts(s), fmt_ts(e), "置換" if o else "追加"] for (s, e), o in targets],
+        "spans": [[fmt_ts(s), fmt_ts(e), "置換" if o else "追加"] for (s, e), o in targets if ((s, e), o) not in skipped],
+        "skipped_by_limit": [[fmt_ts(s), fmt_ts(e)] for (s, e), _ in skipped],
         "segments_from_refill": sum(1 for s in added if s.get("filled")),
         "settings": {"gap_merge_sec": MERGE_GAP, "gap_min_span_sec": MIN_SPAN, "gap_max_coverage": MAX_COVERAGE,
                      "gap_pad_sec": PAD, "gap_sparse_min_sec": SPARSE_MIN_SEC, "gap_sparse_max_cps": SPARSE_MAX_CPS,
-                     "gap_chunk_sec": CHUNK_SEC, "gap_min_chunk_sec": MIN_CHUNK},  # 使った基準（setting.xlsx の「抜けの補完」シート。REQ-V10）
+                     "gap_chunk_sec": CHUNK_SEC, "gap_min_chunk_sec": MIN_CHUNK, "gap_limit_min": LIMIT_MIN},  # 使った基準（setting.xlsx の「抜けの補完」シート。REQ-V10）
+    }
+    meta["suspect"] = {
+        "settings": {k: v for k, v in _SETTING.items() if k.startswith("suspect_")},
+        "meeting_range": meeting,
+        "marked": sum(1 for s in segments if s.get("suspect")),
+        "omitted": sum(1 for s in segments if s.get("omitted")),
     }
     meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"done: {sum(1 for s in added if s.get('filled'))} refilled segments")
+    if skipped:
+        print(f"合計時間の上限（{LIMIT_MIN:g}分）に達したので、次の {len(skipped)} 区間は文字起こしし直していません："
+              + "、".join(f"{fmt_ts(s)}-{fmt_ts(e)}" for (s, e), _ in skipped))
+    print(f"作られた文の可能性の印：{meta['suspect']['marked']} 文（うち会議の前後で議事録に渡さない文 {meta['suspect']['omitted']}）")
 
 
 if __name__ == "__main__":

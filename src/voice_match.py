@@ -17,6 +17,7 @@ import numpy as np
 
 from audio_io import SAMPLE_RATE, load_audio, read_windows
 from meeting_info import info_path, parse, table_name
+from merge_speakers import marked
 from paths import move_into, transcript_stem
 from voice_store import (
     LIVE,
@@ -189,7 +190,7 @@ def match(audio: Path, threshold: float, voices: Path = VOICES, embed=None) -> P
             w = windows[i]
             file = f"{voice}_{number}.wav"
             wanted[i] = folder / "clips" / file
-            text = " ".join(s["text"] for s in segments if min(w["end"], s["end"]) - max(w["start"], s["start"]) > 0.3)
+            text = " ".join(marked(s) for s in segments if min(w["end"], s["end"]) - max(w["start"], s["start"]) > 0.3)
             clips.append({"file": file, "start": w["start"], "end": w["end"], "text": text, "suspect": i in suspects})
         result.append({"id": voice, **verdict, "type": kind, "clips": clips})
     chosen = sorted(wanted)

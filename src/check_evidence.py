@@ -34,6 +34,7 @@ from check_coverage import (
     norm,
     tokens,
 )
+from merge_speakers import marked
 from paths import OLD, move_into
 from setting import load, number
 
@@ -236,7 +237,7 @@ def write_xlsx(path: Path, lines, links, gold_cells, segments, missed: set[int])
     ss = wb.create_sheet(SEG_SHEET)
     ss.append(("発言番号", "時刻", "話者", "発言", "拾うべき発言", "結び付いた md の行"))
     for seg in segments:
-        ss.append([seg["no"], fmt_ts(seg["start"]), seg.get("speaker", ""), seg["text"],
+        ss.append([seg["no"], fmt_ts(seg["start"]), seg.get("speaker", ""), marked(seg),
                    ("○（拾えていない）" if seg["no"] in missed else "○") if seg["target"] else "",
                    "、".join(map(str, line_of_seg.get(seg["no"], [])))])
     for col, width in zip("ABCDEF", (10, 10, 12, 70, 16, 18)):
@@ -281,7 +282,7 @@ def report(minutes: Path, transcript: Path, lines, links, segments, result, conf
         "| 発言番号 | 時刻 | 話者 | 発言 |",
         "|---|---|---|---|",
     ]
-    out += [f"| {no} | {fmt_ts(by_no[no]['start'])} | {by_no[no].get('speaker', '')} | {cell(by_no[no]['text'])} |"
+    out += [f"| {no} | {fmt_ts(by_no[no]['start'])} | {by_no[no].get('speaker', '')} | {cell(marked(by_no[no]))} |"
             for no in result["missed_segments"]]
     out += ["", "## 2. 根拠の見つからない行", "", "| md の行 | 欄・見出し | 議事録の行 |", "|---|---|---|"]
     out += [f"| {r['line']} | {cell(r['section'])} | {cell(r['text'])} |" for r, ls in zip(lines, links) if not ls]
@@ -313,7 +314,7 @@ def report(minutes: Path, transcript: Path, lines, links, segments, result, conf
 def run(transcript: Path, minutes: Path, values: dict | None = None) -> dict:
     conf = settings(values)
     pairs, _ = load_glossary()
-    segments = json.loads(transcript.read_text(encoding="utf-8"))
+    segments = [s for s in json.loads(transcript.read_text(encoding="utf-8")) if not s.get("omitted")]
     for i, seg in enumerate(segments, 1):
         fixed = correct(seg["text"], pairs)
         seg["no"] = int(seg.get("id", i))

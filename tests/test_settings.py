@@ -49,6 +49,11 @@ FIXED = {
     "diar_timing.DEFAULT_MIN_CLUSTER_SIZE": "pyannote 本来の既定値。「自動」の計算にだけ使う（実際の値は diar_min_cluster_size から渡す）",
     "run_pipeline.ES_CONTINUOUS": "Windows が決めたスリープを止める合図の番号。止めるかどうかは keep_awake で選ぶ",
     "run_pipeline.ES_SYSTEM_REQUIRED": "Windows が決めたスリープを止める合図の番号。止めるかどうかは keep_awake で選ぶ",
+    "suspect.SNR_BASE": "声と雑音の差による調整の中心。調整の強さは setting.xlsx の suspect_snr_step で変える",
+    "suspect.LOUD_PERCENTILE": "文の音の大きさの測り方。調整の強さは suspect_snr_step で変える",
+    "suspect.FLOOR_PERCENTILE": "雑音の床の測り方。調整の強さは suspect_snr_step で変える",
+    "suspect.DIGITAL_SILENCE": "録音アプリの無音処理で消された部分を除くための値",
+    "suspect.FRAME": "音の大きさを測る細かさ（30ミリ秒）",
     "setting.DEFAULTS": "設定の既定値そのもの（REQ-V04）",
     "setting.RANGES": "設定の入力できる値そのもの（REQ-V04）",
     "setting.DEFAULT_MODELS": "「モデル一覧」シートがないときの既定の一覧",
@@ -198,9 +203,10 @@ def test_T_V04_excel_matches_code():
     # 範囲・選べる値の表にない項目は、入力できる値の書き方を個別に確かめる
     free = {k: a for k, (_, a) in rows.items() if k not in setting.RANGES and k not in setting.CHOICES}
     assert set(free) == {"diar_min_cluster_size", "diar_model", "review_model", "section_writer_model", "whisper_model",
-                         "detect_model", "detect_venv", "whisper_language"}
+                         "detect_model", "detect_venv", "whisper_language", "suspect_phrases"}
     assert free["diar_min_cluster_size"] == "「自動」または 2 以上の整数"
     assert free["diar_model"] == "「話者分離モデル一覧」シートの「名前」から1つ"
+    assert free["suspect_phrases"] == "文字（「、」区切り）または「なし」"
     assert "モデル一覧" in free["review_model"] and "モデル一覧" in free["section_writer_model"]
     assert "pyannote 3" in free["detect_model"] and "pyannote 3" in free["detect_venv"]
     assert free["whisper_model"].startswith("faster-whisper のモデル名")

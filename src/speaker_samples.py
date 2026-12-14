@@ -9,7 +9,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-from merge_speakers import fmt_ts
+from merge_speakers import fmt_ts, marked
 
 
 def main() -> None:
@@ -18,7 +18,7 @@ def main() -> None:
     parser.add_argument("--n", type=int, default=8, help="話者ごとに表示する発言例の数")
     args = parser.parse_args()
 
-    segments = json.loads(args.transcript.read_text(encoding="utf-8"))
+    segments = [s for s in json.loads(args.transcript.read_text(encoding="utf-8")) if not s.get("omitted")]
     by_speaker = defaultdict(list)
     for seg in segments:
         by_speaker[seg.get("speaker", "不明")].append(seg)
@@ -30,7 +30,7 @@ def main() -> None:
         # 名前の呼びかけ・自己紹介が出やすいので、冒頭と長めの発言を優先して並べる
         picks = segs[:3] + sorted(segs[3:], key=lambda s: -len(s["text"]))[: max(0, args.n - 3)]
         for s in sorted(picks, key=lambda s: s["start"]):
-            print(f"- [{fmt_ts(s['start'])}] {s['text'][:80]}")
+            print(f"- [{fmt_ts(s['start'])}] {marked(s)[:80]}")
         print()
 
 

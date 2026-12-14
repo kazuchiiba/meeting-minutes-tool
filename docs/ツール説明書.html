@@ -24,9 +24,11 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 01:53 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>44</b></div><div class="card">Issue（未完了）<b>20</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.4（2026/12/14。保管場所を作業フォルダの中の <code>MeetingMinutesFiles/</code> に置き、外枠（説明・ひな形・サンプル）だけを GitHub で管理する形にした。REQ-M02・M41・E04 を変更し、REQ-M09〜M10・M59 と表 M-6 を追加。未決事項 2 を決定（GitHub Issue #35・#4））</li>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/14 01:54 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>44</b></div><div class="card">Issue（未完了）<b>20</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.5（2026/12/14。保管場所を作業フォルダの中の <code>MeetingMinutesFiles/</code> に置き、外枠（説明・ひな形・サンプル）だけを GitHub で管理する形にした。REQ-M02・M41・E04 を変更し、REQ-M09〜M10・M59 と表 M-6 を追加。未決事項 2 を決定（GitHub Issue #35・#4））</li>
+<li>前の版：Ver1.4（2026/12/14。3章の印の付け方を決定し、REQ-N10 を追加（GitHub Issue #1））</li>
 <li>前の版：Ver1.3（2026/12/14。2章に 2.8 会議体の候補を出す仕組み（REQ-M61〜M70、表 M-5）を追加（GitHub Issue #35・#36））</li>
+<li>前の版：Ver1.2（2026/12/14。2章に 2.6 会議の種類と置き方の決まりを追加し、表 M-1・REQ-M04・M05 を変更。REQ-M45 で会議体を決める人を定め、未決事項 9・10 を決定（GitHub Issue #35））</li>
 <li>位置づけ：ツール全体の要件を1本にまとめる正本（AI が読み書きする。人は HTML で読む）。機能ごとに章を分け、要件には REQ-ID を振る。</li>
 <li>移行中：既存の要件（<code>議事録作成ツール設計書.md</code>、<code>会議パターン対応_要件定義書.md</code>）は、GitHub Issue #18 でこのファイルに移す。それまでは、1章〜7章以外の要件は元のファイルを正とする。</li>
 <li>対応する文書：機能ごとの仕様書 <code>仕様書/&lt;機能&gt;.md</code>、テスト指示書 <code>テスト指示書.md</code></li>
@@ -760,7 +762,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tbody>
 </table>
 <h2>3. 文字起こしの信頼度（GitHub Issue #1）</h2>
-<p>状態：REQ-N01・N02 は実装済み。REQ-N04・N05 は比較の進め方の要件で、途中報告まで済み。REQ-N03・N06〜N09 は未実装で、記録者の承認後に実装する（3.1）。仕様書：<a href="#spec-文字起こしの信頼度">仕様書/文字起こしの信頼度.md</a></p>
+<p>状態：実装済み。REQ-N04〜N06 の基準の値は暫定で、新しい録音で確かめる（3.1）。仕様書：<a href="#spec-文字起こしの信頼度">仕様書/文字起こしの信頼度.md</a></p>
 <p>Whisper は、無音や雑音だけの所で、話していない文を作ることがある（以下「作られた文」。ISSUE-021）。作られた文を機械的に見分けられるようにする。雑音を消す処理（ノイズ除去）は行わない（ISSUE-019）。</p>
 <table>
 <thead>
@@ -778,12 +780,12 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-N02</td>
-<td>議事録の作成に渡すテキスト（<code>.txt</code>・<code>.srt</code>・<code>.speakers.txt</code>）は変えない。信頼度がない過去の <code>.json</code> も、今までどおり処理できる</td>
+<td>信頼度の数字は、議事録の作成に渡すテキスト（<code>.txt</code>・<code>.srt</code>・<code>.speakers.txt</code>）に出さない（印は REQ-N03 のとおり出す）。信頼度がない過去の <code>.json</code> も、今までどおり処理できる</td>
 <td>2026/12/13</td>
 </tr>
 <tr>
 <td>REQ-N03</td>
-<td>作られた文らしい文は、消さずに印を付けるだけにする。正しい発言を消す害の方が大きいため（聞き漏らさないことを最優先）</td>
+<td>作られた文らしい文は、<code>.json</code> から消さずに印を付ける。会議中の文は、議事録の作成に渡すテキストにも印を付けて残す（聞き漏らさないことを最優先）。会議の前後の文は、渡すテキストから外す</td>
 <td>2026/12/13</td>
 </tr>
 <tr>
@@ -813,18 +815,23 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-N09</td>
-<td>短い返事が①で抜けたとき、③抜けの補完で取り戻せるようにする。補完する発話区間の最短の長さ（今は3秒で固定）を設定で変えられるようにする</td>
+<td>短い返事が①で抜けたとき、③抜けの補完で取り戻せるようにする。補完する発話区間の最短の長さを設定で変えられるようにする（<code>gap_min_span_sec</code>。REQ-V05）</td>
 <td>2026/12/13</td>
+</tr>
+<tr>
+<td>REQ-N10</td>
+<td>③抜けの補完で文字起こしし直す合計時間の上限を設定できるようにする（<code>gap_limit_min</code>。初めの値は 0＝上限なし）。上限を決めたときは長い区間から先に直し、直さなかった区間の時刻を知らせて記録する</td>
+<td>2026/12/14</td>
 </tr>
 </tbody>
 </table>
-<h3>3.1 未決事項（記録者に決めてもらう）</h3>
+<h3>3.1 決めたこと（2026/12/13 記録者の OK）</h3>
 <table>
 <thead>
 <tr>
 <th>#</th>
 <th>内容</th>
-<th>案</th>
+<th>決めたこと</th>
 </tr>
 </thead>
 <tbody>
@@ -836,17 +843,34 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>2</td>
 <td>印の使い方</td>
-<td>会議中は、印を付けて残し、議事録の書き手が前後の流れから判断する。会議の前後は、印の付いた文を議事録の書き手に渡すテキストから外す。どちらも <code>.json</code> には全文を残す。外す場合は REQ-N02・N03 を変える</td>
+<td>会議中は、印を付けて残し、議事録の書き手が前後の流れから判断する。会議の前後は、印の付いた文を議事録の書き手に渡すテキストから外す。どちらも <code>.json</code> には全文を残す</td>
 </tr>
 <tr>
 <td>3</td>
 <td>会議の開始・終了の決め方</td>
-<td>会議情報ファイルに開始・終了の時刻を書く（空欄なら全体を会議中とする）。自動で見つける方法は、会議の前後を含む録音が集まってから検討する</td>
+<td>会議情報ファイルに、録音の中の位置（再生したときの時間）を書く。空欄なら全体を会議中とする</td>
+</tr>
+</tbody>
+</table>
+<h3>3.2 未決事項</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>内容</th>
+<th>案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>補完する発話区間の最短の長さ</td>
+<td>初めの値は今までと同じ3秒。1秒に縮めると、録音1本あたり1〜28か所増え、約0.5〜13分延びる（実測で1か所 約28秒）。拾えた9か所のうち、本物の返事がいくつあるかを記録者が聞いて決める（T-N11）</td>
 </tr>
 <tr>
-<td>4</td>
-<td>補完する発話区間の最短の長さ</td>
-<td>3秒未満の区間を文字起こしし直して確かめてから決める。それまでは今の3秒のまま</td>
+<td>2</td>
+<td>会議の開始・終了を自動で見つけるか</td>
+<td>会議の前後を含む録音が集まってから検討する</td>
 </tr>
 </tbody>
 </table>
@@ -1776,7 +1800,11 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>抜けの補完</td>
-<td><code>gap_merge_sec</code>、<code>gap_min_span_sec</code>、<code>gap_max_coverage</code>、<code>gap_pad_sec</code>、<code>gap_sparse_min_sec</code>、<code>gap_sparse_max_cps</code>、<code>gap_chunk_sec</code>、<strong><code>gap_min_chunk_sec</code>、<code>detect_model</code>、<code>detect_venv</code>、<code>detect_min_on_sec</code>、<code>detect_min_off_sec</code></strong></td>
+<td><code>gap_merge_sec</code>、<code>gap_min_span_sec</code>、<code>gap_max_coverage</code>、<code>gap_pad_sec</code>、<code>gap_sparse_min_sec</code>、<code>gap_sparse_max_cps</code>、<code>gap_chunk_sec</code>、<strong><code>gap_limit_min</code>（GitHub Issue #1）、<code>gap_min_chunk_sec</code>、<code>detect_model</code>、<code>detect_venv</code>、<code>detect_min_on_sec</code>、<code>detect_min_off_sec</code></strong></td>
+</tr>
+<tr>
+<td>作られた文の見分け（GitHub Issue #1）</td>
+<td><code>suspect_mark</code> ほか7つ。意味は仕様書「文字起こしの信頼度」</td>
 </tr>
 <tr>
 <td>話者分離</td>
@@ -1916,8 +1944,14 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>③ 抜けの補完</td>
 <td><code>fill_gaps.py</code></td>
-<td>読み込むときに <code>number()</code> で8つの値を受け取る</td>
-<td><code>.meta.json</code> の <code>gap_fill.settings</code>（8つの値）と <code>gap_fill.rule</code></td>
+<td>読み込むときに <code>number()</code> で9つの値を受け取る</td>
+<td><code>.meta.json</code> の <code>gap_fill.settings</code>（9つの値）と <code>gap_fill.rule</code></td>
+</tr>
+<tr>
+<td>③ の最後：作られた文の印</td>
+<td><code>suspect.py</code></td>
+<td><code>options()</code> で8つの値を受け取る</td>
+<td><code>.meta.json</code> の <code>suspect</code></td>
 </tr>
 <tr>
 <td>④ 区間分け</td>
@@ -2142,9 +2176,9 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tbody>
 </table>
 <p>基準の 0.55 は、記録者が確かめた音声を別の録音の声と比べた結果で決めた（40件。別の人を一致とした誤り 0件、本人を見逃したもの 18件）。件数が少ないので、確認結果がたまったら見直す（ISSUE-031）。</p></div></details><details id="spec-文字起こしの信頼度" class="doc"><summary>仕様書：文字起こしの信頼度</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-N01・N02（<a href="#requirements">要件定義書</a> 3章）。REQ-N03・N06〜N09 は下の「設定の案」（未実装）</li>
-<li>対象のコード：<code>src/transcribe.py</code>（<code>confidence</code>）、<code>src/fill_gaps.py</code></li>
-<li>テスト：T-N01〜T-N04（<a href="#tests">テスト指示書</a> 3章）、<code>tests/test_confidence.py</code></li>
+<li>満たす要件：REQ-N01〜N10（<a href="#requirements">要件定義書</a> 3章）</li>
+<li>対象のコード：<code>src/transcribe.py</code>（<code>confidence</code>）、<code>src/fill_gaps.py</code>、<code>src/suspect.py</code>（印を付ける）、<code>src/merge_speakers.py</code>（テキストへの出し方）、<code>src/meeting_info.py</code>（会議の開始・終了）</li>
+<li>テスト：T-N01〜T-N12（<a href="#tests">テスト指示書</a> 3章）、<code>tests/test_confidence.py</code>・<code>tests/test_suspect.py</code></li>
 </ul>
 <h2>入力と出力</h2>
 <p>①文字起こし（<code>transcribe.py</code>）と③抜けの補完（<code>fill_gaps.py</code>）が、Whisper の結果から文ごとに次の値を取り出し、<code>transcripts/&lt;名前&gt;/&lt;名前&gt;.json</code> の各文に足す（小数4桁）。</p>
@@ -2182,67 +2216,174 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <li>話者分離なしの検証などで、既存の <code>.srt</code> から作り直したもの（<code>run_pipeline.py</code> の <code>reuse_srt</code>。<code>.srt</code> に値がないため）</li>
 <li>Teams・Notion のテキストから作ったもの</li>
 </ul>
-<h2>設定</h2>
-<p>信頼度の保存には設定がない。いつも保存する。</p>
-<h2>設定の案（未実装。記録者の承認後に作る）</h2>
-<p><code>setting.xlsx</code> に次の項目を足し、<code>src/setting.py</code> で読む。コードは変えずに値を変えられる。初めの値は<a href="../../verification/20261213_作られた文を見分ける基準の比較.md">比較の結果</a>による。</p>
+<h2>作られた文らしい文の印（<code>src/suspect.py</code>）</h2>
+<p>③抜けの補完の最後に、全部の文を見て印を付ける。話者分離をしない場合も、テキスト＋音声の場合も同じ。</p>
+<ol>
+<li>会議情報ファイルの「会議の開始位置」「会議の終了位置」（録音の中の位置。<code>4:40</code>・<code>1:02:30</code> の形）で、文を会議中と会議の前後に分ける。境目をまたぐ文は会議中とみなす。空欄なら全体が会議中。①を始める前に、会議の前後とみなす部分を画面に出す。形の誤りと、録音の長さを超える値（時計の時刻の書き間違い）は、そこで止まる（<code>meeting_info.check_meeting_range</code>）。</li>
+<li>次のどちらかに当たる文に印を付ける。
+   - 自信の度合い（<code>avg_logprob</code>）が基準より低く、対象の文である（会議中と前後で別の基準）。値がない文には付けない。①をやり直さずに前の文字起こしを使うときは、前の <code>.json</code> の値を引き継ぐ（保存を始める前の文字起こしにはない）。
+   - 定型文を含む。</li>
+<li><code>.json</code> の文に項目を足す。文の中身と数は変えない。</li>
+</ol>
 <table>
 <thead>
 <tr>
 <th>項目</th>
+<th>付く文</th>
+<th><code>.txt</code>・<code>.speakers.txt</code> での見え方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>suspect: true</code></td>
+<td>作られた文らしい文</td>
+<td>文の前に「（作られた文の可能性）」が付く</td>
+</tr>
+<tr>
+<td><code>omitted: true</code></td>
+<td><code>suspect</code> のうち、会議の前後の文</td>
+<td>出ない</td>
+</tr>
+</tbody>
+</table>
+<p><code>.srt</code> には印を付けない（①の元の出力のまま）。</p>
+<p>印を使う所：</p>
+<table>
+<thead>
+<tr>
+<th>使う所</th>
+<th>扱い</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>④ 議事録の作成</td>
+<td>書き手が前後の流れから、本物の発言かを判断する（議事録作成スキルの <code>writing-rules.md</code> 規則15）</td>
+</tr>
+<tr>
+<td>⑤ 自己点検（<code>check_coverage.py</code>、<code>check_evidence.py</code>）</td>
+<td>会議の前後の印の付いた文は点検しない。会議中の印の付いた文は点検し、抜けの候補には印を付けて出す</td>
+</tr>
+<tr>
+<td>話者対応表の発言例（<code>speaker_samples.py</code>）</td>
+<td>会議の前後の印の付いた文は出さず、会議中の印の付いた文には印を付ける</td>
+</tr>
+<tr>
+<td>声の照合の確認画面（<code>voice_match.py</code>）</td>
+<td>音声に添える文に印を付ける</td>
+</tr>
+<tr>
+<td>⑦ 用語集の候補（<code>glossary_tool.py</code>）</td>
+<td>印の付いた文の語は数えない</td>
+</tr>
+<tr>
+<td>テキストの話者の対応付け（<code>import_text.py</code>）</td>
+<td><code>.speakers.txt</code> を作り直すときも同じ見え方にする（<code>merge_speakers.speaker_lines</code>）</td>
+</tr>
+</tbody>
+</table>
+<h2>設定</h2>
+<p>信頼度の保存には設定がない。いつも保存する。印の基準は <code>setting.xlsx</code> の「作られた文の見分け」シートで変える。書き方と範囲のチェックは仕様書「処理の設定」に従う。初めの値は<a href="../../verification/20261213_作られた文を見分ける基準の比較.md">比較の結果</a>による。</p>
+<table>
+<thead>
+<tr>
+<th>キー</th>
 <th>初めの値</th>
+<th>入力できる値</th>
 <th>意味</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>印を付けるか</td>
+<td><code>suspect_mark</code></td>
 <td>付ける</td>
+<td>付ける / 付けない</td>
 <td>「付けない」にすると今までと同じ</td>
 </tr>
 <tr>
-<td>会議中：自信の度合いの基準</td>
+<td><code>suspect_logprob_in</code></td>
 <td>-1.1</td>
-<td>これより低い文に印を付ける。0 に近づけるほど印が増える</td>
+<td>-5〜0</td>
+<td>会議中：自信の度合いがこれより低い文に印を付ける。0 に近づけるほど印が増える</td>
 </tr>
 <tr>
-<td>会議中：対象の文</td>
+<td><code>suspect_target_in</code></td>
 <td>補完した文だけ</td>
-<td>「すべての文」も選べる</td>
+<td>補完した文だけ / すべての文</td>
+<td>会議中：対象の文</td>
 </tr>
 <tr>
-<td>会議の前後：自信の度合いの基準</td>
+<td><code>suspect_logprob_out</code></td>
 <td>-0.7</td>
-<td>同上</td>
+<td>-5〜0</td>
+<td>会議の前後：同上</td>
 </tr>
 <tr>
-<td>会議の前後：対象の文</td>
+<td><code>suspect_target_out</code></td>
 <td>すべての文</td>
-<td>同上</td>
+<td>補完した文だけ / すべての文</td>
+<td>会議の前後：同上</td>
 </tr>
 <tr>
-<td>声と雑音の差による調整</td>
+<td><code>suspect_snr_step</code></td>
 <td>0（調整しない）</td>
-<td>声と雑音の差が 18dB から1dB 小さくなるごとに、基準を 0 に近づける幅。0 なら固定の基準</td>
+<td>0〜0.2</td>
+<td>声と雑音の差が 18dB から1dB 小さくなるごとに、基準を 0 に近づける幅</td>
 </tr>
 <tr>
-<td>印を付けない短い文の文字数</td>
+<td><code>suspect_keep_chars</code></td>
 <td>0（使わない）</td>
-<td>この文字数以下の文には印を付けない</td>
+<td>0〜20</td>
+<td>この文字数以下の文には、自信の度合いでは印を付けない</td>
 </tr>
 <tr>
-<td>必ず印を付ける定型文</td>
+<td><code>suspect_phrases</code></td>
 <td>ご視聴ありがとうございました</td>
-<td>読点で区切って足せる</td>
-</tr>
-<tr>
-<td>補完する発話区間の最短の長さ（秒）</td>
-<td>3.0</td>
-<td>短くすると小さい返事を拾いやすくなり、作られた文も増えうる</td>
+<td>「、」区切り。使わないなら「なし」</td>
+<td>自信の度合いによらず印を付ける定型文</td>
 </tr>
 </tbody>
 </table>
-<p>会議の開始・終了の時刻は、録音ごとに違うので <code>setting.xlsx</code> ではなく会議情報ファイルに書く。</p></div></details><details id="spec-話者分離のモデルの選択" class="doc"><summary>仕様書：話者分離のモデルの選択</summary><div class="doc-body"><ul>
+<p>使った値、会議の開始・終了（秒）、印の数は <code>.meta.json</code> の <code>suspect</code> に残す。</p>
+<p>短い返事を補完で拾う長さは「抜けの補完」シートの <code>gap_min_span_sec</code>。初めの値は3秒のまま。</p>
+<p>文字起こしし直す時間は、区間の長さではなく回数で決まる（Whisper は短い音声も30秒分に伸ばして計算するため）。2026/12/14 の実測（録音4本の抜粋、この PC）：</p>
+<table>
+<thead>
+<tr>
+<th>やり方</th>
+<th>回数</th>
+<th>1回の平均</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>今も対象の区間（3秒以上）</td>
+<td>15</td>
+<td>29.5秒</td>
+</tr>
+<tr>
+<td>短い区間（0.8〜2.9秒）</td>
+<td>9</td>
+<td>27.6秒</td>
+</tr>
+<tr>
+<td>短い区間・Whisper のやり直しなし（<code>temperature=0.0</code>）</td>
+<td>9</td>
+<td>28.6秒</td>
+</tr>
+<tr>
+<td>短い区間を、間を空けて1つにつなげる</td>
+<td>4</td>
+<td>30.5秒</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>最短を1秒に縮めると、過去の録音16本では1本あたり1〜28か所増える。約0.5〜13分延びる計算になる。</li>
+<li>つなげると回数は減るが、4か所を1つにつなげた録音では、別々なら出た「はい」「うん」が消えた。短い返事を拾う目的に合わないので使わない。</li>
+<li>やり直しなしにしても速くならないので使わない。</li>
+</ul>
+<p>時間を抑えたいときは、同じシートの <code>gap_limit_min</code>（直す合計時間の上限。分。初めの値 0＝上限なし）を使う。上限を決めると長い区間から先に直し、上限に達したら残りは直さない。直さなかった区間は元の文を残し、時刻を画面と <code>.meta.json</code> の <code>gap_fill.skipped_by_limit</code> に出す。1つの区間の途中では止めないので、上限を少し超えることがある。</p></div></details><details id="spec-話者分離のモデルの選択" class="doc"><summary>仕様書：話者分離のモデルの選択</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-D01〜D06（<a href="#requirements">要件定義書</a> 5章）</li>
 <li>対象のコード：<code>src/setting.py</code>、<code>src/run_pipeline.py</code>、<code>src/diarize.py</code>、<code>src/diar_timing.py</code></li>
 <li>テスト：T-D01〜T-D07（<a href="#tests">テスト指示書</a> 5章）、<code>tests/test_diar_model.py</code></li>
@@ -2564,8 +2705,10 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.4（2026/12/14。保管場所の中身を GitHub に上げないことを確かめる T-M81〜T-M88 を追加し、T-M01・T-M02 を変更（GitHub Issue #35・#4））</li>
+<li>版数：Ver1.5（2026/12/14。保管場所の中身を GitHub に上げないことを確かめる T-M81〜T-M88 を追加し、T-M01・T-M02 を変更（GitHub Issue #35・#4））</li>
+<li>前の版：Ver1.4（2026/12/14。3章の T-N06・T-N08〜T-N10 を実装に合わせて具体化し、T-N12 を追加（GitHub Issue #1））</li>
 <li>前の版：Ver1.3（2026/12/14。2章に会議体の候補を出す仕組みの T-M61〜T-M72 を追加（GitHub Issue #35・#36））</li>
+<li>前の版：Ver1.2（2026/12/14。2章に会議の種類と置き方の決まりの T-M41〜T-M55 を追加し、T-M04・T-M21 を変更（GitHub Issue #35））</li>
 <li>前の版：Ver1.1（2026/12/13。1章に T-E12・T-E13 を追加（GitHub Issue #49））</li>
 <li>位置づけ：<a href="#requirements">要件定義書</a> の要件を満たすかを確かめるテスト項目の正本（AI が読み書きする。人は HTML で読む）。どの要件も1つ以上のテスト項目で確かめる。</li>
 <li>移行中：既存のテスト項目（<code>会議パターン対応_テスト項目.md</code>）は、GitHub Issue #18 でこのファイルに移す。</li>
@@ -3100,7 +3243,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tbody>
 </table>
 <h2>3. 文字起こしの信頼度（GitHub Issue #1）</h2>
-<p>テストコード：<code>tests/test_confidence.py</code>。Whisper と録音は仮のものに置き換える。T-N06・T-N08〜N11 は、要件定義書 3.1 の未決事項が決まり、実装した後に実行する。それまでは「対象外（未実装）」とする。</p>
+<p>テストコード：<code>tests/test_confidence.py</code>（T-N01〜N04）、<code>tests/test_suspect.py</code>（T-N06・T-N08〜N10・T-N12）。Whisper と録音は仮のものに置き換える。</p>
 <table>
 <thead>
 <tr>
@@ -3152,7 +3295,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>REQ-N03</td>
 <td>自動</td>
 <td>補完した文・補完していない文・定型文・短い返事を含む架空の文字起こしに印を付ける</td>
-<td>基準に当たる文だけに印が付く。<code>.json</code> の文の数と中身は変わらない</td>
+<td>基準に当たる文だけに印が付く。<code>.json</code> の文の数と中身は変わらない。<code>.txt</code>・<code>.speakers.txt</code> では、その文の前に印が付く。もう一度付け直しても、前の印が残らない</td>
 </tr>
 <tr>
 <td>T-N07</td>
@@ -3172,7 +3315,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>T-N09</td>
 <td>REQ-N08</td>
 <td>自動</td>
-<td>仕様書の「設定の案」の項目を1つずつ変えて印を付ける。範囲外の値も入れる</td>
+<td>仕様書の「設定」の項目を1つずつ変えて印を付ける。範囲外の値も入れる</td>
 <td>変えた値どおりに印が変わり、「付けない」なら今までと同じ結果になる。使った値が <code>.meta.json</code> に残る。範囲外の値は理由を示して止まる</td>
 </tr>
 <tr>
@@ -3188,6 +3331,13 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>人</td>
 <td>短い返事を含む録音で、最短の長さを変えた前後の文字起こしを聞き比べる</td>
 <td>取り戻せた返事と、増えた作られた文の数が記録され、記録者が値を決めている</td>
+</tr>
+<tr>
+<td>T-N12</td>
+<td>REQ-N10</td>
+<td>自動</td>
+<td>合計時間の上限を決めて、途中で上限に達する③を実行する。上限 0 でも実行する</td>
+<td>長い区間から先に直す。直さなかった区間は、元の文が残り、時刻が画面と <code>.meta.json</code> に出る。上限 0 なら全部直す</td>
 </tr>
 </tbody>
 </table>
@@ -5135,6 +5285,7 @@ py -3.12 -m venv .venv-diar4
 │   ├─ detect_speech.py    ②を行わない場合の区間検出（pyannote の発話区間だけ）
 │   ├─ merge_speakers.py   話者の割り当て（②③で共通）
 │   ├─ fill_gaps.py        ③ 抜けの補完
+│   ├─ suspect.py          ③ の最後：作られた文らしい文に印を付ける
 │   ├─ speaker_samples.py  話者対応表を作るための発言例の表示
 │   ├─ check_coverage.py   ⑤ 自己点検
 │   ├─ check_evidence.py   ⑤ 根拠の結び付けと採点（知らせるだけ）
@@ -5420,7 +5571,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 </tbody>
 </table>
 <p>検出の条件の「pyannote が検出した発話」は、②を行わない場合は区間検出（<code>.speech.json</code>）の発話区間、<code>gap_fill_vad</code> が Silero の場合は Silero VAD の発話区間になる（<code>fill_gaps.py --no-diarize</code>。<code>--vad silero</code> で Silero を指定）。長い区間は、発話区間を25秒以内の区切りにまとめて1つずつ文字起こしする（<code>CHUNK_SEC</code>。ISSUE-026）。</p>
-<p>補完した区間は <code>.meta.json</code> の <code>gap_fill</code> に記録し、話者を割り当て直して <code>.speakers.txt</code> を作り直す。</p>
+<p>補完した後、作られた文らしい文に印を付ける（<code>src/suspect.py</code>。仕様書「文字起こしの信頼度」）。補完した区間は <code>.meta.json</code> の <code>gap_fill</code>、印の基準と数は <code>suspect</code> に記録し、話者を割り当て直して <code>.speakers.txt</code> を作り直す。</p>
 <h3>5.5 ④ 議事録の作成（Claude）</h3>
 <p><strong>現状</strong>：議事録作成スキル（<code>.claude/skills/minutes/SKILL.md</code>）の手順に沿って、Claude Code の中で Claude が <code>.speakers.txt</code> を読んで md を書く。<strong>作成ルールの正本はスキルの <code>references/writing-rules.md</code></strong>。以下はその要約。</p>
 <p>話者対応表は <code>src/speaker_samples.py</code> で話者ごとの発言例を出し、記録者が決める。用語集は <code>src/glossary_tool.py dump</code> で読み出して参照する。</p>
@@ -5796,6 +5947,24 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <td>GitHub Issue #37、5.4</td>
 </tr>
 <tr>
+<td>抜けの補完</td>
+<td><code>gap_limit_min</code></td>
+<td>③で文字起こしし直す合計時間の上限（分。0 は上限なし）</td>
+<td>0</td>
+<td>0〜180</td>
+<td>なし</td>
+<td>GitHub Issue #1、仕様書「文字起こしの信頼度」</td>
+</tr>
+<tr>
+<td>作られた文の見分け</td>
+<td><code>suspect_mark</code> ほか7つ</td>
+<td>作られた文らしい文に印を付ける基準</td>
+<td>仕様書「文字起こしの信頼度」</td>
+<td>同左</td>
+<td>なし</td>
+<td>GitHub Issue #1、5.4</td>
+</tr>
+<tr>
 <td>議事録作成</td>
 <td><code>section_writer_model</code>・<code>split_overlap_sec</code>・<code>split_window</code></td>
 <td>区間に分けて書くときのモデル・重なり・切る位置を探す幅</td>
@@ -5882,6 +6051,11 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <td>参加者</td>
 <td>④ 発言者、Whisper に渡す語の先頭</td>
 <td>テキスト入力なら話者名が自動で入る</td>
+</tr>
+<tr>
+<td>会議の開始位置・終了位置（録音の中の位置）</td>
+<td>③ 作られた文の印</td>
+<td>録音全体を会議中とみなす</td>
 </tr>
 <tr>
 <td>話者分離（する / しない）</td>
@@ -6113,6 +6287,11 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <td>記録者・参加者</td>
 <td>氏名（所属は用語集の「人名」シートから付く）</td>
 <td>テキスト入力なら話者名が自動で入る</td>
+</tr>
+<tr>
+<td>会議の開始位置・会議の終了位置</td>
+<td>録音を再生したときの時間（例：4:40）。前後の雑音から作られた文を議事録に渡さない</td>
+<td>録音全体を会議中とみなす</td>
 </tr>
 <tr>
 <td>話者分離</td>
@@ -10969,7 +11148,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 </tr>
 <tr>
 <td>関連</td>
-<td>ISSUE-011（抜けの補完）、ISSUE-019（ノイズ）、src/fill_gaps.py、GitHub Issue #1、REQ-N01〜N09、T-N01〜T-N11、docs/verification/20261213_作られた文を見分ける基準の比較.md</td>
+<td>ISSUE-011（抜けの補完）、ISSUE-019（ノイズ）、src/fill_gaps.py、GitHub Issue #1、REQ-N01〜N10、T-N01〜T-N11、docs/verification/20261213_作られた文を見分ける基準の比較.md</td>
 </tr>
 </tbody>
 </table>
@@ -11033,8 +11212,9 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <h2>ソフトへの影響</h2>
 <p>①③の後処理に「幻覚の除去」の段が加わる。</p>
 <h2>決定内容</h2>
-<p>2026/12/13：信頼度の保存だけを先に入れた（REQ-N01・N02）。見分ける基準の値と印の使い方は未決（要件定義書 3.1）。</p>
-<p>2026/12/13（記録者の方針）：本物の短い返事を落とさないことを、作られた文を減らすことより優先する（REQ-N06）。会議の前後は厳しく、会議中はゆるくする（REQ-N07）。基準の値は設定で変えられるようにする（REQ-N08）。会議の前後の文を議事録に渡すテキストから外すかは未決。外す場合は REQ-N02・N03 を変える。</p></div></details><details id="issue-022" class="doc"><summary>ISSUE-022　2名の会議で話者分離がほぼ機能しない（検討中）</summary><div class="doc-body"><table>
+<p>2026/12/13：信頼度の保存だけを先に入れた（REQ-N01・N02）。見分ける基準の値と印の使い方は、この後で決めた。</p>
+<p>2026/12/13（記録者の方針）：本物の短い返事を落とさないことを、作られた文を減らすことより優先する（REQ-N06）。会議の前後は厳しく、会議中はゆるくする（REQ-N07）。基準の値は設定で変えられるようにする（REQ-N08）。会議の前後の印の付いた文は、議事録に渡すテキストから外し、<code>.json</code> には残す（要件定義書 3.1）。</p>
+<p>2026/12/13：上の方針で印を付ける機能を作った（<code>src/suspect.py</code>）。検証データで、会議中の声がない文 26件中19件に印が付き、本物 211件への誤った印は 0件。新しい録音で基準の値を確かめるまで「検討中」のままにする。</p></div></details><details id="issue-022" class="doc"><summary>ISSUE-022　2名の会議で話者分離がほぼ機能しない（検討中）</summary><div class="doc-body"><table>
 <thead>
 <tr>
 <th>項目</th>
