@@ -1,5 +1,7 @@
 # meeting-minutes-tool（議事録作成ツール）
 
+## 目的
+
 会議の録音から、**人手で書いた議事録と同じ書式の Word 議事録を、事実に忠実に作る**ツールです。
 文字起こし・話者分離はすべてローカルの PC で行い、**会議の音声を外部のサービスに送りません**。
 議事録の文章を書く工程だけ Claude（Claude Code）を使い、そこでは文字起こしのテキストだけを渡します。
@@ -75,7 +77,7 @@ py -3.12 -m venv .venv-diar4
 
 ### 1. 処理のパラメータ：`setting/setting.xlsx`
 
-黄色の「設定値」の列だけを変えます。空欄なら既定値で動きます。
+黄色の「設定値」の列だけを変えます。空欄なら既定値で動きます。下は主な項目です（全部の項目は仕様書「処理の設定」）。
 
 | シート | 項目 | 既定値 | 内容 |
 |---|---|---|---|
@@ -210,15 +212,28 @@ SPEAKER_00: 氏名
 .venv\Scripts\python src\app.py list     # ホームと同じ会議の一覧をコマンドで出す
 ```
 
-## テスト
-
-会議パターン対応の自動テスト（テスト項目は `docs/design/会議パターン対応_テスト項目.md`）：
+## テストのしかた
 
 ```powershell
+# 初回だけ：テストに使うライブラリを入れる（CI と同じもの）
+.venv\Scripts\python -m pip install pytest hypothesis
+# 自動のテスト（pytest。テスト項目は docs/design/テスト指示書.md。CI でも PR のたびに動く）
+$env:PYTHONUTF8=1; .venv\Scripts\python -m pytest -q tests
+# 会議パターン対応の自動テスト（テスト項目は docs/design/会議パターン対応_テスト項目.md）
 $env:PYTHONUTF8=1; .venv\Scripts\python tests\meeting_patterns\run_tests.py
 ```
 
-結果は `logs/test_reports/` に出ます。Agent が判定する項目は、Claude Code で `minutes-test-checker` Agent（`.claude/agents/minutes-test-checker.md`）に「会議パターンのテストをして」と頼みます。
+- 会議パターンのテストの結果は `logs/test_reports/` に出ます。
+- Agent が判定する項目は、Claude Code で `minutes-test-checker` Agent に「会議パターンのテストをして」のように頼みます。
+- README のファイルの一覧と設計書の対応表が古くなっていないかも、pytest が確かめます（`tests/test_readme.py`）。ファイルを足したり消したりしたら、下の一覧も直してください。
+
+## 詳しい説明の置き場所
+
+| 知りたいこと | 資料 |
+|---|---|
+| 要件・仕様・テスト・設計書をまとめて読む（人が読むのはこれ） | `docs/ツール説明書_公開用.html`（ダウンロードしてブラウザで開く。課題と評価は入れていない） |
+| ツール全体の構成と工程のつながり | `docs/design/議事録作成ツール設計書.md` |
+| 機能ごとの要件と動き | `docs/design/要件定義書.md`、`docs/design/仕様書/` |
 
 ## フォルダ構成
 
@@ -229,15 +244,168 @@ output_MeetingMinutes/<名前>/  議事録（リポジトリには入れない�
   <名前>_議事録[_VerN.0].docx   最新の Word だけを置く
   old/                         古い Word（自動で移す）
   evidence_log/                議事録の md・自己点検の結果など
+MeetingMinutesFiles/           議事録の保管場所（会議体ごと）。リポジトリには外枠（説明・ひな形・サンプル）だけを入れる
 logs/                          実行ログ（リポジトリには入れない）
+private/                       声の登録・公開用の置き換え表・確認用ファイル（リポジトリには入れない）
 setting/setting.xlsx           処理のパラメータ
-src/                           ツールのコード（会議パターンの定義は src/patterns.py）
-tests/meeting_patterns/        会議パターン対応の自動テスト
+src/                           ツールのコード
+tools/                         開発用の道具（公開用コピーの書き出しと検査、Alloy の検査）
+tests/                         自動のテスト
 .claude/skills/                Claude Code のスキル（minutes：議事録作成、dev-cycle・issue・verification など：開発用）
 .claude/agents/                Agent（minutes-reviewer：議事録のレビュー、minutes-test-checker：テストの判定）
-docs/                          設計書・Issue・検証結果
-tools/export_public.py         公開用コピーへの書き出しと検査（録音・実名を上げないため）
+docs/                          要件定義書・仕様書・テスト指示書・設計書・Issue・検証結果と、人が読むツール説明書（HTML）
 ```
+
+## ファイルの一覧
+
+リポジトリに入っているファイルです（同じ種類の多いものはフォルダで1行にしています）。
+
+### ツールのコード（`src/`）
+
+| パス | 役割 |
+|---|---|
+| `src/run_pipeline.py` | ①〜③の一括実行。見込みの処理時間、工程ごとの処理時間の記録、スリープの抑止 |
+| `src/meeting_info.py` | 会議情報ファイルのひな形作成・表示・読み込み |
+| `src/patterns.py` | 会議パターン（A〜G・汎用）の定義 |
+| `src/setting.py` | `setting/setting.xlsx` の読み出しと、設定の既定値・範囲 |
+| `src/paths.py` | 出力先のパスと、ファイルを消さずに移す片付け |
+| `src/audio_io.py` | 音声ファイルの読み込み（①②で共通） |
+| `src/transcribe.py` | ① 文字起こし（faster-whisper） |
+| `src/diarize.py` | ② 話者分離（pyannote） |
+| `src/diar_timing.py` | 話者分離の工程ごとの処理時間の計測と、窓の幅などの調整 |
+| `src/diar_step_eval.py` | 話者分離の窓をずらす幅ごとの、処理時間と精度の比較（検証用） |
+| `src/detect_speech.py` | 話者分離をしないときの発話区間の検出（③で使う） |
+| `src/merge_speakers.py` | 文字起こしの各文への話者の割り当てと、話者付きテキストの書き出し |
+| `src/fill_gaps.py` | ③ 抜けの補完 |
+| `src/suspect.py` | 無音や雑音から作られた文らしい文に印を付ける |
+| `src/import_text.py` | Teams・Notion などの文字起こしテキストの取り込みと、音声の文字起こしとの突き合わせ |
+| `src/speaker_samples.py` | 話者対応表を作るための、話者ごとの発言例の表示 |
+| `src/voice_store.py` | 声の台帳と、声の照合の計算 |
+| `src/voice_match.py` | 録音の声と登録済みの声の照合 |
+| `src/voice_review.py` | 声の確認画面（確定した声を登録する） |
+| `src/split_transcript.py` | ④ 長い録音の文字起こしを、議事録を書く区間に分ける |
+| `src/check_coverage.py` | ⑤ 自己点検（抜け・根拠のない語・書式） |
+| `src/check_evidence.py` | ⑤ 議事録の各行と根拠の発言の結び付けと採点 |
+| `src/openai_review.py` | ⑤-2 レビューを OpenAI の API で行う版 |
+| `src/make_docx.py` | ⑥ Word 出力 |
+| `src/glossary_tool.py` | 用語集の読み出しと、⑦ 追加候補の抽出 |
+| `src/timing.py` | ④〜⑦の作業時間の記録 |
+| `src/run_status.py` | 処理の状態の記録と表示 |
+| `src/resume.py` | 続きからの再開と、工程のやり直し |
+| `src/errors.py` | エラーコードの一覧 |
+| `src/archive.py` | 議事録の保管場所への保管・会議の移動・台帳の作り直し |
+| `src/body_candidates.py` | 会議体の候補を出す |
+| `src/body_review.py` | 会議体の候補の確認画面 |
+| `src/decision_ledger.py` | 決定台帳の行の追加・置き換え・状態の変更 |
+| `src/app.py` | 統合アプリケーションの画面 |
+| `src/app_screens.py` | 統合アプリケーションの画面の一覧 |
+
+### 開発用の道具（`tools/`）
+
+| パス | 役割 |
+|---|---|
+| `tools/export_public.py` | 公開用コピーへの書き出しと、録音・実名などの検査 |
+| `tools/run_alloy.py` | 決定台帳の約束の Alloy のモデルの検査 |
+
+### テスト（`tests/`）
+
+| パス | 役割 |
+|---|---|
+| `tests/conftest.py` | pytest の共通設定（重いモデルの代わりの空のモジュールなど） |
+| `tests/test_export_public.py` | 公開用コピーへの書き出しと検査 |
+| `tests/test_archive.py` | 議事録の保管場所と会議体の候補 |
+| `tests/test_decision_ledger.py` | 決定台帳の処理と約束（Lean の採点役とランダムな操作） |
+| `tests/test_promise_table.py` | 決定台帳の約束の対応表 |
+| `tests/test_alloy.py` | 決定台帳の約束の Alloy の検査 |
+| `tests/test_confidence.py` | Whisper の信頼度の保存 |
+| `tests/test_suspect.py` | 作られた文らしい文の印 |
+| `tests/test_interval_edge_cases.py` | 区間の計算の特殊な入力 |
+| `tests/test_interval_properties.py` | 区間の計算の性質（ランダムな入力） |
+| `tests/test_voice.py` | 声の登録と確認画面 |
+| `tests/test_diar_model.py` | 話者分離のモデルの選択 |
+| `tests/test_settings.py` | 処理の設定と、設定値の直書きの検査 |
+| `tests/test_evidence.py` | 議事録の根拠の結び付けと採点 |
+| `tests/test_file_names.py` | 確認用ファイルの名前 |
+| `tests/test_resume.py` | 処理の再開とエラーコード |
+| `tests/test_app.py` | 統合アプリケーションの画面 |
+| `tests/test_manual.py` | 人が読む説明書（手元用と公開用に入る章） |
+| `tests/test_readme.py` | README のファイルの一覧と、設計書の対応表が古くなっていないか |
+| `tests/meeting_patterns/run_tests.py` | 会議パターン対応の自動テスト |
+| `tests/meeting_patterns/fixtures/` | 会議パターン対応のテストの入力 |
+
+### Claude Code のスキルと Agent（`.claude/`）
+
+| パス | 役割 |
+|---|---|
+| `.claude/settings.json` | 音声のアップロードを防ぐフックの登録 |
+| `.claude/skills/minutes/SKILL.md` | 議事録の作成の手順（録音から Word まで） |
+| `.claude/skills/minutes/references/` | 議事録の書き方のルールと書式の固定仕様 |
+| `.claude/skills/minutes/assets/` | Word の固定テンプレート |
+| `.claude/skills/dev-cycle/SKILL.md` | 開発サイクルの進め方 |
+| `.claude/skills/issue/SKILL.md` | 課題（ISSUE の md）の起票と一覧の作り直し |
+| `.claude/skills/issue/scripts/build_issue_list.py` | 課題の md から Issue 一覧（Excel と表）を作る |
+| `.claude/skills/issue/assets/` | 課題の md のひな形 |
+| `.claude/skills/verification/SKILL.md` | 評価の結果の記録 |
+| `.claude/skills/verification/scripts/record_result.py` | 1回の評価の結果を JSON に記録する |
+| `.claude/skills/verification/scripts/build_report.py` | テスト結果一覧（Excel）と回ごとの報告を作る |
+| `.claude/skills/tool-manual/SKILL.md` | ツール説明書（HTML）の作り方 |
+| `.claude/skills/tool-manual/scripts/build_manual.py` | md と JSON からツール説明書（手元用と公開用の HTML）を作る |
+| `.claude/skills/design-detail/SKILL.md` | コードごとの詳細設計書の作り方（まだ作っていない） |
+| `.claude/skills/design-detail/scripts/stale.py` | 詳細設計書がコードと合っているかを調べる |
+| `.claude/skills/design-detail/assets/` | 詳細設計書のひな形 |
+| `.claude/skills/skill-creator/` | スキルを作る・直すためのスキル（Anthropic 公式の複製） |
+| `.claude/agents/minutes-reviewer.md` | 議事録を書き手とは別に点検するレビュー担当 |
+| `.claude/agents/minutes-test-checker.md` | テスト項目の合否を判定するテスト担当 |
+
+### 資料（`docs/`）
+
+| パス | 役割 |
+|---|---|
+| `docs/ツール説明書_公開用.html` | 人が読む説明書の公開用（下の md から作る。手で直さない。課題と評価を入れた手元用は GitHub に上げない） |
+| `docs/design/要件定義書.md` | ツール全体の要件（機能ごとの章） |
+| `docs/design/テスト指示書.md` | 要件を確かめるテスト項目 |
+| `docs/design/議事録作成ツール設計書.md` | ツール全体の構成・工程のつながり・使い方の流れ |
+| `docs/design/会議パターン対応_要件定義書.md` | 会議パターン対応の要件（要件定義書へ移す途中） |
+| `docs/design/会議パターン対応_テスト項目.md` | 会議パターン対応のテスト項目（テスト指示書へ移す途中） |
+| `docs/design/開発サイクル記録.md` | 開発サイクルのどの工程まで終わったか |
+| `docs/design/仕様書/公開用コピーへの書き出し.md` | 仕様書：公開用コピーへの書き出しと検査 |
+| `docs/design/仕様書/会議データの保管と決定台帳.md` | 仕様書：議事録の保管場所と会議体 |
+| `docs/design/仕様書/会議体の候補.md` | 仕様書：会議体の候補を出す仕組み |
+| `docs/design/仕様書/決定台帳.md` | 仕様書：決定台帳の処理と約束の確かめ |
+| `docs/design/仕様書/文字起こしの信頼度.md` | 仕様書：作られた文の見分けと抜けの補完の基準 |
+| `docs/design/仕様書/声の登録と確認画面.md` | 仕様書：声の登録・照合と確認画面 |
+| `docs/design/仕様書/話者分離のモデルの選択.md` | 仕様書：話者分離のモデルの切り替え |
+| `docs/design/仕様書/処理の設定.md` | 仕様書：`setting.xlsx` の項目と固定値の一覧 |
+| `docs/design/仕様書/議事録の根拠の結び付けと採点.md` | 仕様書：議事録の各行と根拠の発言の結び付けと採点 |
+| `docs/design/仕様書/確認用ファイルの名前.md` | 仕様書：確認用ファイルの名前の付け方 |
+| `docs/design/仕様書/処理の再開とエラーコード.md` | 仕様書：止まった処理の再開とエラーコード |
+| `docs/design/仕様書/統合アプリケーション.md` | 仕様書：統合アプリケーションの画面 |
+| `docs/design/仕様書/人が読む説明書.md` | 仕様書：手元用と公開用の説明書（HTML）の作り方 |
+| `docs/design/仕様書/READMEと設計書.md` | 仕様書：README と設計書の書き分けと、古くならないための確かめ |
+| `docs/issue/Issue一覧.xlsx` | 課題の一覧（課題の md から作る） |
+| `docs/issue/issue_md/` | 課題の md（1件1ファイル。正本） |
+| `docs/verification/議事録検証計画.md` | 議事録の検証の計画 |
+| `docs/verification/テスト結果一覧.xlsx` | 評価の結果の一覧（結果の JSON から作る） |
+| `docs/verification/results/` | 評価の結果（1回1ファイルの JSON。正本） |
+| `docs/verification/reports/` | 評価の回ごとの報告 |
+| `docs/verification/decision_ledger.als` | 決定台帳の約束の Alloy のモデル |
+| `docs/verification/LedgerJudge.lean` | 決定台帳の約束の Lean の採点役 |
+| `docs/verification/MinutesVerification.lean` | 議事録の検証の Lean のモデル |
+| `docs/verification/` | ほかに、Issue ごとの比較・確認の結果（`Issue番号_内容_日付`） |
+
+### そのほか
+
+| パス | 役割 |
+|---|---|
+| `setting/setting.xlsx` | 処理のパラメータ（黄色の「設定値」の列だけを変える） |
+| `MeetingMinutesFiles/` | 議事録の保管場所の外枠（説明・ひな形・サンプル） |
+| `requirements-whisper.txt` | 文字起こしなど用の環境（`.venv`）のライブラリ |
+| `requirements-diar.txt` | 話者分離 3.1 と区間検出用の環境（`.venv-diar`）のライブラリ |
+| `requirements-diar4.txt` | 話者分離 4.x 用の環境（`.venv-diar4`）のライブラリ |
+| `CLAUDE.md` | Claude Code が守る開発の決まり |
+| `.github/workflows/checks.yml` | PR のたびに動く自動のチェック（テスト・Alloy・Lean） |
+| `.github/pull_request_template.md` | PR の本文のひな形 |
+| `.gitignore` | GitHub に上げないもの（録音・議事録・用語集・Python 環境など） |
 
 ## 守ること・注意
 
