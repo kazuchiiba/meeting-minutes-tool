@@ -203,11 +203,23 @@ SPEAKER_00: 氏名
 
 ## 画面（統合アプリケーション・作成中）
 
-ツールの機能を1つの画面から使えるようにする統合アプリケーションを、作れる画面から順に作っています（GitHub Issue #71）。今使えるのはホーム（保管されている会議の一覧）だけで、ほかの画面は「作成中」と表示されます。できるまでは、上のコマンドで使ってください。
+ツールの機能を1つの画面から使えるようにする統合アプリケーションを、作れる画面から順に作っています（GitHub Issue #71）。今使えるのは、ホーム（ツールの目的・使い方と各画面への入口、保管されている会議の一覧）、録音の範囲の編集（録音を置いて会議の範囲を決める）、新しい会議（会議情報・①〜③の開始・④議事録の叩きの作成）、議事録の確認（叩きと根拠の発言の音声を見比べて直し、Word を出し直す）、録音ステータス確認、処理の記録と精度、設定、ユーザーと管理者の通知先、会議体と保管、決定・課題・TODO です。ほかの画面は「作成中」と表示されます。できるまでは、上のコマンドで使ってください。
 
 ```powershell
 .venv\Scripts\python src\app.py          # 画面を開く（この PC の中だけで動く。Ctrl+C で終わる）
 .venv\Scripts\python src\app.py list     # ホームと同じ会議の一覧をコマンドで出す
+.venv\Scripts\python src\run_status.py --all  # 録音ステータス確認と同じ一覧
+.venv\Scripts\python src\records.py      # 処理の記録と精度と同じ一覧
+.venv\Scripts\python src\setting.py show  # 設定の一覧
+.venv\Scripts\python src\setting.py set gap_min_span_sec 4  # 設定を変える（前の設定は setting\old\ に残る）
+.venv\Scripts\python src\archive.py bodies      # 会議体と保管と同じ一覧
+.venv\Scripts\python src\archive.py decisions --status 有効  # 決定・課題・TODO と同じ一覧
+.venv\Scripts\python src\new_meeting.py list   # 新しい会議と同じ、input\ の録音・テキストの一覧
+.venv\Scripts\python src\new_meeting.py range <ファイル名> 4:40 1:02:30  # 会議の開始・終了の位置を会議情報に書く
+.venv\Scripts\python src\new_meeting.py start <ファイル名>     # ①〜③を始める（終わるのを待たない）
+.venv\Scripts\python src\new_meeting.py minutes <ファイル名> sonnet  # ④〜Word を、選んだモデルの Claude Code で始める
+.venv\Scripts\python src\minutes_check.py list    # 議事録の確認と同じ、叩きのある会議の一覧
+.venv\Scripts\python src\minutes_check.py docx <名前>  # 叩きから Word を出し直す
 ```
 
 ## テスト

@@ -1,16 +1,29 @@
-"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08）。"""
+"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31）。"""
 
+import json
 import re
+import shutil
+import subprocess
 import sys
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
 import pytest
+from openpyxl import load_workbook
 
 import app
 import app_screens
+import archive
+import meeting_info
+import minutes_check
+import new_meeting
+import patterns
+import records
+import run_status
+import setting
 from app_screens import ADMIN, ROLES, SCREENS, USER
 from archive import INFO_FILE, write_json
 
@@ -37,7 +50,7 @@ def archive_root(tmp_path_factory):
 
 @pytest.fixture(scope="module")
 def served(archive_root):
-    server, url = app.make_server(archive_root)
+    server, url = app.make_server(app.Places(archive=archive_root, transcripts=archive_root / "なし", minutes=archive_root / "なし"))
     thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True)
     thread.start()
     yield server, url
@@ -105,7 +118,7 @@ def test_T_U04_screens_can_be_added_or_moved_by_editing_the_table(archive_root):
     moved = dict(SCREENS[1], 機能群="新しい機能群")
     extra = {"id": "extra", "名前": "テスト用の画面", "役割": USER, "機能群": app_screens.MAKE, "Issue": "#71", "説明": "テスト"}
     screens = (SCREENS[0], moved, *SCREENS[2:], extra)
-    page = app.render(archive_root, "tok", USER, "extra", screens)
+    page = app.render(app.Places(archive=archive_root), "tok", USER, "extra", screens)
     assert "<h1>テスト用の画面</h1>" in page and "作成中" in page
     groups = dict(app_screens.menu(USER, screens))
     assert [s["id"] for s in groups["新しい機能群"]] == [moved["id"]]
@@ -128,12 +141,12 @@ def test_T_U06_roles_have_separate_menus(archive_root):
     user_ids = {s["id"] for _, items in app_screens.menu(USER) for s in items}
     admin_ids = {s["id"] for _, items in app_screens.menu(ADMIN) for s in items}
     assert user_ids and admin_ids and not user_ids & admin_ids
-    page = app.render(archive_root, "tok", USER, "settings")
+    page = app.render(app.Places(archive=archive_root), "tok", USER, "settings")
     assert "<h1>ホーム</h1>" in page
     assert "r=admin" in page
-    admin_page = app.render(archive_root, "tok", ADMIN, "")
+    admin_page = app.render(app.Places(archive=archive_root), "tok", ADMIN, "")
     assert f"<h1>{app_screens.screens_of(ADMIN)[0]['名前']}</h1>" in admin_page and "r=user" in admin_page
-    assert app.render(archive_root, "tok", "unknown", "") == app.render(archive_root, "tok", USER, "")
+    assert app.render(app.Places(archive=archive_root), "tok", "unknown", "") == app.render(app.Places(archive=archive_root), "tok", USER, "")
 
 
 def snapshot(root: Path) -> dict:
@@ -141,21 +154,604 @@ def snapshot(root: Path) -> dict:
 
 
 def test_T_U07_home_with_nothing_or_samples_and_reads_only(tmp_path, archive_root):
-    assert "保管されている会議はありません" in app.home(tmp_path / "ない")
+    assert "保管されている会議はありません" in app.home(app.Places(archive=tmp_path / "ない"), app.View())
     empty = tmp_path / "空"
     empty.mkdir()
-    assert "保管されている会議はありません" in app.home(empty)
+    assert "保管されている会議はありません" in app.home(app.Places(archive=empty), app.View())
     sample = tmp_path / "サンプルだけ"
     add_meeting(sample, "_sample_会議体", "20260105_サンプルの週次定例")
-    assert "保管されている会議はありません" in app.home(sample)
+    assert "保管されている会議はありません" in app.home(app.Places(archive=sample), app.View())
     before = snapshot(archive_root)
-    app.home(archive_root)
+    app.home(app.Places(archive=archive_root), app.View())
     assert snapshot(archive_root) == before
 
 
 def test_T_U08_text_is_escaped(tmp_path):
     root = tmp_path / "MeetingMinutesFiles"
     add_meeting(root, "A&B", "20261201_x", 会議名="<script>alert(1)</script>")
-    page = app.home(root)
+    page = app.home(app.Places(archive=root), app.View())
     assert "<script>" not in page
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in page and "A&amp;B" in page
+
+
+DEAD = {"pid": 2**22 + 12345, "started": 1}  # 動いていないプログラム
+
+
+def run(steps, process=DEAD, end="2026-12-14T10:00:00", error=None) -> dict:
+    out = {"start": "2026-12-14T09:00:00", "how": "最初から", "reason": "", "command": [], "process": process, "steps": steps}
+    if end:
+        out["end"] = end
+    if error:
+        out["error"] = error
+    return out
+
+
+def step(name, state, **kw) -> dict:
+    return {"step": name, "state": state, "start": "2026-12-14T09:00:00", **kw}
+
+
+@pytest.fixture
+def transcripts(tmp_path):
+    t = tmp_path / "transcripts"
+    me = run_status.process_id()
+    write_json(t / "a録音" / "a録音.status.json", {"runs": [run([step("① 文字起こし", "済"), step("② 話者分離", "処理中")], me, end=None)]})
+    write_json(t / "b録音" / "b録音.status.json", {"runs": [run([step("① 文字起こし", "処理中")], end=None)]})
+    err = {"code": "U202", "message": "会議情報の書き方が違います", "notify": "ユーザー"}
+    write_json(t / "c録音" / "c録音.status.json", {"runs": [run([step("① 文字起こし", "失敗", **err)], error=err)]})
+    write_json(t / "d<b>&録音" / "d<b>&録音.status.json", {"runs": [run([step("① 文字起こし", "済"), step("③ 抜けの補完", "済")])] * 2})
+    return t
+
+
+def states(rows) -> dict:
+    return {r["録音"]: r for r in rows}
+
+
+def test_T_U11_status_screen_and_command(transcripts, monkeypatch, capsys):
+    rows = states(run_status.overview(transcripts))
+    assert {k: v["状態"] for k, v in rows.items()} == {"a録音": "処理中", "b録音": "止まった", "c録音": "エラー", "d<b>&録音": "済"}
+    assert rows["a録音"]["工程"] == "② 話者分離" and rows["a録音"]["済んだ工程"] == "1 / 2"
+    assert "U202" in rows["c録音"]["理由"] and rows["c録音"]["知らせる相手"] == "ユーザー"
+    assert rows["d<b>&録音"]["実行の回数"] == "2"
+    page = app.run_status_page(app.Places(transcripts=transcripts), app.View())
+    for name, row in rows.items():
+        assert app.esc(name) in page and f"st-{row['状態']}" in page
+    orig = run_status.overview
+    monkeypatch.setattr(run_status, "overview", lambda: orig(transcripts))
+    monkeypatch.setattr(sys, "argv", ["run_status.py", "--all"])
+    run_status.main()
+    out = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
+    assert {line[0]: line[1] for line in out} == {k: v["状態"] for k, v in rows.items()}
+
+
+def test_T_U12_broken_or_missing_records_are_left_alone(transcripts):
+    (transcripts / "e録音").mkdir()
+    (transcripts / "e録音" / "e録音.status.json").write_text("{壊れている", encoding="utf-8")
+    (transcripts / "f録音").mkdir()
+    write_json(transcripts / "g録音" / "g録音.status.json", {"runs": "形が違う"})
+    write_json(transcripts / "h録音" / "h録音.status.json", {"runs": [run([step("① 文字起こし", "失敗")], error={"code": "S301"})]})
+    before = snapshot(transcripts)
+    rows = states(run_status.overview(transcripts))
+    assert rows["e録音"]["状態"] == rows["g録音"]["状態"] == run_status.UNREADABLE and "f録音" not in rows
+    assert rows["h録音"]["状態"] == "エラー" and "S301" in rows["h録音"]["理由"]
+    assert app.run_status_page(app.Places(transcripts=transcripts), app.View())
+    assert snapshot(transcripts) == before
+    assert "ありません" in app.run_status_page(app.Places(transcripts=transcripts / "ない"), app.View())
+
+
+def test_T_U13_records_screen_and_command(tmp_path, monkeypatch, capsys):
+    t, m = tmp_path / "transcripts", tmp_path / "minutes"
+    write_json(t / "x" / "x.timing.json", {"steps": [{"step": "① 文字起こし", "start": "2026-12-01T10:00:00", "elapsed_min": 40.0},
+                                                 {"step": "② 話者分離", "start": "2026-12-01T10:40:00", "elapsed_min": 80.5},
+                                                 {"step": "③ 抜けの補完", "start": "2026-12-01T12:00:00", "elapsed_min": 3.2}]})
+    write_json(t / "x" / "x.meta.json", {"suspect": {"marked": 4, "omitted": 1}, "gap_fill": {"segments_from_refill": 7}})
+    write_json(m / "x" / "evidence_log" / "x_議事録.evidence.json", {"coverage": 0.812, "ungrounded_ratio": 0.05})
+    write_json(t / "y" / "y.meta.json", {"suspect": {"marked": 0, "omitted": 0}})
+    write_json(t / "w" / "w.meta.json", {"suspect": None, "gap_fill": None})
+    write_json(t / "z" / "z.timing.json", {"steps": [{"step": "① 文字起こし", "start": "2026-12-02T10:00:00", "elapsed_min": None}, "壊れた行"]})
+    before = snapshot(tmp_path)
+    rows = states(records.records(t, m))
+    x, y = rows["x"], rows["y"]
+    assert (x["① 文字起こし"], x["② 話者分離"], x["合計（分）"]) == ("40.0", "80.5", "123.7")
+    assert (x["作られた文の印"], x["議事録に渡さなかった文"], x["補った文"]) == ("4", "1", "7")
+    assert (x["拾えている割合"], x["根拠のない行の割合"]) == ("81%", "5%")
+    assert rows["z"]["① 文字起こし"] == "" and rows["z"]["日時"] == "2026-12-02T10:00:00"
+    assert rows["w"]["作られた文の印"] == rows["w"]["補った文"] == ""
+    assert y["① 文字起こし"] == "" and y["合計（分）"] == "" and y["拾えている割合"] == "" and y["作られた文の印"] == "0"
+    page = app.records_page(app.Places(transcripts=t, minutes=m), app.View())
+    assert "123.7" in page and "81%" in page
+    orig = records.records
+    monkeypatch.setattr(records, "records", lambda: orig(t, m))
+    records.main()
+    out = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
+    assert out == [[r[c] for c in records.COLUMNS] for r in rows.values()]
+    assert snapshot(tmp_path) == before
+
+
+def test_T_U14_status_and_records_escape_text(transcripts, tmp_path):
+    page = app.run_status_page(app.Places(transcripts=transcripts), app.View())
+    assert "<b>&" not in page and "d&lt;b&gt;&amp;録音" in page
+    write_json(tmp_path / "t2" / "<i>" / "<i>.meta.json", {})
+    assert "&lt;i&gt;" in app.records_page(app.Places(transcripts=tmp_path / "t2", minutes=tmp_path / "m2"), app.View())
+
+
+@pytest.fixture
+def setting_copy(tmp_path):
+    """リポジトリの setting.xlsx を一時フォルダに写したもの（リポジトリの方は変えない）。"""
+    path = tmp_path / "setting" / "setting.xlsx"
+    path.parent.mkdir()
+    shutil.copy2(setting.SETTING, path)
+    return path
+
+
+def settings_form(path: Path, **changes) -> dict:
+    """設定の画面が送るフォーム（今の値のまま、changes だけ変える）。"""
+    form = {r["キー"]: "" if r["設定値"] is None else str(r["設定値"]) for r in setting.items(path) if r["キー"] not in setting.PRIVATE}
+    return form | changes
+
+
+def cells(path: Path) -> dict:
+    wb = load_workbook(path)
+    out = {(ws.title, c.coordinate): c.value for ws in wb.worksheets for row in ws.iter_rows() for c in row}
+    wb.close()
+    return out
+
+
+def test_T_U15_settings_screen_and_command_save(setting_copy, monkeypatch, capsys):
+    places = app.Places(setting=setting_copy)
+    page = app.settings_page(places, app.View("tok", ADMIN, "settings"))
+    assert "name='gap_merge_sec'" in page and "<select name='diar_enabled'>" in page and "<h2>抜けの補完</h2>" in page
+    assert not any(f"name='{k}'" in page for k in setting.PRIVATE)
+    notice, error = app.submit(places, "settings", settings_form(setting_copy, gap_merge_sec="2", diar_enabled="する", gap_pad_sec=""))
+    assert not error and "保存しました" in notice
+    values = setting.load(setting_copy)
+    assert (values["gap_merge_sec"], values["diar_enabled"], values["gap_pad_sec"]) == (2, "する", setting.DEFAULTS["gap_pad_sec"])
+    backups = list((setting_copy.parent / "old").glob("setting_*.xlsx"))
+    assert len(backups) == 1 and setting.load(backups[0])["diar_enabled"] == "しない"
+    monkeypatch.setattr(setting, "SETTING", setting_copy)
+    setting.cli(["set", "gap_min_span_sec", "4", "diar_enabled", ""])
+    assert "保存しました" in capsys.readouterr().out
+    values = setting.load(setting_copy)
+    assert values["gap_min_span_sec"] == 4 and values["diar_enabled"] == setting.DEFAULTS["diar_enabled"]
+    assert len(list((setting_copy.parent / "old").glob("setting_*.xlsx"))) == 2
+    setting.cli(["show"])
+    shown = {line.split("\t")[1]: line.split("\t")[3] for line in capsys.readouterr().out.splitlines()}
+    assert shown["gap_min_span_sec"] == "4" and shown["diar_enabled"] == ""
+
+
+@pytest.mark.parametrize("changes, code", [
+    ({"gap_merge_sec": "99"}, "S101"), ({"diar_enabled": "たぶん"}, "S101"), ({"whisper_beam_size": "2.5"}, "S101"),
+    ({"diar_min_cluster_size": "1"}, "S101"), ({"diar_model": "9.9"}, "S102"), ({"review_model": "ないモデル"}, "S103"),
+    ({"gap_merge_sec": "2", "gap_pad_sec": "9"}, "S101")])
+def test_T_U16_wrong_values_change_nothing(setting_copy, monkeypatch, changes, code):
+    places = app.Places(setting=setting_copy)
+    before = snapshot(setting_copy.parent)
+    notice, error = app.submit(places, "settings", settings_form(setting_copy, **changes))
+    assert not notice and "保存しませんでした" in error and f"（{code}）" in error
+    monkeypatch.setattr(setting, "SETTING", setting_copy)
+    with pytest.raises(setting.ToolError) as e:
+        setting.cli(["set", *[x for kv in changes.items() for x in kv]])
+    assert e.value.error_code == code
+    with pytest.raises(setting.ToolError):
+        setting.save({"ない項目": "1"}, setting_copy)
+    with pytest.raises(setting.ToolError):
+        setting.save({"gap_merge_sec": "2"}, setting_copy.parent / "ない.xlsx")
+    assert snapshot(setting_copy.parent) == before
+
+
+def test_T_U17_only_changed_cells_are_written(setting_copy):
+    before = cells(setting_copy)
+    setting.save({"coverage_threshold": "0.6"}, setting_copy)
+    after = cells(setting_copy)
+    changed = {k for k in before if before[k] != after.get(k)}
+    assert len(changed) == 1 and after[changed.pop()] == 0.6 and set(after) == set(before)
+    kept = snapshot(setting_copy.parent)
+    assert setting.save({"coverage_threshold": "0.6", "gap_pad_sec": str(setting.load(setting_copy)["gap_pad_sec"])}, setting_copy) is None
+    assert app.submit(app.Places(setting=setting_copy), "settings", settings_form(setting_copy)) == ("変わる値はありませんでした。", "")
+    assert snapshot(setting_copy.parent) == kept
+
+
+def post(url: str, form: dict) -> tuple[int, str]:
+    data = urllib.parse.urlencode(form).encode()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url.partition("?")[0], data=data)) as r:
+            return r.status, r.read().decode()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()
+
+
+def test_T_U18_notice_screens_save_only_their_own_address(setting_copy, tmp_path):
+    server, url = app.make_server(app.Places(archive=tmp_path / "なし", setting=setting_copy))
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+    try:
+        token = url.partition("t=")[2]
+        code, page = get(f"{url}&r={USER}&p=user_notice")
+        assert code == 200 and "name=mail" in page and "メールは送りません" in page
+        code, page = post(url, {"t": token, "r": USER, "p": "user_notice", "mail": "a@example.com, b@example.com"})
+        assert code == 200 and "保存しました" in page
+        values = setting.load(setting_copy)
+        assert values["notify_user_mail"] == "a@example.com, b@example.com" and values["notify_admin_mail"] == ""
+        assert setting.mails("notify_user_mail", values) == ["a@example.com", "b@example.com"]
+        code, page = post(url, {"t": token, "r": ADMIN, "p": "admin_notice", "mail": "管理者"})
+        assert code == 200 and "保存しませんでした" in page and setting.load(setting_copy)["notify_admin_mail"] == ""
+        assert "保存しました" in post(url, {"t": token, "r": ADMIN, "p": "admin_notice", "mail": "admin@example.com"})[1]
+        values = setting.load(setting_copy)
+        assert values["notify_admin_mail"] == "admin@example.com" and values["notify_user_mail"] == "a@example.com, b@example.com"
+        before = snapshot(setting_copy.parent)
+        for form in ({"t": "wrong", "r": ADMIN, "p": "admin_notice", "mail": "x@example.com"},
+                     {"t": token, "r": USER, "p": "admin_notice", "mail": "x@example.com"},
+                     {"t": token, "r": USER, "p": "home", "mail": "x@example.com"}):
+            assert post(url, form)[0] == 404
+        assert snapshot(setting_copy.parent) == before
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@pytest.fixture
+def stored(tmp_path):
+    """会議体2つ（会議あり・なし）と「その他」の会議、決定台帳のある保管場所。"""
+    root = tmp_path / "MeetingMinutesFiles"
+    shutil.copytree(ROOT / "MeetingMinutesFiles" / archive.TEMPLATE, root / archive.TEMPLATE)
+    archive.create_body(root, "週次&定例", "テスト", 目的="<i>進み具合</i>の共有", 頻度="週次")
+    archive.create_body(root, "月次の報告会", "テスト", 頻度="月次")
+    a = add_meeting(root, "週次&定例", "20261201_定例")
+    b = add_meeting(root, "週次&定例", "20261208_定例")
+    add_meeting(root, archive.OTHER, "20261205_打ち合わせ")
+    line = dict.fromkeys(archive.DECISION_COLUMNS, "")
+    archive.write_csv(a / archive.DECISIONS_FILE, archive.DECISION_COLUMNS, [
+        line | {"番号": "D-0001", "種類": "決定事項", "内容": "資料は<b>前日</b>に共有", "状態": "置き換え済み", "置き換えた先の番号": "D-0002"},
+        line | {"番号": "T-0001", "種類": "TODO", "内容": "進捗表を作る", "状態": "有効", "担当": "P003"}])
+    archive.write_csv(b / archive.DECISIONS_FILE, archive.DECISION_COLUMNS, [
+        line | {"番号": "D-0002", "種類": "決定事項", "内容": "資料は2日前に共有", "状態": "有効"},
+        line | {"番号": "R-0001", "種類": "残論点", "内容": "会場をどうするか", "状態": "保留"}])
+    archive.rebuild(root)
+    return root
+
+
+def test_T_U20_bodies_screen_and_command(stored, monkeypatch, capsys):
+    before = snapshot(stored)
+    rows = {r["会議体"]: r for r in archive.body_list(stored)}
+    assert (rows["週次&定例"]["目的"], rows["週次&定例"]["会議の数"], rows["週次&定例"]["最後の会議"]) == ("<i>進み具合</i>の共有", "2", "20261208")
+    assert rows["月次の報告会"]["会議の数"] == "0" and rows[archive.OTHER]["会議の数"] == "1"
+    view = app.View("tok", USER, "bodies")
+    page = app.bodies_page(app.Places(archive=stored), view)
+    assert all(app.esc(name) in page for name in rows) and "name=body" in page and "name='meeting'" in page
+    picked = app.bodies_page(app.Places(archive=stored), app.View("tok", USER, "bodies", query={"b": "週次&定例"}))
+    assert "20261208_定例" in picked and "20261205_打ち合わせ" not in picked.split("の会議</h2>")[1].split("<h2>")[0]
+    monkeypatch.setattr(archive, "ARCHIVE", stored)
+    monkeypatch.setattr(sys, "argv", ["archive.py", "bodies"])
+    archive.main()
+    out = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
+    assert out == [[r[c] for c in archive.BODY_COLUMNS] for r in archive.body_list(stored)]
+    assert snapshot(stored) == before
+    assert "保管場所がありません" in app.bodies_page(app.Places(archive=stored.parent / "ない"), view)
+
+
+def test_T_U21_create_body_and_move_meeting_from_screen(stored, monkeypatch):
+    server, url = app.make_server(app.Places(archive=stored))
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+    try:
+        token = url.partition("t=")[2]
+        base = {"t": token, "r": USER, "p": "bodies"}
+        code, page = post(url, base | {"op": "create", "body": "新しい会議体", "purpose": "試し", "frequency": "隔週"})
+        assert code == 200 and "作りました" in page
+        assert archive.body_definition(stored, "新しい会議体")["目的"] == "試し"
+        assert (stored / "新しい会議体" / archive.BODY_FILE).exists()
+        meeting = "週次&定例/20261201_定例"
+        files = archive.count_files(stored / meeting)
+        code, page = post(url, base | {"op": "move", "meeting": meeting, "to": "新しい会議体"})
+        assert code == 200 and "移しました" in page
+        moved = stored / "新しい会議体" / "20261201_定例"
+        assert not (stored / meeting).exists() and archive.count_files(moved) == files
+        assert archive.read_json(moved / archive.INFO_FILE)["会議体"] == "新しい会議体"
+        assert any(r["会議体"] == "新しい会議体" for r in archive.read_csv(stored / archive.INDEX_CSV))
+        before = snapshot(stored)
+        for form, code_ in ((base | {"op": "create", "body": "新しい会議体"}, "U303"), (base | {"op": "create", "body": "a/b"}, "U303"),
+                            (base | {"op": "create", "body": archive.OTHER}, "U303"), (base | {"op": "move", "meeting": "../x", "to": "月次の報告会"}, "U303")):
+            code, page = post(url, form)
+            assert code == 200 and "保存しませんでした" in page and f"（{code_}）" in page
+        monkeypatch.setattr(archive, "synced", lambda _: True)
+        code, page = post(url, base | {"op": "move", "meeting": "週次&定例/20261208_定例", "to": "月次の報告会"})
+        assert "（S401）" in page
+        assert post(url, base | {"t": "wrong", "op": "create", "body": "x"})[0] == 404
+        assert snapshot(stored) == before
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_T_U22_decisions_screen_and_command(stored, monkeypatch, capsys):
+    before = snapshot(stored)
+    places = app.Places(archive=stored)
+
+    def shown(**query) -> str:
+        return app.decisions_page(places, app.View("tok", USER, "decisions", query=query))
+
+    page = shown()
+    assert "進捗表を作る" in page and "資料は2日前に共有" in page and "会場をどうするか" not in page and "前日" not in page
+    assert "有効なTODO" in page and "有効な決定事項" in page
+    assert "会場をどうするか" in shown(status="") and "前日" in shown(status="")
+    assert "進捗表を作る" not in shown(kind="決定事項") and "資料は2日前に共有" in shown(kind="決定事項")
+    assert "進捗表" not in shown(body="月次の報告会")
+    server, url = app.make_server(places)
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+    try:
+        assert "会場をどうするか" in get(f"{url}&r={USER}&p=decisions&status=")[1]  # 画面の「すべて」は空の値で送られる
+        assert "会場をどうするか" not in get(f"{url}&r={USER}&p=decisions")[1]
+    finally:
+        server.shutdown()
+        server.server_close()
+    every = archive.decision_list(stored)
+    assert [r["番号"] for r in every] == [r["番号"] for r in archive.read_csv(stored / archive.ALL_DECISIONS)]
+    monkeypatch.setattr(archive, "ARCHIVE", stored)
+    monkeypatch.setattr(sys, "argv", ["archive.py", "decisions", "--status", "有効"])
+    archive.main()
+    out = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
+    assert [line[1] for line in out] == ["T-0001", "D-0002"]
+    assert out == [[r.get(c, "") for c in archive.DECISION_VIEW_COLUMNS] for r in archive.decision_list(stored, status="有効")]
+    assert snapshot(stored) == before
+    assert "当てはまる行はありません" in app.decisions_page(app.Places(archive=stored.parent / "ない"), app.View(screen_id="decisions"))
+
+
+def test_T_U23_bodies_and_decisions_escape_text(stored):
+    places = app.Places(archive=stored)
+    for page in (app.bodies_page(places, app.View("tok", USER, "bodies", query={"b": "週次&定例"})),
+                 app.decisions_page(places, app.View("tok", USER, "decisions", query={"status": ""}))):
+        assert "<b>前日" not in page and "<i>進み" not in page
+    page = app.bodies_page(places, app.View("tok", USER, "bodies"))
+    assert "週次&amp;定例" in page and "&lt;i&gt;進み具合&lt;/i&gt;" in page
+
+
+@pytest.fixture
+def inbox(tmp_path, monkeypatch):
+    """input/ に録音（中身は偽物）とテキストと会議情報を置いた一時フォルダ。録音の長さは10分とみなす。"""
+    folder = tmp_path / "input"
+    folder.mkdir()
+    (folder / "20261210_定例.m4a").write_bytes(bytes(range(256)) * 40)
+    (folder / "20261211_打合せ.vtt").write_text("WEBVTT\n", encoding="utf-8")
+    (folder / "メモ.pdf").write_bytes(b"x")
+    info = meeting_info.template(folder / "20261210_定例.m4a", ["P001", "P002"], "A", meeting_info.parse("[話者対応表]\nSPEAKER_00: P001\n"))
+    meeting_info.info_path(folder / "20261210_定例.m4a").write_text(info, encoding="utf-8")
+    monkeypatch.setattr(new_meeting, "audio_seconds", lambda p: 600.0 if p.suffix == ".m4a" else None)
+    return folder
+
+
+def put(url: str, name: str, data: bytes, token: str) -> tuple[int, str]:
+    req = urllib.request.Request(f"{url.partition('?')[0]}upload?{urllib.parse.urlencode({'t': token, 'name': name})}", data=data)
+    try:
+        with urllib.request.urlopen(req) as r:
+            return r.status, r.read().decode()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()
+
+
+@pytest.fixture
+def inbox_server(inbox, tmp_path):
+    places = app.Places(archive=tmp_path / "なし", transcripts=tmp_path / "transcripts", minutes=tmp_path / "minutes", input=inbox, logs=tmp_path / "logs")
+    server, url = app.make_server(places)
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+    yield url, url.partition("t=")[2], places
+    server.shutdown()
+    server.server_close()
+
+
+def test_T_U25_new_meeting_list_and_upload(inbox_server, inbox, monkeypatch, capsys):
+    url, token, places = inbox_server
+    names = [r["ファイル"] for r in new_meeting.inputs(inbox, places.transcripts)]
+    assert names == ["20261210_定例.m4a", "20261211_打合せ.vtt"]
+    page = get(f"{url}&p=new_meeting")[1]
+    assert all(n in page for n in names) and "会議情報.txt" not in page and "メモ.pdf" not in page
+    monkeypatch.setattr(new_meeting, "INPUT", inbox)
+    monkeypatch.setattr(sys, "argv", ["new_meeting.py", "list"])
+    monkeypatch.setattr(new_meeting, "TRANSCRIPTS", places.transcripts)
+    new_meeting.main()
+    assert [line.split("\t")[0] for line in capsys.readouterr().out.splitlines()] == names
+    data = bytes(range(256)) * 9000
+    assert put(url, "20261212_新しい会議.m4a", data, token) == (200, "20261212_新しい会議.m4a")
+    assert (inbox / "20261212_新しい会議.m4a").read_bytes() == data
+    before = snapshot(inbox)
+    code, text = put(url, "20261212_新しい会議.m4a", b"other", token)
+    assert code == 400 and "同じ名前" in text
+    assert put(url, "資料.pdf", b"x", token)[0] == 400 and put(url, "../外.m4a", b"x", token)[0] == 400
+    assert put(url, "x.m4a", b"x", "wrong")[0] == 404
+    assert snapshot(inbox) == before and not list(inbox.glob(".*.part"))
+
+
+def test_T_U26_new_meeting_saves_meeting_info(inbox_server, inbox):
+    url, token, _ = inbox_server
+    f = "20261210_定例.m4a"
+    page = get(f"{url}&p=new_meeting&f={urllib.parse.quote(f)}")[1]
+    assert "id=kinddesc" in page and "種類ごとの説明" in page
+    assert all(app.esc(patterns.DEFINITIONS[c]) in page and patterns.DEFINITIONS[c] in page.split("<script>(()=>{const d=")[1] for c in patterns.PATTERNS)
+    base = {"t": token, "r": USER, "p": "new_meeting", "op": "info", "f": f}
+    code, page = post(url, base | {"会議名": "週次の定例", "参加者": "P001、P003", "会議の種類": "A 定例会型", "話者分離": "しない"})
+    assert code == 200 and "会議情報を保存しました" in page
+    info = new_meeting.read_info(inbox / f)
+    assert (info["会議名"], info["参加者"], info["会議の種類"], info["話者分離"]) == ("週次の定例", ["P001", "P003"], "A 定例会型", "しない")
+    assert info["記録者"] == "A" and info["話者対応表"] == {"SPEAKER_00": "P001"}
+    before = snapshot(inbox)
+    for wrong, code_ in (({"会議の種類": "Z 不明型"}, "U205"), ({"会議の開始位置": "4分"}, "U202")):
+        page = post(url, base | wrong)[1]
+        assert "保存しませんでした" in page and f"（{code_}）" in page
+    assert snapshot(inbox) == before
+
+
+def test_T_U27_new_meeting_starts_one_pipeline(inbox_server, inbox, monkeypatch):
+    url, token, places = inbox_server
+    started = []
+    monkeypatch.setattr(new_meeting.subprocess, "Popen", lambda cmd, **kw: started.append(cmd))
+    page = get(f"{url}&p=new_meeting&f={urllib.parse.quote('20261210_定例.m4a')}")[1]
+    assert "見込み" in page and "① 文字起こし 約" in page and "④議事録を作る" in page and "name='model'" in page
+    base = {"t": token, "r": USER, "p": "new_meeting", "op": "start"}
+    page = post(url, base | {"f": "20261211_打合せ.vtt"})[1]
+    assert "（U201）" in page and not started
+    page = post(url, base | {"f": "20261210_定例.m4a"})[1]
+    assert "始めました" in page and "pipeline.log" in page
+    assert (places.logs / "20261210_定例.pipeline.log").read_bytes().startswith(b"\xef\xbb\xbf")  # PowerShell で読める
+    assert len(started) == 1 and started[0][-2:] == [str(ROOT / "src" / "run_pipeline.py"), str(inbox / "20261210_定例.m4a")]
+    assert "いま始めたところです" in post(url, base | {"f": "20261210_定例.m4a"})[1] and len(started) == 1  # 二度押し
+    write_json(places.transcripts / "b" / "b.status.json", {"runs": [run([step("① 文字起こし", "処理中")], run_status.process_id(), end=None)]})
+    page = post(url, base | {"f": "20261210_定例.m4a"})[1]
+    assert "（R103）" in page and "ほかの録音（b）" in page and len(started) == 1
+
+
+def test_T_U28_audio_range_screen_and_media(inbox_server, inbox):
+    url, token, _ = inbox_server
+    f = "20261210_定例.m4a"
+    page = get(f"{url}&p=audio_range&f={urllib.parse.quote(f)}")[1]
+    assert "<audio id=au" in page and "<canvas id=wave" in page and "name=start" in page
+    base = {"t": token, "r": USER, "p": "audio_range", "op": "range", "f": f}
+    assert "保存しました" in post(url, base | {"start": "1:30", "end": "9:00"})[1]
+    info = new_meeting.read_info(inbox / f)
+    assert (info["会議の開始位置"], info["会議の終了位置"], info["話者対応表"]) == ("1:30", "9:00", {"SPEAKER_00": "P001"})
+    before = snapshot(inbox)
+    for wrong, code_ in (({"start": "5:00", "end": "2:00"}, "U203"), ({"start": "0:00", "end": "20:00"}, "U203"), ({"start": "1分"}, "U202")):
+        assert f"（{code_}）" in post(url, base | {"start": "", "end": ""} | wrong)[1]
+    assert snapshot(inbox) == before
+    media = f"{url.partition('?')[0]}media?{urllib.parse.urlencode({'t': token, 'f': f})}"
+    whole = (inbox / f).read_bytes()
+    with urllib.request.urlopen(media) as r:
+        assert r.status == 200 and r.read() == whole
+    with urllib.request.urlopen(urllib.request.Request(media, headers={"Range": "bytes=100-199"})) as r:
+        assert r.status == 206 and r.read() == whole[100:200] and r.headers["Content-Range"] == f"bytes 100-199/{len(whole)}"
+    with urllib.request.urlopen(urllib.request.Request(media, headers={"Range": "bytes=-50"})) as r:  # 最後の50バイト
+        assert r.status == 206 and r.read() == whole[-50:]
+    try:
+        urllib.request.urlopen(urllib.request.Request(media, headers={"Range": f"bytes={len(whole)}-"}))
+        raise AssertionError("範囲外の指定に答えた")
+    except urllib.error.HTTPError as e:
+        assert e.code == 416
+    for bad in ({"t": token, "f": "20261211_打合せ.vtt"}, {"t": token, "f": "../x.m4a"}, {"t": "wrong", "f": f}, {"f": f}):
+        assert get(f"{url.partition('?')[0]}media?{urllib.parse.urlencode(bad)}")[0] == 404
+
+
+def test_T_U29_home_explains_and_links_every_screen(archive_root):
+    for role in ROLES:
+        page = app.home(app.Places(archive=archive_root), app.View("tok", role, "home"))
+        assert all(w in page for w in ("目的", "位置づけ", "使い方", "議事録の叩き"))
+        whole = app.render(app.Places(archive=archive_root), "tok", role, "home")
+        assert "<div class=brand>議事録叩き作成ツール</div>" in whole and "｜議事録叩き作成ツール</title>" in whole
+        own = [s for s in SCREENS if s["役割"] == role and s["id"] != "home"]
+        assert all(f"p={s['id']}" in page and app.esc(s["名前"]) in page for s in own)
+        assert not any(f"p={s['id']}&" in page or f"p={s['id']}'" in page for s in SCREENS if s["役割"] != role)
+
+
+def test_T_U31_minutes_button_runs_claude_code_with_chosen_model(inbox_server, inbox, monkeypatch):
+    url, token, places = inbox_server
+    started = []
+
+    class Proc:
+        pid = 4321
+
+    monkeypatch.setattr(new_meeting.subprocess, "Popen", lambda cmd, **kw: started.append(cmd) or Proc())
+    monkeypatch.setattr(new_meeting.shutil, "which", lambda name: "/usr/local/bin/claude" if name == "claude" else None)
+    base = {"t": token, "r": USER, "p": "new_meeting", "op": "minutes", "f": "20261210_定例.m4a", "model": "sonnet"}
+    assert "（A102）" in post(url, base)[1] and not started  # ①〜③がまだ
+    write_json(places.transcripts / "20261210_定例" / "20261210_定例.status.json", {"runs": [run([step("① 文字起こし", "済")])]})
+    assert "（S103）" in post(url, base | {"model": "ないモデル"})[1] and not started
+    page = post(url, base)[1]
+    assert "④を始めました" in page and len(started) == 1
+    cmd = started[0]
+    assert cmd[0] == "/usr/local/bin/claude" and cmd[cmd.index("--model") + 1] == "sonnet" and "20261210_定例 の議事録を作って" in cmd[2]
+    assert "--allowedTools" in cmd and "--permission-mode" in cmd
+    job = new_meeting.minutes_job(inbox / "20261210_定例.m4a", places.transcripts)
+    assert job["model"] == "sonnet" and job["process"]["pid"] == 4321
+    monkeypatch.setattr(new_meeting, "alive", lambda *a: True)
+    assert "（R103）" in post(url, base)[1] and len(started) == 1
+    monkeypatch.setattr(new_meeting, "alive", lambda *a: False)
+    monkeypatch.setattr(new_meeting.shutil, "which", lambda name: None)
+    assert "（S103）" in post(url, base)[1] and len(started) == 1
+    models = [n for n, _ in new_meeting.claude_models()]
+    assert "sonnet" in models and all(m in get(f"{url}&p=new_meeting&f={urllib.parse.quote('20261210_定例.m4a')}")[1] for m in models)
+
+
+DRAFT = "# 週次の定例\n\n【決定事項】\n- 次回は対面で行う(P001)\n- 雑談の行\n"
+
+
+@pytest.fixture
+def drafted(inbox_server):
+    """議事録の叩き・Word・根拠の結び付け・文字起こしのある会議（20261210_定例）。"""
+    url, token, places = inbox_server
+    folder = places.minutes / "20261210_定例"
+    (folder / "evidence_log").mkdir(parents=True)
+    md = folder / "evidence_log" / "20261210_定例_議事録.md"
+    md.write_text(DRAFT, encoding="utf-8")
+    (folder / "20261210_定例_議事録.docx").write_bytes(b"PK-word")
+    md.with_suffix(".evidence.json").write_text(json.dumps({"links": [{"line": 4, "segments": [2]}]}), encoding="utf-8")
+    (places.transcripts / "20261210_定例").mkdir(parents=True)
+    (places.transcripts / "20261210_定例" / "20261210_定例.json").write_text(json.dumps([
+        {"id": 1, "start": 1.0, "end": 2.0, "text": "おはようございます", "speaker": "P002"},
+        {"id": 2, "start": 75.5, "end": 80.0, "text": "次回は対面にしましょう", "speaker": "P001"}], ensure_ascii=False), encoding="utf-8")
+    return url, token, places, folder
+
+
+def test_T_U32_minutes_check_lists_drafts_with_evidence_and_audio(drafted):
+    url, token, places, _ = drafted
+    page = get(f"{url}&p=minutes")[1]
+    assert "20261210_定例" in page and "20261210_定例_議事録.docx" in page and "作成中" not in page.split("<main")[-1][:400]
+    page = get(f"{url}&p=minutes&m={urllib.parse.quote('20261210_定例')}")[1]
+    assert "<th>会議名</th><td>20261210_定例</td>" in page and "<th>参加者</th><td>P001、P002</td>" in page and "file?" in page
+    assert "<details class=mline><summary>- 次回は対面で行う(P001)</summary>" in page
+    assert "data-t='75.5'" in page and "00:01:15" in page and "P001：次回は対面にしましょう" in page
+    assert "<div class=mline>- 雑談の行</div>" in page and "media?" in page and urllib.parse.quote("20261210_定例.m4a") in page
+    with urllib.request.urlopen(f"{url.partition('?')[0]}file?{urllib.parse.urlencode({'t': token, 'm': '20261210_定例'})}") as r:
+        assert r.read() == b"PK-word" and "attachment" in r.headers["Content-Disposition"]
+    before = snapshot(places.minutes)
+    for bad in ("ない会議", "../minutes", ".."):
+        assert "（U101）" in get(f"{url}&p=minutes&m={urllib.parse.quote(bad)}")[1]
+        assert get(f"{url.partition('?')[0]}file?{urllib.parse.urlencode({'t': token, 'm': bad})}")[0] == 404
+    assert get(f"{url.partition('?')[0]}file?{urllib.parse.urlencode({'m': '20261210_定例'})}")[0] == 404
+    assert snapshot(places.minutes) == before
+
+
+def test_T_U33_minutes_check_saves_draft_and_keeps_old(drafted):
+    url, token, _, folder = drafted
+    base = {"t": token, "r": USER, "p": "minutes", "op": "save", "m": "20261210_定例", "k": "m"}
+    page = post(url, base | {"text": DRAFT + "- 足した行\r\n"})[1]
+    assert "叩きを保存しました" in page and "足した行" in page  # 保存の後も同じ叩きを開いている
+    md = folder / "evidence_log" / "20261210_定例_議事録.md"
+    assert md.read_text(encoding="utf-8") == DRAFT + "- 足した行\n"
+    assert [p.read_text(encoding="utf-8") for p in (folder / "evidence_log" / "old").iterdir()] == [DRAFT]
+    before = snapshot(folder)
+    assert "（U101）" in post(url, base | {"text": "  "})[1] and snapshot(folder) == before
+
+
+def test_T_U34_minutes_check_remakes_and_opens_word(drafted, monkeypatch):
+    url, token, places, folder = drafted
+    calls = []
+
+    def fake_run(cmd, **kw):
+        calls.append(cmd)
+        (folder / "20261210_定例_議事録_Ver2.0.docx").write_bytes(b"PK-new")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(minutes_check.subprocess, "run", fake_run)
+    base = {"t": token, "r": USER, "p": "minutes", "m": "20261210_定例", "k": "m"}
+    info = meeting_info.info_path(places.input / "20261210_定例.m4a")
+    info.write_text(info.read_text(encoding="utf-8").replace("会議の種類: ", "会議の種類: F、A"), encoding="utf-8")
+    page = post(url, base | {"op": "docx"})[1]
+    assert "Word を出し直しました" in page and len(calls) == 1
+    assert calls[0][-3:] == [str(folder / "evidence_log" / "20261210_定例_議事録.md"), "--type", "F、A"]
+    opened = []
+    monkeypatch.setattr(minutes_check.os, "startfile", opened.append, raising=False)
+    assert "Word で開きました" in post(url, base | {"op": "open"})[1] and len(opened) == 1 and opened[0].endswith(".docx")
+    for word in folder.glob("*.docx"):
+        word.rename(folder / f"{word.name}.bak")
+    assert "（A102）" in post(url, base | {"op": "open"})[1] and len(opened) == 1
+
+
+def test_T_U35_audio_range_comes_before_new_meeting_and_takes_uploads(inbox_server, inbox):
+    url, token, places = inbox_server
+    ids = [s["id"] for s in SCREENS if s["役割"] == USER]
+    assert ids.index("audio_range") < ids.index("new_meeting")
+    home = app.home(places, app.View(token, USER, "home"))
+    assert home.index("p=audio_range") < home.index("p=new_meeting") and home.index("「録音の範囲の編集」で録音を置き") < home.index("「新しい会議」でその録音を選び")
+    page = get(f"{url}&p=audio_range")[1]
+    assert "<input type=file id=up>" in page and "upload?" in page
+    assert put(url, "20261212_朝会.m4a", bytes(range(256)) * 8, token)[0] == 200
+    assert "20261212_朝会.m4a" in get(f"{url}&p=audio_range")[1]
+    base = {"t": token, "r": USER, "p": "audio_range", "op": "range", "f": "20261212_朝会.m4a"}
+    page = post(url, base | {"k": "f", "start": "0:30", "end": "8:00"})[1]
+    assert "保存しました" in page and "新しい会議</a>で会議情報を入れて" in page  # 保存の後も同じ録音を開いていて、次の画面へ進める
+    page = get(f"{url}&p=new_meeting&f={urllib.parse.quote('20261212_朝会.m4a')}")[1]
+    assert "会議の開始位置：0:30" in page and "終了位置：8:00" in page
