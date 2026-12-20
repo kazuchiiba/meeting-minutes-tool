@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 05:14 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.24（2026/12/20。1章の REQ-E08 に、ブランチ保護で「すべてのチェック」の合格と、main の最新の取り込みを必須にしたことを書いた（GitHub Issue #49））</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 05:21 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.25（2026/12/20。12章 push の前の確認スクリプト（REQ-Q01〜Q09）を追加（GitHub Issue #18））</li>
+<li>前の版：Ver1.24（2026/12/20。1章の REQ-E08 に、ブランチ保護で「すべてのチェック」の合格と、main の最新の取り込みを必須にしたことを書いた（GitHub Issue #49））</li>
 <li>前の版：Ver1.23（2026/12/20。11章 人が読む説明書（REQ-J01〜J07）を追加し、説明書を手元用と公開用の2つに分けた（GitHub Issue #18））</li>
 <li>前の版：Ver1.22（2026/12/20。4.1 で、声の照合の精度を測る Issue を GitHub Issue #3 から #86 に付け替えた。Ver1.18〜1.21 は、レビュー待ちの統合アプリの PR が使っているため飛ばした）</li>
 <li>前の版：Ver1.17（2026/12/14。表 M-7 に、約束ごとの要件・Alloy の検査・Lean の約束の対応と P11・P12 を追加し、対応を自動で確かめる REQ-M81 を追加。決定台帳の処理と採点役を、REQ-M14・M15・M19・M20・M24 の決まりに合わせた（REQ-M25・M26・M29・M74〜M78 を変更。GitHub Issue #76））</li>
@@ -2439,7 +2440,173 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>2026/12/20</td>
 </tr>
 </tbody>
-</table></section><section id="spec"><h2>仕様書</h2><details id="spec-人が読む説明書" class="doc"><summary>仕様書：人が読む説明書</summary><div class="doc-body"><ul>
+</table>
+<h2>12. push の前の確認スクリプト（GitHub Issue #18）</h2>
+<p>状態：2026/12/20 に実装した（REQ-Q01〜Q09）。仕様書：<a href="#spec-pushの前の確認スクリプト">push の前の確認スクリプト</a></p>
+<p>GitHub に上げる前の確認（CLAUDE.md「push 前の見直し」1）を、1つのコマンドで全部流せるようにする。今までは8種類の確認を1つずつ手で流していて、抜けが出やすかった。</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>要件</th>
+<th>変更日</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>REQ-Q01</td>
+<td><code>tools/check.py</code> を1回動かすと、次の確認を決まった順に全部流し、項目ごとに「合格」「不合格」「確かめられない」と、その理由を出す：手元が最新か、書き方（ruff）、使われていないコード（vulture）、テスト（pytest・会議パターンの自動テスト）、要件とテストの対応、実名と公開してよいか、説明書が md より古くないか。設定値の直書きの検査は pytest の中で流れる。1つでも不合格なら終了コードを 1 にする。名前を指定して一部の項目だけ流すこともできる</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Q02</td>
+<td>手元が最新か：GitHub の main を取り込み、今のブランチに GitHub の main の最新が入っていなければ不合格にする。GitHub につながらないときは「確かめられない」にする</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Q03</td>
+<td>書き方と使われていないコードは、GitHub の main から変えた py（commit していないもの、git にまだ入れていないものを含む）だけを見る（触っていないファイルの大きな作り直しはその場でしない。CLAUDE.md「push 前の見直し」3）。書き方は、文法の誤りと、使っていない import・変数を見る。使われていないコードは、src・tools の変えた py の関数・変数を見る。ライブラリの物の属性と、画面の要求を受ける関数は、使っているのに見つけられないので見ない</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Q04</td>
+<td>テスト：pytest と会議パターンの自動テストを流し、どちらかが失敗すれば不合格にする。最後の数行を理由として出す</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Q05</td>
+<td>要件とテストの対応：要件定義書の REQ-ID で、テスト指示書のどのテスト項目にも書かれていないもの、テスト指示書の「自動」の T-ID で、テストコード（関数名 <code>test_T_…</code>）がないもの、要件定義書の章で、仕様書へのリンクがないか、リンク先の仕様書がないものを、不合格にする。「REQ-M13〜M16」のように続けて書いた REQ-ID も1つずつに開く。今は抜けていてよいものは、理由を付けて一覧に載せ、不合格にしない。一覧に載せたのに抜けていなくなったものは、一覧から消すよう不合格にする</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Q06</td>
+<td>実名と公開してよいか：一時フォルダに公開用コピーを書き出し、公開用コピーと同じ検査（REQ-E04）をする。手元のファイルも、公開用コピーも変えない。置き換え表がない環境（クラウドでの作業など）では「確かめられない」にする</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Q07</td>
+<td>説明書：今の md から説明書を一時フォルダに作り、docs の手元用・公開用と比べる。作った日時のほかに違いがあるか、docs にないときは不合格にする</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Q08</td>
+<td>「確かめられない」の項目は不合格にはしないが、最後にその件数を出す。確かめられなかったことは PR の本文に書く</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Q09</td>
+<td>確認に使う ruff と vulture は、作業フォルダの Python の環境（<code>requirements-whisper.txt</code>）と、PR の自動チェック（CI）に入れる。入っていないときは、入れ方を出して不合格にする</td>
+<td>2026/12/20</td>
+</tr>
+</tbody>
+</table></section><section id="spec"><h2>仕様書</h2><details id="spec-pushの前の確認スクリプト" class="doc"><summary>仕様書：push の前の確認スクリプト</summary><div class="doc-body"><ul>
+<li>満たす要件：REQ-Q01〜Q09（<a href="#requirements">要件定義書</a> 12章）</li>
+<li>対象：<code>tools/check.py</code>（新規）、<code>.claude/skills/tool-manual/scripts/build_manual.py</code>（書き出し先を指定できるようにした）、<code>requirements-whisper.txt</code>・<code>.github/workflows/checks.yml</code>（ruff・vulture を入れる）、<code>CLAUDE.md</code>「push 前の見直し」</li>
+<li>テスト：T-Q01〜T-Q09（<a href="#tests">テスト指示書</a> 12章）</li>
+</ul>
+<h2>使い方</h2>
+<pre><code class="language-powershell">.venv\Scripts\python tools\check.py                 # 全部
+.venv\Scripts\python tools\check.py --list          # 項目の一覧
+.venv\Scripts\python tools\check.py --only 説明書   # 名前にこの語を含む項目だけ
+</code></pre>
+<p>出力：項目ごとに「合格／不合格／確かめられない」と、その下に理由の行。最後に1行のまとめ。1つでも不合格なら終了コード 1、確かめられない項目だけなら 0。</p>
+<h2>項目と確かめ方</h2>
+<table>
+<thead>
+<tr>
+<th>順</th>
+<th>項目</th>
+<th>確かめ方</th>
+<th>確かめられないとき</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>手元が最新か</td>
+<td><code>git fetch origin main</code> のあと、取り込んだ main の commit が <code>HEAD</code> の祖先か（<code>git merge-base --is-ancestor</code>）</td>
+<td>GitHub につながらない、origin がない</td>
+</tr>
+<tr>
+<td>2</td>
+<td>書き方（ruff）</td>
+<td>変えた py に <code>ruff check --select E4,E7,E9,F</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>3</td>
+<td>使われていないコード（vulture）</td>
+<td><code>vulture src tools tests --ignore-names do_GET,do_POST,log_message</code> の結果のうち、変えた src・tools の py の行。「unused attribute」は見ない</td>
+<td>—</td>
+</tr>
+<tr>
+<td>4</td>
+<td>テスト（pytest）</td>
+<td><code>python -m pytest -q tests</code>。設定値の直書きの検査（<code>tests/test_settings.py</code>）もここで流れる</td>
+<td>—</td>
+</tr>
+<tr>
+<td>5</td>
+<td>テスト（会議パターン）</td>
+<td><code>python tests/meeting_patterns/run_tests.py</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>6</td>
+<td>要件とテストの対応</td>
+<td>要件定義書・テスト指示書・<code>tests/**/*.py</code> を読む（下の「対応の見方」）</td>
+<td>—</td>
+</tr>
+<tr>
+<td>7</td>
+<td>実名と公開してよいか</td>
+<td>一時フォルダに <code>export_public.export</code> で書き出し、<code>export_public.check</code> をかける</td>
+<td>置き換え表（<code>private/公開用の置き換え表.tsv</code>）がない</td>
+</tr>
+<tr>
+<td>8</td>
+<td>説明書</td>
+<td><code>build_manual.main(一時フォルダ)</code> で作り直し、<code>&lt;div class="gen"&gt;</code>（作った日時）を除いて docs の2つと比べる</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>「変えた py」は、取り込んだ main と今の作業フォルダの差（<code>git diff --name-only --diff-filter=d &lt;main&gt;</code>）と、git にまだ入れていないファイル（<code>git ls-files --others --exclude-standard</code>）のうち、<code>.py</code> で、今あるもの。main を取り込めなかったときは <code>HEAD</code> との差にする。</p>
+<h2>対応の見方（項目6）</h2>
+<ul>
+<li>要件：要件定義書の表の1列目にある <code>REQ-</code> の ID。</li>
+<li>テスト項目：テスト指示書の表で、1列目が <code>T-</code> の行。2列目の REQ-ID は、「REQ-M13〜M16・E09」のような続けた書き方を1つずつに開く。</li>
+<li>テストコード：<code>tests</code> の下の <code>def test_…</code> の名前に入っている <code>T_X00</code>（1つの関数に複数あってもよい）。</li>
+<li>仕様書：要件定義書の <code>## 番号.</code> の章の中に <code>(仕様書/&lt;名前&gt;.md)</code> のリンクがあり、<code>docs/design/仕様書/&lt;名前&gt;.md</code> があること。</li>
+<li>抜けていてよいもの：<code>KNOWN_GAPS</code>（ID と理由）。理由を書いてから足し、直したら消す。今は、未実装の画面（REQ-U09〜U14）、決定台帳の書き出し（T-M11〜M15・M18〜M20、GitHub Issue #5）、会議情報の残りの項目（T-M21〜M23）、テストコードがない理由が分からないもの（T-M24・T-M29・T-N03。ISSUE-057）。</li>
+</ul>
+<h2>設定と既定値（コードの中）</h2>
+<table>
+<thead>
+<tr>
+<th>名前</th>
+<th>値</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RUFF_SELECT</code></td>
+<td><code>E4,E7,E9,F</code></td>
+<td>文法の誤りと、使っていない import・変数。ruff の昔の既定と同じ</td>
+</tr>
+<tr>
+<td><code>VULTURE_IGNORE</code></td>
+<td><code>do_GET,do_POST,log_message</code></td>
+<td>画面の要求を受ける関数で、外から呼ばれる</td>
+</tr>
+<tr>
+<td><code>KNOWN_GAPS</code></td>
+<td>上のとおり</td>
+<td><code>tests/test_settings.py</code> の固定値の一覧に、理由を書いてある</td>
+</tr>
+</tbody>
+</table></div></details><details id="spec-人が読む説明書" class="doc"><summary>仕様書：人が読む説明書</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-J01〜J07（<a href="#requirements">要件定義書</a> 11章）</li>
 <li>対象：<code>.claude/skills/tool-manual/scripts/build_manual.py</code>（説明書を作る）、<code>tools/export_public.py</code>（公開用コピーへの書き出しと検査）、<code>.gitignore</code>、開発の決まり（<code>CLAUDE.md</code>・<code>tool-manual</code>・<code>dev-cycle</code> スキル）</li>
 <li>テスト：T-J01〜T-J07（<a href="#tests">テスト指示書</a> 11章）</li>
@@ -4419,7 +4586,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.23（2026/12/20。1章の T-E12 の合格の条件に、必須のチェックとブランチを最新にすることを足した（GitHub Issue #49））</li>
+<li>版数：Ver1.24（2026/12/20。12章に push の前の確認スクリプトの T-Q01〜T-Q09 を追加（GitHub Issue #18））</li>
+<li>前の版：Ver1.23（2026/12/20。1章の T-E12 の合格の条件に、必須のチェックとブランチを最新にすることを足した（GitHub Issue #49））</li>
 <li>前の版：Ver1.22（2026/12/20。11章に人が読む説明書の T-J01〜T-J07 を追加（GitHub Issue #18）。Ver1.18〜1.21 は、レビュー待ちの統合アプリの PR が使っているため飛ばした）</li>
 <li>前の版：Ver1.17（2026/12/14。2章に、約束の対応表の T-M89・T-M90 を追加し、T-M25・T-M29・T-M30・T-M74〜T-M78 を変更（GitHub Issue #76））</li>
 <li>前の版：Ver1.16（2026/12/14。10章に統合アプリケーションの T-U01〜T-U10 を追加（GitHub Issue #71））</li>
@@ -6054,6 +6222,84 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>自動</td>
 <td>2つの説明書の中身を読む</td>
 <td><code>&lt;script src=</code>・<code>&lt;link</code>・<code>http://</code>・<code>https://</code> で外のものを読み込む記述がない</td>
+</tr>
+</tbody>
+</table>
+<h2>12. push の前の確認スクリプト（GitHub Issue #18）</h2>
+<p>テストコード：<code>tests/test_check.py</code>。git のリポジトリ・py・md は一時フォルダに作る。確認スクリプトの中で pytest を流す項目そのもの（T-Q04）は、テストの中でテストを流さないよう、小さなコマンドで確かめる。</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>要件</th>
+<th>種類</th>
+<th>確かめ方</th>
+<th>合格の条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T-Q01</td>
+<td>REQ-Q01</td>
+<td>自動</td>
+<td>項目の一覧を出す。名前の一部を指定して流す</td>
+<td>手元が最新か・書き方・使われていないコード・テスト（pytest）・テスト（会議パターン）・要件とテストの対応・実名と公開してよいか・説明書の8つが、この順に出る。指定した項目だけが流れる</td>
+</tr>
+<tr>
+<td>T-Q02</td>
+<td>REQ-Q02</td>
+<td>自動</td>
+<td>一時フォルダの git で、main の commit を含むブランチ、含まないブランチを作り、それぞれで確かめる。main が分からないときも確かめる</td>
+<td>含むときは合格、含まないときは不合格、分からないときは「確かめられない」</td>
+</tr>
+<tr>
+<td>T-Q03</td>
+<td>REQ-Q03</td>
+<td>自動</td>
+<td>一時フォルダの git に、main から変えた py（使っていない import と、使われていない関数がある）と、変えていない py（同じ誤りがある）を置く</td>
+<td>変えた py だけが、書き方と使われていないコードで不合格になる。変えた py がなければ合格。Excel の書式などの属性は出ない</td>
+</tr>
+<tr>
+<td>T-Q04</td>
+<td>REQ-Q04</td>
+<td>自動</td>
+<td>成功するコマンドと、失敗して最後に理由を出すコマンドを流す</td>
+<td>成功は合格、失敗は不合格で、最後の行が理由に出る</td>
+</tr>
+<tr>
+<td>T-Q05</td>
+<td>REQ-Q05</td>
+<td>自動</td>
+<td>架空の要件定義書・テスト指示書・テストコードで、テスト項目のない REQ-ID、続けて書いた REQ-ID、テストコードのない「自動」の T-ID、仕様書へのリンクがない章、ない仕様書へのリンク、抜けていてよい一覧に載せたもの、一覧に載せたのに抜けていないものを作る</td>
+<td>それぞれが不合格の理由に出る。続けて書いた REQ-ID と、一覧に載せたものは出ない。一覧に載せたのに抜けていないものは「一覧から消す」と出る。今のリポジトリの資料では合格する</td>
+</tr>
+<tr>
+<td>T-Q06</td>
+<td>REQ-Q06</td>
+<td>自動</td>
+<td>置き換え表のない場所を指定する。架空の語だけの置き換え表を指定して、今のリポジトリで確かめる</td>
+<td>ないときは「確かめられない」。架空の語の表では合格し、手元のファイルは変わらない</td>
+</tr>
+<tr>
+<td>T-Q07</td>
+<td>REQ-Q07</td>
+<td>自動</td>
+<td>作った日時だけが違う説明書、中身が違う説明書、docs にない説明書を比べる</td>
+<td>日時だけの違いは同じ、中身の違いとないものは古いと判定する</td>
+</tr>
+<tr>
+<td>T-Q08</td>
+<td>REQ-Q08</td>
+<td>自動</td>
+<td>「確かめられない」の項目だけがある結果と、不合格がある結果で、最後の行と終了コードを見る</td>
+<td>確かめられないだけなら終了コード 0 で件数が出る。不合格があれば 1</td>
+</tr>
+<tr>
+<td>T-Q09</td>
+<td>REQ-Q09</td>
+<td>Agent</td>
+<td><code>requirements-whisper.txt</code>・<code>.github/workflows/checks.yml</code>・<code>CLAUDE.md</code> を読む</td>
+<td>ruff と vulture が両方に入っている。CLAUDE.md の「push 前の見直し」1 が、確認スクリプトがある前提の書き方になっている（「できるまでは」が残っていない）</td>
 </tr>
 </tbody>
 </table></section><section id="patterns"><h2>要件定義書（会議パターン）</h2><ul>
