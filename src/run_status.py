@@ -1,6 +1,7 @@
 """処理の状態の記録（GitHub Issue #73。要件定義書 9章、仕様書「処理の再開とエラーコード」）。
 
 transcripts/<名前>/<名前>.status.json に、一括実行のたびに、工程ごとの状態・時刻・使った設定・エラーを足す。
+④議事録の作成も、始めるたびに工程「④ 議事録の作成」として足す（GitHub Issue #109。new_meeting.run_minutes）。
 前の実行の分は消さない。最後の実行が、今の状態を表す。
 
 今の状態を見る（プロジェクトルートで）:
@@ -16,11 +17,12 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-from paths import OLD, TRANSCRIPTS, move_into, replace_text, transcript_stem
+from paths import MINUTES, OLD, TRANSCRIPTS, move_into, replace_text, transcript_stem
 
 WAITING, RUNNING, DONE, FAILED = "未着手", "処理中", "済", "失敗"
 STOPPED, HALTED = "R101", "R102"  # errors.CODES の「処理が途中で止まった」「記録者が止めた」
 AUTO = "自動で再開"  # 止まったままの録音を、ツールが続きから行った実行
+MINUTES_STEP, MINUTES_RUN = "④ 議事録の作成", "④議事録の作成"  # ④の工程の名前（records.STEPS と同じ）と、④の実行の呼び名（how）
 
 
 def now() -> str:
@@ -131,7 +133,8 @@ class RunStatus:
         last = self.runs[-1] if self.runs else {}
         if not last or last.get("end"):
             return False
-        return alive(last.get("process")) or alive(read_or_empty(self.step_file).get("process"))
+        return (alive(last.get("process")) or alive(last.get("child"))  # child：④の入口が起動した Claude Code
+                or alive(read_or_empty(self.step_file).get("process")))
 
     def close_stopped(self) -> None:
         """「処理中」のまま動いているプログラムがない工程を、止まった（R101）とする。"""
@@ -152,7 +155,7 @@ class RunStatus:
 
     def interrupted(self) -> str | None:
         """再開するだけで直る止まり方（R101・R102）をしたままなら、そのコード。そのあとの、工程を始める前の失敗は数えない。"""
-        last = next((run for run in reversed(self.runs) if run["steps"]), {})
+        last = next((run for run in reversed(self.runs) if run["steps"] and run["command"]), {})  # 続きからの引数のない実行（④）は見ない
         if not last or self.running():
             return None
         code = last["error"]["code"] if last.get("error") else None if last.get("end") else STOPPED
@@ -188,14 +191,35 @@ def show(status: RunStatus) -> None:
     print(f"これまでの実行：{len(status.runs)} 回")
 
 
+def ready_for_minutes(status: RunStatus) -> bool:
+    """①〜③の最後の実行が、エラーなく全工程済んでいて、何も動いていないか。④が済んだ・失敗した・止まったものも、④だけをやり直せる。"""
+    last = next((run for run in reversed(status.runs) if run["how"] != MINUTES_RUN), {})
+    return (bool(last.get("steps")) and not last.get("error") and all(s["state"] == DONE for s in last["steps"])
+            and not status.running())
+
+
+def newest_word(folder: Path) -> float:
+    """会議のフォルダの直下の Word の、いちばん新しい更新時刻（なければ 0）。Word が開いている間にできる ~$ のファイルは除く。"""
+    return max((w.stat().st_mtime for w in folder.glob("*.docx") if not w.name.startswith("~$")), default=0.0) if folder.is_dir() else 0.0
+
+
+def word_after(folder: Path, steps: list[dict]) -> bool:
+    """会議のフォルダの直下に、最後の工程が終わったあとにできた Word があるか（④の記録がない会議のため。REQ-U15）。"""
+    ends = [s["end"] for s in steps if s.get("end")]
+    try:
+        return bool(ends) and newest_word(folder) > datetime.fromisoformat(max(ends)).timestamp()
+    except ValueError:
+        return False
+
+
 UNREADABLE = "記録を読めない"
-STOPPED_STATE, ERROR_STATE = "止まった", "エラー"
-OVERVIEW_STATES = (RUNNING, STOPPED_STATE, ERROR_STATE, DONE)  # 一覧の「状態」（記録なし・読めないを除く）
+STOPPED_STATE, ERROR_STATE, MINUTES_WAITING = "止まった", "エラー", "④待ち"
+OVERVIEW_STATES = (RUNNING, MINUTES_WAITING, STOPPED_STATE, ERROR_STATE, DONE)  # 一覧の「状態」（記録なし・読めないを除く）
 OVERVIEW_COLUMNS = ["録音", "状態", "工程", "済んだ工程", "始め", "終わり", "理由", "知らせる相手", "実行の回数"]
 
 
-def summary(name: str, status: RunStatus | None) -> dict:
-    """1つの録音の今の状態を、一覧の1行にする（記録は書き換えない。REQ-U15）。"""
+def summary(name: str, status: RunStatus | None, minutes: Path = MINUTES) -> dict:
+    """1つの録音の今の状態を、一覧の1行にする（記録は書き換えない。REQ-U15）。済は④まで終わったものだけ。"""
     row = dict.fromkeys(OVERVIEW_COLUMNS, "") | {"録音": name}
     if status is None:
         return row | {"状態": UNREADABLE}
@@ -207,22 +231,28 @@ def summary(name: str, status: RunStatus | None) -> dict:
     steps, last = status.steps(), status.runs[-1]
     error = last.get("error") or {}
     current = next((s for s in steps if s["state"] in (RUNNING, FAILED)), steps[-1] if steps else {})
+    done, has_minutes = sum(s["state"] == DONE for s in steps), any(s["step"] == MINUTES_STEP for s in steps)
     state = (RUNNING if running else STOPPED_STATE if error.get("code") in (STOPPED, HALTED)
-             else ERROR_STATE if error else DONE if steps and all(s["state"] == DONE for s in steps) else WAITING)
-    return row | {"状態": state, "工程": current.get("step", ""),
-                  "済んだ工程": f"{sum(s['state'] == DONE for s in steps)} / {len(steps)}",
+             else ERROR_STATE if error else DONE if steps and done == len(steps) else WAITING)
+    if not has_minutes:  # ④はまだ始めていなくても数える。①〜③だけ済んだものは、あとからできた Word があれば済（REQ-U15）
+        word = state == DONE and word_after(minutes / name, steps)
+        done += word
+        if state == DONE and not word:
+            state, current = MINUTES_WAITING, {"step": MINUTES_STEP}
+    total = len(steps) + (not has_minutes)
+    return row | {"状態": state, "工程": current.get("step", ""), "済んだ工程": f"{done} / {total}",
                   "始め": last.get("start", ""), "終わり": last.get("end", ""),
                   "理由": f"{error.get('message', '')}（{error.get('code', '')}）" if error else "",
                   "知らせる相手": error.get("notify", ""), "実行の回数": str(len(status.runs))}
 
 
-def overview(transcripts: Path = TRANSCRIPTS) -> list[dict]:
+def overview(transcripts: Path = TRANSCRIPTS, minutes: Path = MINUTES) -> list[dict]:
     """記録のある録音すべての今の状態（統合アプリの録音ステータス確認と、--all が使う）。"""
     found = sorted(transcripts.glob("*/*.status.json")) if transcripts.is_dir() else []
     rows = []
     for path in found:
         name = path.name.removesuffix(".status.json")
-        rows.append(summary(name, RunStatus.peek(path.with_name(name))))
+        rows.append(summary(name, RunStatus.peek(path.with_name(name)), minutes))
     return rows
 
 
