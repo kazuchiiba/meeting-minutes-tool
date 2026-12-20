@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: "3.13"
       # 重いモデル（faster-whisper・pyannote など）は入れない。tests/conftest.py が空のモジュールで代わりにする。av は別のプロセスで読み込むテスト（T-A14）があるので入れる
-      - run: pip install pytest hypothesis openpyxl numpy scipy python-docx av
+      - run: pip install pytest hypothesis openpyxl numpy scipy python-docx av markdown
       - run: python -m pytest -q tests
 
   alloy:

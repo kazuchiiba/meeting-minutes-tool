@@ -63,3 +63,6 @@ MeetingMinutesFiles/_sample_会議体/20260105_サンプルの週次定例/*
 !MeetingMinutesFiles/_sample_会議体/20260105_サンプルの週次定例/evidence_log/
 MeetingMinutesFiles/_sample_会議体/20260105_サンプルの週次定例/evidence_log/*
 !MeetingMinutesFiles/_sample_会議体/20260105_サンプルの週次定例/evidence_log/20260105_サンプルの週次定例_議事録.md
+
+# 手元用の説明書（課題一覧と評価を含む）。GitHub に上げるのは公開用の docs/ツール説明書_公開用.html だけ（REQ-J05）
+docs/ツール説明書.html
