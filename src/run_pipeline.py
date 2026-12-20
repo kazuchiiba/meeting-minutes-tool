@@ -474,7 +474,7 @@ def start_point(args: argparse.Namespace, job: Job, stem: Path, steps: list[tupl
             print(f"{names[begin]} から始めます（{reason}）", flush=True)
     elif args.resume and begin == 0:
         print("この録音には処理の記録がないので、①から始めます", flush=True)
-    elif before and status.runs[-1].get("error"):
+    elif status.steps() and status.runs[-1].get("error"):  # before には、再利用した①が入っていることがある
         print(f"前回：{status.runs[-1]['error']['message']}（{status.runs[-1]['error']['code']}）"
               "。今回は①から始めます。続きから始めるには、止めてから --resume を付けて実行してください", flush=True)
 
