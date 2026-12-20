@@ -7,7 +7,7 @@
 | 起票日 | 2026/12/13 |
 | 完了日 | 2026/12/20 |
 | 対象会議 | |
-| 関連 | ISSUE-034、GitHub Issue #45・#19（リファクタリング）、src/check_coverage.py（split_meetings）、src/check_evidence.py（minutes_lines）、REQ-Q04、T-Q05 |
+| 関連 | ISSUE-034、GitHub Issue #45・#19（リファクタリング）、src/check_coverage.py（split_meetings）、src/check_evidence.py（minutes_lines）、REQ-Y04、T-Y05 |
 
 ## 何が起きているか・何が分からないか
 
@@ -34,4 +34,4 @@ push 前の見直し（/simplify）の指摘。今回の変更では、check_cov
 
 - `check_coverage.md_lines` に、行を会議名・欄・見出し・小見出し・そのほかに読み分ける処理を1つ作り、書式の点検（`split_meetings`）と根拠の結び付け（`minutes_lines`）の両方から使うようにした。欄の「なし」の書き方も1つにした。対象の行は変えていない。
 - Word の出力（`make_docx.parse`）は、字下げ・表・注記も読むため別に持つ（仕様書「コードの整理」）。
-- 反映先：要件定義書 REQ-Q04、テスト指示書 T-Q05（GitHub Issue #19）。
+- 反映先：要件定義書 REQ-Y04、テスト指示書 T-Y05（GitHub Issue #19）。

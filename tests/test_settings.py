@@ -56,6 +56,7 @@ FIXED = {
     "suspect.FRAME": "音の大きさを測る細かさ（30ミリ秒）",
     "errors.NO_MEMORY_WINERROR": "Windows が決めたエラー番号（メモリ不足）。調整する値ではない",
     "errors.DISK_FULL_WINERROR": "Windows が決めたエラー番号（ディスクの空き不足）。調整する値ではない",
+    "check.KNOWN_GAPS": "要件とテストの対応で、今は抜けていてよいものの一覧（理由付き）。運用で変える値ではなく、抜けを直したら消す（REQ-Q05）",
     "errors.EXIT_NO_MEMORY": "Windows が決めた終了コード（メモリ不足）。調整する値ではない",
     "errors.EXIT_CTRL_C": "Windows が決めた終了コード（Ctrl+C）。調整する値ではない",
     "resume.STAGE": "工程の番号。名前そのもので、調整する値ではない",

@@ -46,7 +46,7 @@ def speaker_lines(segments: list[dict]) -> str:
             lines[-1]["text"] += " " + marked(seg)
         else:
             lines.append({"start": seg["start"], "speaker": seg["speaker"], "text": marked(seg)})
-    return "\n".join(f"[{fmt_ts(l['start'])}] {l['speaker']}: {l['text']}" for l in lines) + "\n"
+    return "\n".join(f"[{fmt_ts(ln['start'])}] {ln['speaker']}: {ln['text']}" for ln in lines) + "\n"
 
 
 def marked(seg: dict) -> str:

@@ -48,15 +48,15 @@ def fmt(sec: float | None) -> str:
 
 def plan(lines: list[str], limit: int) -> list[int]:
     """区間の切れ目（次の区間の最初の行の番号）の一覧。分けなければ空。"""
-    total = sum(len(l) for l in lines)
+    total = sum(len(ln) for ln in lines)
     if total <= limit:
         return []
     parts = math.ceil(total / limit)
     size = total / parts
-    times = [seconds(l) for l in lines]
+    times = [seconds(ln) for ln in lines]
     cum, acc = [], 0
-    for l in lines:
-        acc += len(l)
+    for ln in lines:
+        acc += len(ln)
         cum.append(acc)  # cum[i]：i 行目までの文字数
     cuts = []
     for k in range(1, parts):
@@ -89,8 +89,8 @@ def main() -> None:
     if src is None or not src.exists():
         raise ToolError("A102", f"文字起こしがありません：{stem}.speakers.txt")
     limit = args.chars or split_chars(_SETTING)
-    lines = [l for l in src.read_text(encoding="utf-8").splitlines() if l.strip()]
-    total = sum(len(l) for l in lines)
+    lines = [ln for ln in src.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    total = sum(len(ln) for ln in lines)
     cuts = plan(lines, limit)
     if not cuts:
         why = f"基準 {limit:,}字以下" if total <= limit else f"基準 {limit:,}字を超えるが、切れる行の境目がない"
@@ -119,7 +119,7 @@ def main() -> None:
         path = folder / f"{args.name}.part{n + 1}.txt"
         path.write_text("\n".join(head + body) + "\n", encoding="utf-8")
         index.append({"part": n + 1, "file": path.name, "start": fmt(seconds(body[0])), "end": fmt(seconds(body[-1])),
-                      "chars": sum(len(l) for l in body), "overlap_lines": max(len(head) - 1, 0)})
+                      "chars": sum(len(ln) for ln in body), "overlap_lines": max(len(head) - 1, 0)})
     (folder / f"{args.name}.split.json").write_text(json.dumps({"source": src.name, "total_chars": total, "limit": limit,
                                                                  "overlap_sec": OVERLAP_SEC, "window": WINDOW,
                                                                  "writer_model": writer or "書き手と同じ", "parts": index},

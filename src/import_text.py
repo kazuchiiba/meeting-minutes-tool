@@ -63,7 +63,7 @@ def parse_lines(lines: list[str]) -> list[dict]:
     """docx の段落や txt / md の行を読む。"""
     rows, pending = [], None  # pending：見出し行（名前＋時刻）の後に本文が来る形式
     # Markdown の見出し（# …）は飛ばし、引用・箇条書きの記号を除く
-    lines = [re.sub(r"^[>*\-\s]+", "", l).strip() for l in lines if not l.lstrip().startswith("#")]
+    lines = [re.sub(r"^[>*\-\s]+", "", ln).strip() for ln in lines if not ln.lstrip().startswith("#")]
     i = 0
     while i < len(lines):
         line = lines[i]

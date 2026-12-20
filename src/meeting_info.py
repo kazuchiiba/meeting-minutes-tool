@@ -118,7 +118,10 @@ def template(audio: Path, participants: list[str], recorder: str, values: dict |
     from patterns import PATTERNS, label
 
     day = default_datetime(audio)
-    joined = lambda x: "、".join(x) if isinstance(x, list) else (x or "")
+
+    def joined(x) -> str:
+        return "、".join(x) if isinstance(x, list) else (x or "")
+
     lines = [
         "# 会議情報（議事録作成の前に記録者が記入する）",
         "# 「#」で始まる行は説明。値はコロン（:）の後ろに書く。空欄の項目は議事録でも空欄になる。",

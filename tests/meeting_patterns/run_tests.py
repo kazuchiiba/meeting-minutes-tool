@@ -182,10 +182,10 @@ def t_p09():
     audio = TMP / "est.m4a"
     shutil.copyfile(rec, audio)
     out = run_cli("src/run_pipeline.py", str(audio), "--estimate")
-    rows = [l for l in out.splitlines() if "合計 約" in l]
+    rows = [ln for ln in out.splitlines() if "合計 約" in ln]
     assert len(rows) == 8, out
-    b = next(l for l in rows if "B 議題討議型" in l)
-    a = next(l for l in rows if "A 定例会型" in l)
+    b = next(ln for ln in rows if "B 議題討議型" in ln)
+    a = next(ln for ln in rows if "A 定例会型" in ln)
     assert "②" in b and "②" not in a, (a, b)
     info.unlink()
     return f"全8パターンを表示。B は②を含む。記録あり・なし（既定の倍率）とも工程ごとの見込みが出る：{b.strip()[:60]}…"
@@ -239,7 +239,7 @@ def t_f03():
     md = (FIX / "long_page1.md").read_text(encoding="utf-8")
     texts = [t for k, t in body_items(build(FIX / "long_page1.md", "f03")) if k == "p"]
     n_md = len(re.findall(r"^- ", md.split("【会議内容】")[0], flags=re.MULTILINE))
-    n_doc = sum(1 for t in texts if any(t == l[2:] for l in md.splitlines() if l.startswith("- ")))
+    n_doc = sum(1 for t in texts if any(t == ln[2:] for ln in md.splitlines() if ln.startswith("- ")))
     assert n_md == n_doc, (n_md, n_doc)
     return f"1ページ目の行数の目安を超えたことが出る。欄の {n_md} 項目は Word に全部ある"
 

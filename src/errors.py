@@ -158,7 +158,7 @@ def report(name: str | None, note: dict) -> None:
 
 def utf8_stdio() -> None:
     """画面の出力とエラーの出力を UTF-8 にする。ファイルに残したとき、出力先の設定（Shift-JIS など）にかかわらず
-    1つの文字コードにそろえる（REQ-Q07）。既に UTF-8 なら触らない（pytest の出力の受け取りを乱さない。ISSUE-058）。"""
+    1つの文字コードにそろえる（REQ-Y07）。既に UTF-8 なら触らない（pytest の出力の受け取りを乱さない。ISSUE-060）。"""
     for stream in (sys.stdout, sys.stderr):
         if stream is not None and codecs.lookup(stream.encoding).name != "utf-8":
             stream.reconfigure(encoding="utf-8")

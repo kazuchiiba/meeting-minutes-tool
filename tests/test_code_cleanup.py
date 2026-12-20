@@ -1,4 +1,4 @@
-"""コードの整理（要件定義書 12章、テスト指示書 T-Q01〜T-Q08。GitHub Issue #19）。
+"""コードの整理（要件定義書 13章、テスト指示書 T-Y01〜T-Y08。GitHub Issue #19）。
 
 時刻の変換と議事録 md の読み分けを1か所にまとめたこと、テキストの取り込みの読み取り、抜けの補完の記録の説明、
 録音の読み取りの失敗の扱い、一括実行の出力の文字コードを確かめる。
@@ -31,14 +31,14 @@ SRC = Path(__file__).resolve().parents[1] / "src"
     (3661.25, "01:01:01", "01:01:01,250"),
     (36000, "10:00:00", "10:00:00,000"),
 ])
-def test_T_Q01_秒を時刻の文字にする(sec, text, srt):
+def test_T_Y01_秒を時刻の文字にする(sec, text, srt):
     assert fmt_ts(sec) == text
     assert fmt_ts(sec, srt=True) == srt
     assert split_transcript.fmt(sec) == text
     assert split_transcript.fmt(None) == "--:--:--"
 
 
-def test_T_Q02_時刻の変換を自前で書いていない():
+def test_T_Y02_時刻の変換を自前で書いていない():
     """秒と時刻の変換（3600 を使う計算、60 を掛けて足す計算、fmt_ts などの定義）が timecode.py の外にない。"""
     found = []
     for path in sorted(SRC.glob("*.py")):
@@ -62,12 +62,12 @@ def test_T_Q02_時刻の変換を自前で書いていない():
     ("0:0:3.2", 3.2),
     (" 00:01:02,250 ", 62.25),
 ])
-def test_T_Q03_時刻の文字を秒にする(text, sec):
+def test_T_Y03_時刻の文字を秒にする(text, sec):
     assert to_sec(text) == pytest.approx(sec)
     assert fmt_ts(to_sec(text)) == fmt_ts(sec)
 
 
-def test_T_Q04_VTTを読む():
+def test_T_Y04_VTTを読む():
     vtt = (
         "WEBVTT\n\n"
         "00:00:01.000 --> 00:00:05.000\n<v Aさん>おはようございます。</v>\n\n"
@@ -81,7 +81,7 @@ def test_T_Q04_VTTを読む():
     ]
 
 
-def test_T_Q04_NotionやTeamsの行を読む():
+def test_T_Y04_NotionやTeamsの行を読む():
     lines = [
         "# 見出しは読まない",
         "[00:01:02] Aさん: 一つ目です。",
@@ -124,7 +124,7 @@ MINUTES = """# 第1回 定例
 """
 
 
-def test_T_Q05_議事録mdの読み分けが1か所():
+def test_T_Y05_議事録mdの読み分けが1か所():
     kinds = [(kind, s) for _, kind, s in check_coverage.md_lines(MINUTES)]
     assert kinds[:4] == [("title", "第1回 定例"), ("section", "【会議要旨】"), ("line", "- 方針を決めた。"), ("line", "- なし")]
     assert ("heading", "1. 進め方") in kinds and ("sub", "### 補足") in kinds
@@ -145,7 +145,7 @@ def test_T_Q05_議事録mdの読み分けが1か所():
     assert not other, other
 
 
-def test_T_Q06_抜けの補完の記録が実際の動きと合う():
+def test_T_Y06_抜けの補完の記録が実際の動きと合う():
     code = (SRC / "fill_gaps.py").read_text(encoding="utf-8")
     assert re.findall(r"vad_filter=(\w+)", code) == ["False"]  # 再文字起こしは VAD なしの1か所だけ
     assert "VAD ありで" not in code
@@ -171,7 +171,7 @@ def av():
     return module
 
 
-def test_T_Q07_録音を読めないときはNone(tmp_path, monkeypatch, av):
+def test_T_Y07_録音を読めないときはNone(tmp_path, monkeypatch, av):
     assert meeting_info.probe(tmp_path / "ない.m4a") is None
     broken = tmp_path / "x.m4a"
     broken.write_bytes(b"not audio" * 100)
@@ -187,7 +187,7 @@ def test_T_Q07_録音を読めないときはNone(tmp_path, monkeypatch, av):
     assert meeting_info.probe(good) is None
 
 
-def test_T_Q07_タグの文字コードが読めなくても長さは読む(tmp_path, monkeypatch, av):
+def test_T_Y07_タグの文字コードが読めなくても長さは読む(tmp_path, monkeypatch, av):
     good = write_wav(tmp_path / "y.wav", 1.0)
     real_open = av.open
 
@@ -210,7 +210,7 @@ def test_T_Q07_タグの文字コードが読めなくても長さは読む(tmp_
     assert meeting_info.probe(good) == (pytest.approx(1.0, abs=0.05), None)
 
 
-def test_T_Q07_想定外の誤りは隠さない(tmp_path, monkeypatch, av):
+def test_T_Y07_想定外の誤りは隠さない(tmp_path, monkeypatch, av):
     good = write_wav(tmp_path / "y.wav", 1.0)
 
     def broken_open(*_args, **_kwargs):
@@ -221,7 +221,7 @@ def test_T_Q07_想定外の誤りは隠さない(tmp_path, monkeypatch, av):
         meeting_info.audio_seconds(good)
 
 
-def test_T_Q08_一括実行の出力はUTF8():
+def test_T_Y08_一括実行の出力はUTF8():
     """出力先の文字コードが Shift-JIS（cp932）でも、工程の入り口（step_main）を通る一括実行は UTF-8 で書く。"""
     env = {**os.environ, "PYTHONIOENCODING": "cp932", "PYTHONUTF8": "0", "PYTHONPATH": str(SRC)}
     done = subprocess.run([sys.executable, str(SRC / "run_pipeline.py")], env=env, capture_output=True, check=False)
