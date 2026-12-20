@@ -10,6 +10,10 @@
     .venv/Scripts/python src/archive.py move MeetingMinutesFiles/<会議体>/<日付>_<会議名> --body <移す先の会議体>
     # 管理台帳を作り直す
     .venv/Scripts/python src/archive.py rebuild
+    # 会議体を作る・会議体の一覧・決定と課題と TODO の一覧（統合アプリの画面と同じ関数）
+    .venv/Scripts/python src/archive.py create-body <会議体> --purpose <目的> --frequency 週次
+    .venv/Scripts/python src/archive.py bodies
+    .venv/Scripts/python src/archive.py decisions --status 有効
 
 ファイルは消さない・上書きしない。前の正規版は old/ へ移す（paths.move_into）。
 """
@@ -143,6 +147,17 @@ def create_body(root: Path, body: str, by: str, meeting: str = "", **fields) -> 
     folder.mkdir(parents=True, exist_ok=True)
     save_definition(root, body, definition)
     log(root, by, meeting, "会議体を作る", None, definition)
+    return folder
+
+
+def new_body(root: Path, body: str, purpose: str = "", frequency: str = "", by: str = "記録者") -> Path:
+    """記録者が画面やコマンドで会議体を作る。同じ名前があれば止める。作ったら台帳を作り直す（REQ-U20）。"""
+    check_root(root)
+    name = safe_name(body, "会議体の名前")
+    if name == OTHER or (root / name / BODY_FILE).exists():
+        raise ToolError("U303", f"会議体「{name}」はもうあります")
+    folder = create_body(root, name, by, 目的=purpose, 頻度=frequency)
+    rebuild(root)
     return folder
 
 
@@ -318,17 +333,52 @@ def meeting_list(root: Path) -> list[dict]:
     return index_rows(meetings(root), root) if root.is_dir() else []
 
 
+BODY_COLUMNS = ["会議体", "目的", "頻度", "メンバー", "会議の数", "最後の会議", "作った日", "終えた日"]
+DECISION_VIEW_COLUMNS = ["会議体", *DECISION_COLUMNS]
+
+
+def body_list(root: Path, listed: list[dict] | None = None) -> list[dict]:
+    """会議体ごとの定義と会議の数を、ファイルを書かずに返す（統合アプリの会議体と保管。REQ-U20）。「その他」は定義なし。
+
+    listed は meeting_list の結果（もう読んであれば渡すと、会議を読み直さない）。
+    """
+    if not root.is_dir():
+        return []
+    listed = meeting_list(root) if listed is None else listed
+    rows = []
+    for body in bodies(root):
+        d = body_definition(root, body)
+        days = sorted(r["日付"] for r in listed if r["会議体"] == body)
+        rows.append({"会議体": body, "目的": d.get("目的", ""), "頻度": d.get("頻度", ""), "メンバー": "、".join(d.get("メンバー", [])),
+                     "会議の数": str(len(days)), "最後の会議": days[-1] if days else "",
+                     "作った日": d.get("作った日", ""), "終えた日": d.get("終えた日", "")})
+    return rows
+
+
+def decision_rows(found: list[Path]) -> list[dict]:
+    """会議ごとの決定台帳の行に、会議体を付けて並べる（会議の順）。"""
+    return [{"会議体": f.parent.name, **r} for f in found for r in read_csv(f / DECISIONS_FILE)]
+
+
+def decision_list(root: Path, body: str = "", kind: str = "", status: str = "") -> list[dict]:
+    """全体の決定一覧と同じ行（会議体の列付き）を、ファイルを書かずに返す。空でない条件で絞る（統合アプリの決定・課題・TODO。REQ-U21）。"""
+    return pick_rows(decision_rows(meetings(root)) if root.is_dir() else [], 会議体=body, 種類=kind, 状態=status)
+
+
+def pick_rows(rows: list[dict], **want: str) -> list[dict]:
+    """列の値が want と同じ行だけを返す。空の条件は見ない。"""
+    return [r for r in rows if all(not v or r.get(k) == v for k, v in want.items())]
+
+
 def rebuild(root: Path) -> None:
     """管理台帳（CSV と HTML）・会議体の決定台帳・全体の決定一覧を、会議情報から作り直す（REQ-M12・M31〜M33）。手で編集しない。"""
     found = meetings(root)
     rows = index_rows(found, root)
     write_csv(root / INDEX_CSV, INDEX_COLUMNS, rows)
-    every = []
+    every = decision_rows(found)
     for body in bodies(root):
-        lines = [r for f in found if f.parent.name == body for r in read_csv(f / DECISIONS_FILE)]
         if body != OTHER:
-            write_csv(root / body / DECISIONS_FILE, DECISION_COLUMNS, lines)
-        every += lines
+            write_csv(root / body / DECISIONS_FILE, DECISION_COLUMNS, [r for r in every if r["会議体"] == body])
     write_csv(root / ALL_DECISIONS, DECISION_COLUMNS, every)
     (root / INDEX_HTML).write_text(index_html(rows, hit_rate(root)), encoding="utf-8")
 
@@ -374,6 +424,15 @@ def main() -> None:
     m.add_argument("--body", required=True)
     m.add_argument("--sync-paused", action="store_true", help="クラウドの同期を止めた")
     sub.add_parser("rebuild", help="管理台帳を作り直す")
+    c = sub.add_parser("create-body", help="会議体を作る")
+    c.add_argument("body")
+    c.add_argument("--purpose", default="", help="目的")
+    c.add_argument("--frequency", default="", help="頻度（例：週次）")
+    sub.add_parser("bodies", help="会議体の一覧を、タブ区切りで出す（統合アプリの会議体と保管と同じ）")
+    d = sub.add_parser("decisions", help="決定・課題・TODO の一覧を、タブ区切りで出す（統合アプリと同じ）")
+    d.add_argument("--body", default="")
+    d.add_argument("--kind", default="", help="決定事項・TODO・残論点")
+    d.add_argument("--status", default="", help="有効・置き換え済み・保留（空ならすべて）")
     args = parser.parse_args()
     if args.command == "store":
         tags = [t.strip() for t in re.split(r"[、,]", args.tags) if t.strip()]
@@ -384,6 +443,13 @@ def main() -> None:
 
         if save_candidates(ARCHIVE, folder):
             print(f"会議体の候補があります。確認画面：.venv/Scripts/python src/body_review.py {folder.relative_to(ROOT)}")
+    elif args.command == "create-body":
+        print(f"作りました：{new_body(ARCHIVE, args.body, args.purpose, args.frequency).relative_to(ROOT)}")
+    elif args.command in ("bodies", "decisions"):
+        columns, rows = ((BODY_COLUMNS, body_list(ARCHIVE)) if args.command == "bodies" else
+                         (DECISION_VIEW_COLUMNS, decision_list(ARCHIVE, args.body, args.kind, args.status)))
+        for r in rows:
+            print("\t".join(r.get(c, "") for c in columns))
     elif args.command == "move":
         folder = move(ARCHIVE, args.meeting.resolve(), args.body, sync_paused=args.sync_paused)
         print(f"移しました：{folder.relative_to(ROOT)}")

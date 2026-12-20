@@ -22,9 +22,12 @@ ROOT = Path(__file__).resolve().parent.parent
 TRANSCRIPTS = ROOT / "transcripts"
 MINUTES = ROOT / "output_MeetingMinutes"
 LOGS = ROOT / "logs"
+INPUT = ROOT / "input"  # 録音・テキストと、会議情報ファイル（<名前>.会議情報.txt）を置く所。GitHub に上げない
 # 用語集。場所はここだけに書く（REQ-V09）。テストでは環境変数 GLOSSARY_PATH で差し替える
 GLOSSARY = Path(os.environ.get("GLOSSARY_PATH", ROOT / "docs" / "design" / "議事録作成用の用語集.xlsx"))
 OLD = "old"
+AUDIO_EXT = [".m4a", ".mp3", ".wav", ".mp4", ".aac", ".flac", ".ogg", ".webm", ".mov"]  # 入力にできる録音
+TEXT_EXT = [".vtt", ".docx", ".txt", ".md"]  # 入力にできるテキスト（Teams・Notion など）
 EVIDENCE = "evidence_log"
 
 

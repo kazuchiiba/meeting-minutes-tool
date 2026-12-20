@@ -2,15 +2,21 @@
 
 Excel の各シートの「キー」列で項目を見分け、「設定値」列の値を使う。空欄・ファイルがない場合は既定値。
 pyannote の .venv-diar・.venv-diar4 には openpyxl がないので、ここで読んだ値をコマンドの引数にして diarize.py に渡す。
+
+設定の変更（統合アプリの「設定」「通知先」の画面と同じ関数。REQ-U17・U18）:
+    .venv/Scripts/python src/setting.py show                    # 項目の一覧をタブ区切りで出す
+    .venv/Scripts/python src/setting.py set キー 値 [キー 値 ...]  # 確かめてから、前の Excel を setting/old/ に写して書く。値を "" にすると既定値
 """
 
 import re
+import shutil
+from datetime import datetime
 from pathlib import Path
 
 from openpyxl import load_workbook
 
 from errors import ToolError
-from paths import GLOSSARY, ROOT
+from paths import GLOSSARY, OLD, ROOT, patiently
 
 SETTING = ROOT / "setting" / "setting.xlsx"
 
@@ -192,33 +198,38 @@ WINDOW_SEC = 10.0  # pyannote/segmentation-3.0 の窓の長さ
 RANGE_NOTES = {"publish_max_mb": "5MB より大きくできません。上限を大きくするときは、PR で記録者の OK を取ってからコードの範囲を変えてください"}
 
 
-def load(path: Path = SETTING) -> dict:
-    values = dict(DEFAULTS)
-    if not path.exists():
-        return values
-    wb = load_workbook(path, read_only=True, data_only=True)
+def key_rows(wb, cells: bool = False):
+    """「キー」「設定値」の列があるシートの、設定の項目の行：(シート, 見出し, 行)。cells なら行はセルのまま。"""
     for ws in wb.worksheets:
-        rows = ws.iter_rows(values_only=True)
-        header = [str(c).strip() if c is not None else "" for c in next(rows, [])]
+        rows = ws.iter_rows(values_only=not cells)
+        value = (lambda c: c.value) if cells else (lambda c: c)
+        header = [str(value(c)).strip() if value(c) is not None else "" for c in next(rows, [])]
         if "キー" not in header or "設定値" not in header:
             continue
-        k, v = header.index("キー"), header.index("設定値")
+        k = header.index("キー")
         for row in rows:
-            if row[k] in DEFAULTS and row[v] not in (None, ""):
-                values[row[k]] = row[v]
-    wb.close()
-    return values
+            if value(row[k]) in DEFAULTS:
+                yield ws, header, row
+
+
+def load(path: Path = SETTING) -> dict:
+    return DEFAULTS | {r["キー"]: r["設定値"] for r in items(path) if r["設定値"] not in (None, "")}
+
+
+def as_number(v):
+    """文字として保存されたセル（「2.0」など）や画面から入れた文字も、数として読む。読めなければそのまま。"""
+    if isinstance(v, str):
+        try:
+            return float(v.strip())
+        except ValueError:
+            pass
+    return v
 
 
 def number(key: str, values: dict | None = None) -> int | float:
     """数値の項目を、入力できる値（RANGES）か確かめて返す。外れていれば理由を示して止める（REQ-V03）。"""
     values = values or load()
-    v, (lo, hi) = values[key], RANGES[key]
-    if isinstance(v, str):  # 文字として保存されたセル（「2.0」など）も数として読む
-        try:
-            v = float(v.strip())
-        except ValueError:
-            pass
+    v, (lo, hi) = as_number(values[key]), RANGES[key]
     whole = isinstance(DEFAULTS[key], int)
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not lo <= v <= hi or (whole and not float(v).is_integer()):
         kind = "整数" if whole else "数"
@@ -332,15 +343,23 @@ def diarize_args(values: dict | None = None, models: dict | None = None) -> list
     call, _, version = models[model]
     shift = number("diar_shift_sec", values)
     args = ["--model", model, "--pipeline", call, "--pyannote", str(version), "--step", f"{shift / WINDOW_SEC:g}"]
-    mcs = values["diar_min_cluster_size"]
-    if str(mcs).strip() != AUTO:
-        if not (isinstance(mcs, (int, float)) and float(mcs).is_integer() and mcs >= 2):
-            raise ToolError("S101", f"{SETTING.name}：最低特徴量数は「{AUTO}」か 2 以上の整数で指定してください（今の値 {mcs}）")
+    mcs = min_cluster_size(values)
+    if mcs is not None:
         if version == 3:
             args += ["--min-cluster-size", str(int(mcs))]
         else:
             print(f"{SETTING.name}：最低特徴量数（{int(mcs)}）は pyannote 3（3.1）だけの設定なので、{model} では使いません", flush=True)
     return args
+
+
+def min_cluster_size(values: dict) -> int | None:
+    """1話者あたりの最低特徴量数。「自動」なら None。2 以上の整数でなければ止める（REQ-D06）。"""
+    mcs = values["diar_min_cluster_size"]
+    if str(mcs).strip() == AUTO:
+        return None
+    if isinstance(mcs, bool) or not (isinstance(mcs, (int, float)) and float(mcs).is_integer() and mcs >= 2):
+        raise ToolError("S101", f"{SETTING.name}：最低特徴量数は「{AUTO}」か 2 以上の整数で指定してください（今の値 {mcs}）")
+    return int(mcs)
 
 
 def detect_args(values: dict | None = None) -> tuple[str, list[str]]:
@@ -472,7 +491,7 @@ def pick_model(key: str, name: str, path: Path = SETTING) -> tuple[str, str]:
     return provider, call
 
 
-def review_agent(values: dict | None = None) -> tuple[bool, str | None, str | None, str]:
+def review_agent(values: dict | None = None, path: Path = SETTING) -> tuple[bool, str | None, str | None, str]:
     """レビュー Agent の設定を返す：(使うか, 提供元 Claude/OpenAI, 呼び出し名, 説明)（docs/issue/issue_md/ISSUE-027）。
 
     呼び出し名：Claude なら Agent ツールの model（空＝書き手と同じ）、OpenAI なら API のモデル名。
@@ -484,7 +503,7 @@ def review_agent(values: dict | None = None) -> tuple[bool, str | None, str | No
     if use == "使わない":
         return False, None, None, f"{SETTING.name}の設定で使わない"
     name = str(values["review_model"]).strip()
-    provider, call = pick_model("review_model", name)
+    provider, call = pick_model("review_model", name, path)
     if provider == "OpenAI" and (not call or call.startswith("（")):
         raise ToolError("S103", f"{SETTING.name}：モデル「{name}」（OpenAI）の呼び出し名に、OpenAI のモデル名を書いてください")
     return True, provider, (call or None), f"{SETTING.name}の設定で使う（{name}：{provider} {call or '書き手と同じ'}）"
@@ -500,16 +519,130 @@ def split_chars(values: dict | None = None) -> int:
     return number("split_chars", values)
 
 
-def section_writer(path: Path = SETTING) -> str | None:
+def section_writer(path: Path = SETTING, values: dict | None = None) -> str | None:
     """区間に分けて書くときの Agent のモデル（Agent ツールの model。None＝書き手と同じ）。
 
     「モデル一覧」で提供元が Claude の、使えるモデルだけを選べる（REQ-V05）。
     """
-    name = str(load(path)["section_writer_model"]).strip()
+    name = str((values or load(path))["section_writer_model"]).strip()
     provider, call = pick_model("section_writer_model", name, path)
     if provider != "Claude":
         raise ToolError("S103", f"{SETTING.name}：section_writer_model は提供元が Claude のモデルを選んでください（今の値 {name}：{provider}）")
     return call or None
+
+
+# 画面とコマンドから設定を変える（GitHub Issue #71。要件定義書 REQ-U17・U18）
+ITEM_COLUMNS = ["シート", "キー", "項目", "設定値", "既定値", "入力できる値", "説明"]
+MAIL = re.compile(r"[^@\s,、]+@[^@\s,、]+\.[^@\s,、]+")
+
+
+def items(path: Path | None = None) -> list[dict]:
+    """設定の Excel の項目を、シートの順に返す（画面の一覧と、コマンドの show が使う）。"""
+    path = path or SETTING
+    if not path.exists():
+        return [dict.fromkeys(ITEM_COLUMNS, "") | {"キー": k, "既定値": v} for k, v in DEFAULTS.items()]
+    wb = load_workbook(path, read_only=True, data_only=True)
+    try:
+        return [{"シート": ws.title} | {c: dict(zip(header, row, strict=False)).get(c) for c in ITEM_COLUMNS[1:]}
+                for ws, header, row in key_rows(wb)]
+    finally:
+        wb.close()
+
+
+def mails(key: str, values: dict) -> list[str]:
+    """通知メールの宛先（「,」か「、」で区切って複数書ける。空なら登録なし）。形が違えば止める（REQ-U18）。"""
+    given = [m.strip() for m in re.split(r"[,、]", str(values[key] or "")) if m.strip()]
+    wrong = [m for m in given if not MAIL.fullmatch(m)]
+    if wrong:
+        raise ToolError("S101", f"{SETTING.name}：{key} はメールアドレスで指定してください（形が違う値 {' / '.join(wrong)}）")
+    return given
+
+
+def validate(values: dict, path: Path = SETTING) -> None:
+    """全部の項目を、処理で読むときと同じ確かめ方で確かめる。外れていれば、理由を示して止める（REQ-U17）。"""
+    for key in RANGES:
+        number(key, values)
+    for key in CHOICES:
+        choice(key, values)
+    for key in PRIVATE:
+        mails(key, values)
+    for key, default in DEFAULTS.items():
+        if isinstance(default, str) and default and key not in CHOICES and key not in PRIVATE:
+            text(key, values)
+    min_cluster_size(values)
+    diar_model(values, diar_models(path))
+    review_agent(values, path)
+    section_writer(path, values)
+
+
+def typed(key: str, value):
+    """画面やコマンドから来た文字を、Excel に書く値にする（空なら None ＝ 既定値で動く）。"""
+    value = "" if value is None else str(value).strip()
+    if not value:
+        return None
+    if key in RANGES:
+        return number(key, {key: value})
+    if key == "diar_min_cluster_size" and value != AUTO:
+        return min_cluster_size({key: as_number(value)})
+    return value
+
+
+def save(changes: dict, path: Path | None = None) -> Path | None:
+    """設定を変えて書く。全部の項目を確かめてから、前の Excel を old/ に写し、それから書く。
+
+    1つでも外れていれば、何も書かずに止める。変わる値がなければ何もせず None。返すのは写した前の Excel（REQ-U17）。
+    """
+    path = path or SETTING
+    if not path.exists():
+        raise ToolError("S101", f"{path.name} がありません。配布された {path.name} を {path.parent.name}/ に置いてから保存してください")
+    unknown = [k for k in changes if k not in DEFAULTS]
+    if unknown:
+        raise ToolError("S101", f"{SETTING.name}：設定にない項目です（{' / '.join(unknown)}）")
+    new = {k: typed(k, v) for k, v in changes.items()}
+    current = {r["キー"]: r["設定値"] for r in items(path)}
+    missing = [k for k in new if k not in current]
+    if missing:
+        raise ToolError("S101", f"{SETTING.name}：Excel にこの項目の行がありません（{' / '.join(missing)}）")
+    new = {k: v for k, v in new.items() if v != current[k] and not (v is None and current[k] in (None, ""))}
+    if not new:
+        return None
+    merged = DEFAULTS | {k: v for k, v in current.items() if v not in (None, "")}
+    validate(merged | {k: DEFAULTS[k] if v is None else v for k, v in new.items()}, path)
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    backup, n = path.parent / OLD / f"{path.stem}_{stamp}{path.suffix}", 1
+    while backup.exists():  # 同じ秒に2回変えたとき
+        n += 1
+        backup = path.parent / OLD / f"{path.stem}_{stamp}_{n}{path.suffix}"
+    wb = load_workbook(path)
+    for _, header, row in key_rows(wb, cells=True):
+        key = row[header.index("キー")].value
+        if key in new:
+            row[header.index("設定値")].value = new[key]
+    tmp = path.with_name(f"{path.stem}.tmp{path.suffix}")
+    try:
+        backup.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, backup)
+        patiently(lambda: wb.save(tmp))  # OneDrive などが使っているときは、少し待ってやり直す
+        patiently(lambda: tmp.replace(path))
+    except OSError as e:
+        tmp.unlink(missing_ok=True)
+        if isinstance(e, PermissionError):
+            raise ToolError("U305", f"{path.name} を書けませんでした。Excel で開いていれば閉じてから、もう一度保存してください（{e}）") from e
+        raise ToolError("S302", f"{path.name} を書けませんでした。保存先の空きを確かめてください（{e}）") from e
+    return backup
+
+
+def cli(args: list[str]) -> None:
+    """コマンドの show と set（設定の画面と同じ関数。REQ-U17）。set の値を "" にすると既定値に戻す。"""
+    if args[0] == "show":
+        for row in items():
+            print("\t".join("" if row[c] is None else str(row[c]) for c in ITEM_COLUMNS))
+        return
+    pairs = args[1:]
+    if not pairs or len(pairs) % 2:
+        raise ToolError("S101", "使い方：setting.py set キー 値 [キー 値 ...]")
+    backup = save(dict(zip(pairs[::2], pairs[1::2], strict=True)))
+    print(f"保存しました（前の設定：{backup.parent.name}/{backup.name}）" if backup else "変わる値はありませんでした")
 
 
 # 見込みの処理時間（REQ-P09）：工程 → 「処理時間 ÷ 録音の長さ」の初期値の項目。過去の記録がない工程はこの値を使う
@@ -559,7 +692,10 @@ def estimate(audio_sec: float, diarize: bool, ratios: dict | None = None) -> lis
 if __name__ == "__main__":
     import sys
 
-    if sys.argv[1:] == ["review"]:  # 議事録作成スキルの手順5で使う
+    sys.stdout.reconfigure(encoding="utf-8")
+    if sys.argv[1:2] in (["show"], ["set"]):
+        cli(sys.argv[1:])
+    elif sys.argv[1:] == ["review"]:  # 議事録作成スキルの手順5で使う
         use, provider, call, reason = review_agent()
         if not use:
             print(f"review_agent=使わない（{reason}）")
