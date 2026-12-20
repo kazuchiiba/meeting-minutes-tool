@@ -174,3 +174,16 @@ def test_T_E09_pre_push_hook_runs_the_check(tmp_path):
     text = hook.read_text(encoding="utf-8")
     assert hook.name == "pre-push" and "--check" in text and "git status --porcelain" in text
     assert dest.resolve().as_posix() in text
+
+
+def test_T_J05_local_manual_is_not_exported_and_is_blocked(work, table):
+    root, dest = work
+    write(root, "docs/ツール説明書.html", "<p>手元用</p>\n")
+    write(root, "docs/ツール説明書_公開用.html", "<p>公開用</p>\n")
+    ep.export(root, dest, table)
+    assert not (dest / "docs/ツール説明書.html").exists()
+    assert (dest / "docs/ツール説明書_公開用.html").exists()
+    write(dest, "docs/ツール説明書.html", "<p>手元用</p>\n")
+    assert "docs/ツール説明書.html：手元用の説明書（GitHub に上げない）" in ep.check(dest, table)
+    gitignore = (Path(__file__).resolve().parents[1] / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert "docs/ツール説明書.html" in gitignore
