@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 07:54 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.29（2026/12/20。15章 課題の書き方と共有（REQ-L01〜L04）を追加（GitHub Issue #93・#18））</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 08:03 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.30（2026/12/20。15章 課題の書き方と共有（REQ-L01〜L04）を追加（GitHub Issue #93・#18））</li>
+<li>前の版：Ver1.29（2026/12/20。14章に、一括実行の本体を分ける REQ-Y09 を追加し、REQ-Y07 を変更。14.1 から済んだ項目を除いた（GitHub Issue #19））</li>
 <li>前の版：Ver1.28（2026/12/20。14章 コードの整理（REQ-Y01〜Y08）を追加（GitHub Issue #19））</li>
 <li>前の版：Ver1.27（2026/12/20。13章 README と設計書（REQ-K01〜K06）を追加（GitHub Issue #20））</li>
 <li>前の版：Ver1.26（2026/12/20。12章 push の前の確認スクリプト（REQ-Q01〜Q09）を追加（GitHub Issue #18））</li>
@@ -2630,7 +2631,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </table>
 <hr />
 <h2>14. コードの整理（GitHub Issue #19）</h2>
-<p>状態：この章の REQ-Y01〜Y08 を実装済み（2026/12/20 記録者の指示「Issue 19 のリファクタリングを早くやろう」）。仕様書：<a href="#spec-コードの整理">コードの整理</a></p>
+<p>状態：この章の REQ-Y01〜Y09 を実装済み（2026/12/20 記録者の指示「Issue 19 のリファクタリングを早くやろう」）。仕様書：<a href="#spec-コードの整理">コードの整理</a></p>
 <p>2026/12/13 のコード全体の点検で、同じ処理が何か所にも別々に書かれていること、記録の説明と実際の動きの食い違い、失敗を黙って隠す書き方が見つかった。<strong>議事録の作り方と出力は変えずに、同じ処理を1か所にまとめ、記録と動きを合わせる。</strong> 直すときに片方だけ直して食い違う、という誤りを防ぐため。</p>
 <p>表 Y-1 要件</p>
 <table>
@@ -2674,7 +2675,12 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-Y07</td>
-<td>一括実行と各工程の画面の出力は、出力先の文字コードの設定にかかわらず UTF-8 で書く。ファイルに残したときに、Shift-JIS と混ざらないようにする</td>
+<td>一括実行と各工程、録音ステータスの表示・設定の変更など統合アプリから呼ぶコマンドの画面の出力は、出力先の文字コードの設定にかかわらず UTF-8 で書く。ファイルに残したときに、Shift-JIS と混ざらないようにする。設定し直す処理は1か所にまとめる</td>
+<td>2026/12/20（変更：統合アプリから呼ぶコマンドも同じ処理を使う）</td>
+</tr>
+<tr>
+<td>REQ-Y09</td>
+<td>一括実行の本体（実行の流れと、どの工程から始めるかの決定）を、前の文字起こしの再利用・始める位置の知らせ・やり直す前の片付け・始める前の確かめ・テキストの話者名の反映などの小さな処理に分ける。一括実行のファイルのどの関数も、分岐の数（if・for・while・except・式の中の if と and/or・内包表記の for と if を数え、1を足したもの）を20以下にする。工程の順番・飛ばし方・再開のしかた・画面の表示・記録は変えない</td>
 <td>2026/12/20</td>
 </tr>
 <tr>
@@ -2694,10 +2700,6 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </thead>
 <tbody>
 <tr>
-<td>一括実行の本体を、入力の種類ごとの工程づくりに分ける</td>
-<td>同じファイルを、レビュー待ちの統合アプリの PR が直しているため。それらがマージされた後に、別の PR で行う</td>
-</tr>
-<tr>
 <td>複雑すぎる関数（抜けの補完・書式の点検・Word の出力・照合など）を分ける</td>
 <td>Issue #19 の案どおり、その関数を直すときに分ける</td>
 </tr>
@@ -2710,8 +2712,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>ツールは PC の時計の日時を使うのが意図どおりのため。どの規則を使うかは、確認スクリプト（GitHub Issue #18）で決める</td>
 </tr>
 <tr>
-<td>使っていない変数（<code>paths.py</code> の <code>LOGS</code>）</td>
-<td>同じ所をレビュー待ちの PR が直しているため、マージ後に片付ける。なお <code>diar_timing.py</code> の <code>file</code> は、pyannote が渡す引数なので消さない</td>
+<td>使っていない引数（<code>diar_timing.py</code> の <code>file</code>）</td>
+<td>pyannote が渡す引数なので消さない。なお <code>paths.py</code> の <code>LOGS</code> は、統合アプリが使うようになったので残す</td>
 </tr>
 </tbody>
 </table>
@@ -2991,9 +2993,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 </tbody>
 </table></div></details><details id="spec-コードの整理" class="doc"><summary>仕様書：コードの整理</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-Y01〜Y08（<a href="#requirements">要件定義書</a> 14章）</li>
-<li>対象：<code>src/timecode.py</code>（新規）、<code>src/check_coverage.py</code>・<code>src/check_evidence.py</code>（md の読み分け）、<code>src/fill_gaps.py</code>（記録の説明）、<code>src/meeting_info.py</code>（録音の読み取り）、<code>src/errors.py</code>（出力の文字コード）。時刻の変換を使うほかのファイル（<code>merge_speakers.py</code>・<code>transcribe.py</code>・<code>import_text.py</code>・<code>split_transcript.py</code>・<code>resume.py</code>・<code>speaker_samples.py</code>・<code>voice_review.py</code>・<code>diar_step_eval.py</code>）は、呼ぶ先を変えただけ</li>
-<li>テスト：T-Y01〜T-Y09（<a href="#tests">テスト指示書</a> 14章）。テストコードは <code>tests/test_code_cleanup.py</code></li>
+<li>満たす要件：REQ-Y01〜Y09（<a href="#requirements">要件定義書</a> 14章）</li>
+<li>対象：<code>src/timecode.py</code>（新規）、<code>src/check_coverage.py</code>・<code>src/check_evidence.py</code>（md の読み分け）、<code>src/fill_gaps.py</code>（記録の説明）、<code>src/meeting_info.py</code>（録音の読み取り）、<code>src/errors.py</code>（出力の文字コード）、<code>src/run_pipeline.py</code>（本体の分け方）。時刻の変換を使うほかのファイル（<code>merge_speakers.py</code>・<code>transcribe.py</code>・<code>import_text.py</code>・<code>split_transcript.py</code>・<code>resume.py</code>・<code>speaker_samples.py</code>・<code>voice_review.py</code>・<code>diar_step_eval.py</code>）は、呼ぶ先を変えただけ</li>
+<li>テスト：T-Y01〜T-Y11（<a href="#tests">テスト指示書</a> 14章）。テストコードは <code>tests/test_code_cleanup.py</code></li>
 </ul>
 <h2>時刻の変換（REQ-Y01・Y02）</h2>
 <p><code>src/timecode.py</code> に2つの関数を置く。話者分離（<code>.venv-diar</code>・<code>.venv-diar4</code>）からも読むので、標準ライブラリだけを使う。</p>
@@ -3128,8 +3130,32 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <p>工程の共通の入り口（<code>errors.step_main</code>）の最初に <code>errors.utf8_stdio()</code> を呼び、画面の出力とエラーの出力を UTF-8 にする（<code>reconfigure(encoding="utf-8")</code>）。一括実行も各工程も、この入り口を通るので、単独で動かしてファイルに残したときもそろう。子の工程には前から <code>PYTHONUTF8=1</code>・<code>PYTHONIOENCODING=utf-8</code> も渡している。</p>
 <ul>
 <li>既に UTF-8 のときは設定し直さない。pytest が出力を受け取るために差し替えたものを設定し直すと、受け取った出力を読み直すときに文字の途中から読んで失敗することがあったため（ISSUE-060）。</li>
-<li>録音ステータスの表示（<code>run_status.py</code>）には前から同じ設定し直しがある。レビュー待ちの PR が同じファイルを直しているため、マージ後に <code>utf8_stdio</code> にそろえる（ISSUE-059）。</li>
+<li>入り口の <code>step_main</code> を通らないコマンド（録音ステータスの表示 <code>run_status.py</code>、記録の一覧 <code>records.py</code>、設定の変更 <code>setting.py</code>）は、自分の入り口で <code>utf8_stdio()</code> を呼ぶ。<code>step_main</code> を通るコマンド（<code>minutes_check.py</code>・<code>new_meeting.py</code>）は自前で設定し直さない。設定し直す処理は <code>errors.py</code> の1か所だけ（T-Y08）。<code>errors.py</code> は <code>run_status.py</code> を読むので、<code>run_status.py</code> と <code>records.py</code> は関数の中で読む。</li>
 </ul>
+<h2>一括実行の本体の分け方（REQ-Y09）</h2>
+<p><code>run_pipeline.py</code> の流れは前と同じで、長かった2つの関数を、名前の付いた小さな処理に分けた。</p>
+<table>
+<thead>
+<tr>
+<th>前</th>
+<th>今</th>
+<th>分けた処理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>run</code>（分岐 23）</td>
+<td><code>run</code>（13）</td>
+<td><code>new_timing</code>（処理時間の記録の始めの形）、<code>prepare_before_start</code>（①の前の設定・会議情報の確かめと、Whisper に渡す語をコマンドに足す）、<code>apply_text_speakers</code>（テキストの話者名を参加者欄へ）</td>
+</tr>
+<tr>
+<td><code>start_point</code>（分岐 36）</td>
+<td><code>start_point</code>（14）</td>
+<td><code>reuse_transcript</code>（話者分離なしで、同じ音声の文字起こしの再利用）、<code>rerun_point</code>（やり直し・続きからで始める工程と理由）、<code>note_fresh_start</code>（①から始める理由の知らせ）、<code>step_records</code>（工程ごとの記録の始めの形）、<code>clear_for_rerun</code>（飛ばす工程の時間の引き継ぎと、前の結果の片付け）</td>
+</tr>
+</tbody>
+</table>
+<p>分岐の数は radon の数え方に近いもの（T-Y10 のテストの <code>branches</code>）。分けた後、ファイルで一番多いのは見込みの処理時間の表示 <code>print_estimate</code>（20）。</p>
 <h2>変えないこと（REQ-Y08）</h2>
 <ul>
 <li>議事録の作り方、文字起こし・話者分離・補完の結果、出力するファイルの形、設定と既定値。</li>
@@ -5297,7 +5323,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.28（2026/12/20。15章に課題の書き方と共有の T-L01〜T-L04 を追加（GitHub Issue #93・#18））</li>
+<li>版数：Ver1.29（2026/12/20。15章に課題の書き方と共有の T-L01〜T-L04 を追加（GitHub Issue #93・#18））</li>
+<li>前の版：Ver1.28（2026/12/20。14章に T-Y10（自動）・T-Y11（Agent）を追加し、T-Y08 を変更（GitHub Issue #19））</li>
 <li>前の版：Ver1.27（2026/12/20。14章にコードの整理の T-Y01〜T-Y09 を追加（GitHub Issue #19））</li>
 <li>前の版：Ver1.26（2026/12/20。13章に README と設計書の T-K01〜T-K06 を追加（GitHub Issue #20））</li>
 <li>前の版：Ver1.25（2026/12/20。12章に push の前の確認スクリプトの T-Q01〜T-Q09 を追加（GitHub Issue #18））</li>
@@ -7263,7 +7290,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </table>
 <hr />
 <h2>14. コードの整理（GitHub Issue #19）</h2>
-<p>テストコード：<code>tests/test_code_cleanup.py</code>（T-Y01〜T-Y08）。録音は使わず、T-Y07 だけは PyAV で作った短い無音の wav を使う（PyAV のない環境では飛ばす）。</p>
+<p>テストコード：<code>tests/test_code_cleanup.py</code>（T-Y01〜T-Y08・T-Y10）。T-Y11 は、テスト担当 Agent が <code>tests/test_resume.py</code> の一括実行のテスト（T-R01〜T-R21）を分ける前と後で流して比べる。録音は使わず、T-Y07 だけは PyAV で作った短い無音の wav を使う（PyAV のない環境では飛ばす）。</p>
 <table>
 <thead>
 <tr>
@@ -7328,8 +7355,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>T-Y08</td>
 <td>REQ-Y07</td>
 <td>自動</td>
-<td>出力の文字コードを Shift-JIS（cp932）にして、一括実行を引数なしで動かす（工程の共通の入り口を通る）</td>
-<td>使い方の誤りで終わり、エラーの文が UTF-8 で読める</td>
+<td>出力の文字コードを Shift-JIS（cp932）にして、一括実行を引数なしで動かす（工程の共通の入り口を通る）。録音ステータスの表示を、ない録音の名前で動かす。<code>src/</code> から、出力の文字コードを設定し直す処理を探す</td>
+<td>使い方の誤りで終わり、エラーの文が UTF-8 で読める。録音ステータスの表示も UTF-8 で読める。設定し直す処理は工程の共通の入り口の1か所だけ</td>
 </tr>
 <tr>
 <td>T-Y09</td>
@@ -7337,6 +7364,20 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>Agent</td>
 <td>整理の前と後で、pytest 全体と会議パターンの自動テストを流し、結果を比べる。テスト担当 Agent が、整理で出力や既定値が変わる所がないかを差分で確かめる</td>
 <td>前からあるテストが全部合格（増えたのは T-Y01〜T-Y08 だけ）。出力・既定値の変化は、記録の説明の文（REQ-Y05）のほかにない</td>
+</tr>
+<tr>
+<td>T-Y10</td>
+<td>REQ-Y09</td>
+<td>自動</td>
+<td>一括実行のファイルの全部の関数で、分岐の数を数える</td>
+<td>どの関数も20以下</td>
+</tr>
+<tr>
+<td>T-Y11</td>
+<td>REQ-Y09</td>
+<td>Agent</td>
+<td>一括実行のテスト（工程の順番・飛ばし方・再開・既存の文字起こしの再利用・記録・表示。T-R01〜T-R21）を、分ける前と後で流す</td>
+<td>分ける前と後で、同じテストが全部合格する。テストの中身は変えていない</td>
 </tr>
 </tbody>
 </table>

@@ -13,7 +13,6 @@ transcripts/<名前>/<名前>.status.json に、一括実行のたびに、工�
 import argparse
 import json
 import os
-import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -228,7 +227,9 @@ def overview(transcripts: Path = TRANSCRIPTS) -> list[dict]:
 
 
 def main() -> None:
-    sys.stdout.reconfigure(encoding="utf-8")
+    from errors import utf8_stdio  # errors はこのファイルを読むので、ここで読む
+
+    utf8_stdio()
     parser = argparse.ArgumentParser()
     parser.add_argument("name", nargs="?", help="録音のファイル名（拡張子なし）")
     parser.add_argument("--all", action="store_true", help="記録のある録音すべての一覧を、タブ区切りで出す")
