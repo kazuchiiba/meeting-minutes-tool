@@ -36,6 +36,7 @@ from voice_store import (
     UNSURE,
     VOICES,
     clean_name,
+    in_use,
     load_ledger,
     read_json,
     register,
@@ -232,7 +233,7 @@ def make_server(audio: Path, voices: Path = VOICES) -> tuple[ThreadingHTTPServer
         def do_GET(self) -> None:
             path = self.route()
             if path == "/":
-                names = [p["name"] for p in load_ledger(voices)["people"]]
+                names = [p["name"] for p in load_ledger(voices)["people"] if in_use(p)]
                 self.reply(200, page(data, names, read_json(folder / "下書き.json", []), token).encode(), "text/html; charset=utf-8")
             elif path and path.startswith("/clips/") and path[7:] in files:
                 self.reply_audio((folder / "clips" / path[7:]).read_bytes())

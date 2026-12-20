@@ -28,6 +28,8 @@ from voice_store import (
     ORDER,
     SPLIT_HINT,
     VOICES,
+    features_path,
+    in_use,
     judge,
     load_ledger,
     read_json,
@@ -101,8 +103,8 @@ def reference_vectors(voices: Path, embed, meeting: str) -> dict[tuple[str, str]
     照合する会議（meeting）から登録した声は、自分どうしの比較になって誤った登録に気づけないので使わない。
     登録が増えても照合が遅くならないよう、声ごとの特徴は 特徴.json に残し、新しく登録された声の分だけ計算する。
     """
-    people = load_ledger(voices)["people"]
-    path = voices / "特徴.json"
+    people = [p for p in load_ledger(voices)["people"] if in_use(p)]
+    path = features_path(voices)
     cache = read_json(path, {}).get(MODEL, {})
     files = [s["file"] for p in people for s in p["samples"]]
     vectors = {f: cache.get(f) or embed(load_audio(voices / f)).tolist() for f in files}

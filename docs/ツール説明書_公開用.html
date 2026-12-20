@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 17:18 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.33（2026/12/20。9章の REQ-R01 を変更し、前の文字起こしを再利用する最初の実行でも記録を作ることを明記（GitHub Issue #89））</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 08:49 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.34（2026/12/20。17章 会議のたびに確認して育てる仕組み（REQ-G01〜G11）を追加し、10章の REQ-U09・U10・表 U-1 と 9章の表 R-2（U306）を変更（GitHub Issue #36・#34・#101））</li>
+<li>前の版：Ver1.33（2026/12/20。9章の REQ-R01 を変更し、前の文字起こしを再利用する最初の実行でも記録を作ることを明記（GitHub Issue #89））</li>
 <li>前の版：Ver1.32（2026/12/20。16章 閉じ忘れの Issue の確認（REQ-X01〜X07）を追加（GitHub Issue #106））</li>
 <li>前の版：Ver1.31（2026/12/20。15章 課題の書き方と共有（REQ-L01〜L04）を追加（GitHub Issue #93・#18））</li>
 <li>前の版：Ver1.30（2026/12/20。10章の REQ-U14 を、議事録の作成はスキルで行う決定に変更（GitHub Issue #97））</li>
@@ -1309,7 +1310,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <ul>
 <li>照合で話者分離の精度がどれだけ上がるかは、GitHub Issue #86 で測る（声の照合の実装は #3 で終え、測定を #86 に分けた。2026/12/20）。</li>
 <li>マイク越しの声の取り違えを減らす対策は、GitHub Issue #38 で決める。</li>
-<li>基準の値の見直し、短い相づちしかない人の扱い、本人から声を消してほしいと言われたときの扱いは、ISSUE-031 で管理する。</li>
+<li>基準の値の見直し、短い相づちしかない人の扱いは、ISSUE-031 で管理する。本人から声を消してほしいと言われたときの消し方は、17章 REQ-G09 で決めた。</li>
 </ul>
 <h2>5. 話者分離のモデルの選択（GitHub Issue #31）</h2>
 <p>話者分離（声で話者を分ける処理）のモデルを、3.1 と 4.x から選べるようにする。比較の結果は GitHub Issue #14。仕様書：<a href="#spec-話者分離のモデルの選択">話者分離のモデルの選択</a></p>
@@ -2061,6 +2062,12 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>直してから再開</td>
 </tr>
 <tr>
+<td>U306</td>
+<td>台帳（用語集・人と声の台帳）の入力が足りない・違う・重なる</td>
+<td>入れた値を確かめてください。同じものがすでにあれば、そちらを直してください</td>
+<td>直してから再開</td>
+</tr>
+<tr>
 <td>S101</td>
 <td>設定の値が範囲の外・選べる値以外・空</td>
 <td>設定の値が正しくありません。管理者に連絡してください</td>
@@ -2204,7 +2211,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </table>
 <p>4つ目の分類 R を設けることは、2026/12/14 に記録者が決めた。</p>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）と、設定と通知先の画面（REQ-U17・U18）と、会議体と保管・決定・課題・TODO の画面の最初の範囲（REQ-U20・U21）と、新しい会議・録音の範囲の編集の画面（REQ-U22・U23）、ホームの説明（REQ-U24）、④を画面から始める仕組み（REQ-U25）と、議事録の確認の画面（REQ-U26）、録音の範囲の編集を先にする変更（REQ-U27）を実装した。REQ-U28 は次に作る。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U09〜U12・U14・U19 は未実装。REQ-U20・U21 は見る・作る・移すまで。REQ-U13 は通知先の登録だけ実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
+<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）と、設定と通知先の画面（REQ-U17・U18）と、会議体と保管・決定・課題・TODO の画面の最初の範囲（REQ-U20・U21）と、新しい会議・録音の範囲の編集の画面（REQ-U22・U23）、ホームの説明（REQ-U24）、④を画面から始める仕組み（REQ-U25）と、議事録の確認の画面（REQ-U26）、録音の範囲の編集を先にする変更（REQ-U27）を実装した。2026/12/20 に、用語集と人と声の台帳の画面と、候補を確定する共通の部品（REQ-U09）・論理削除（REQ-U10）を 17章の形で実装した。REQ-U28 は次に作る。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U11・U12・U14・U19 は未実装。REQ-U20・U21 は見る・作る・移すまで。REQ-U13 は通知先の登録だけ実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
 <p>ツールの機能を1つのアプリケーションの画面から使えるようにする。機能は今までどおり単独でも（コマンドからも）動き、アプリはそれを呼ぶ入口にする。機能は次の3つの機能群に分ける：議事録を作る機能、会議情報から正しい情報を取り出す機能、ツール全体を正しい状態に維持管理する機能。</p>
 <table>
 <thead>
@@ -2283,13 +2290,13 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-U09</td>
-<td>候補を確定する操作は、それぞれの機能群の画面の中で行う。確定の仕組みは、画面に共通の部品にする（GitHub Issue #36）。未実装</td>
-<td>2026/12/14</td>
+<td>候補を確定する操作は、それぞれの機能群の画面の中で行う。確定の仕組みは、画面に共通の部品にする（GitHub Issue #36）。用語集と人と声の台帳の画面で実装した（17章 REQ-G02）。会議体と決定・課題・TODO の画面は、それぞれの Issue（#35・#5）でこの部品を使う</td>
+<td>2026/12/20（変更）</td>
 </tr>
 <tr>
 <td>REQ-U10</td>
-<td>台帳の「消す」は論理削除（使わない状態にし、履歴から元に戻せる）にする。本人の求めで声の録音を本当に消すときは、消した記録（いつ・どの人の ID の・どの録音の声を・だれの求めで・だれが消したか。声と氏名は残さない）を1件1行で書き足すファイルに残す。項目だけのひな形は GitHub に上げてよいが、記録が入ったファイルは上げない。未実装</td>
-<td>2026/12/14</td>
+<td>台帳の「消す」は論理削除（使わない状態にし、履歴から元に戻せる）にする。本人の求めで声の録音を本当に消すときは、消した記録（いつ・どの人の ID の・どの録音の声を・だれの求めで・だれが消したか。声と氏名は残さない）を1件1行で書き足すファイルに残す。項目だけのひな形は GitHub に上げてよいが、記録が入ったファイルは上げない。用語集と人と声の台帳で実装した（17章 REQ-G04・G07・G09。記録は <code>private/voices/声を消した記録.jsonl</code> に残し、ひな形は作らず項目を仕様書に書いた）</td>
+<td>2026/12/20（変更）</td>
 </tr>
 <tr>
 <td>REQ-U11</td>
@@ -2446,13 +2453,13 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>ユーザー</td>
 <td>維持管理する</td>
 <td>用語集</td>
-<td>作成中</td>
+<td>実装済み</td>
 </tr>
 <tr>
 <td>ユーザー</td>
 <td>維持管理する</td>
 <td>人と声の台帳</td>
-<td>作成中</td>
+<td>実装済み</td>
 </tr>
 <tr>
 <td>システム管理者</td>
@@ -2844,114 +2851,134 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>課題一覧の書き方を 15章で決めたばかりのため、その運用を見てから検討する</td>
 </tr>
 </tbody>
-</table></section><section id="spec"><h2>仕様書</h2><details id="spec-pushの前の確認スクリプト" class="doc"><summary>仕様書：push の前の確認スクリプト</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-Q01〜Q09（<a href="#requirements">要件定義書</a> 12章）</li>
-<li>対象：<code>tools/check.py</code>（新規）、<code>.claude/skills/tool-manual/scripts/build_manual.py</code>（書き出し先を指定できるようにした）、<code>requirements-whisper.txt</code>・<code>.github/workflows/checks.yml</code>（ruff・vulture を入れる）、<code>CLAUDE.md</code>「push 前の見直し」</li>
-<li>テスト：T-Q01〜T-Q09（<a href="#tests">テスト指示書</a> 12章）</li>
-</ul>
-<h2>使い方</h2>
-<pre><code class="language-powershell">.venv\Scripts\python tools\check.py                 # 全部
-.venv\Scripts\python tools\check.py --list          # 項目の一覧
-.venv\Scripts\python tools\check.py --only 説明書   # 名前にこの語を含む項目だけ
-</code></pre>
-<p>出力：項目ごとに「合格／不合格／確かめられない」と、その下に理由の行。最後に1行のまとめ。1つでも不合格なら終了コード 1、確かめられない項目だけなら 0。</p>
-<h2>項目と確かめ方</h2>
+</table>
+<h2>17. 会議のたびに確認して育てる仕組み（GitHub Issue #36・#34・#101）</h2>
+<p>状態：2026/12/20 に、共通の確認の部品と履歴（REQ-G01〜G03）、用語集の画面（REQ-G04〜G06。GitHub Issue #34）、人と声の台帳の画面（REQ-G07〜G09。GitHub Issue #101）を実装した（記録者の指示「Issue 36 もやれるところをやってほしい」）。統合アプリの REQ-U09・U10 は、この章の形で作った。仕様書：<a href="#spec-会議のたびに確認して育てる仕組み">会議のたびに確認して育てる仕組み</a></p>
+<p>声・用語集など、会議を重ねるほど正しくしていく台帳を、どれも同じ流れで育てる。<strong>AI やツールは候補を出すだけで、台帳を変えるのは記録者が決めたものだけ</strong>（決定台帳の REQ-M16 と同じ考え方）。</p>
 <table>
 <thead>
 <tr>
-<th>順</th>
-<th>項目</th>
-<th>確かめ方</th>
-<th>確かめられないとき</th>
+<th>用語</th>
+<th>意味</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>1</td>
-<td>手元が最新か</td>
-<td><code>git fetch origin main</code> のあと、取り込んだ main の commit が <code>HEAD</code> の祖先か（<code>git merge-base --is-ancestor</code>）</td>
-<td>GitHub につながらない、origin がない</td>
+<td>台帳</td>
+<td>会議をまたいで正しくしていく情報。今は用語集（<code>用語</code>・<code>人名</code> のシート）と人と声の台帳（<code>private/voices/人の台帳.json</code>）</td>
 </tr>
 <tr>
-<td>2</td>
-<td>書き方（ruff）</td>
-<td>変えた py に <code>ruff check --select E4,E7,E9,F</code></td>
-<td>—</td>
+<td>候補</td>
+<td>会議を処理するたびにツールが出す、台帳に足す・直す案（用語集の追加候補、声の照合の候補）</td>
 </tr>
 <tr>
-<td>3</td>
-<td>使われていないコード（vulture）</td>
-<td><code>vulture src tools tests --ignore-names do_GET,do_POST,log_message</code> の結果のうち、変えた src・tools の py の行。「unused attribute」は見ない</td>
-<td>—</td>
+<td>未確認のまま</td>
+<td>記録者がまだ決めていない候補。台帳は変えず、候補として残す</td>
 </tr>
 <tr>
-<td>4</td>
-<td>テスト（pytest）</td>
-<td><code>python -m pytest -q tests</code>。設定値の直書きの検査（<code>tests/test_settings.py</code>）もここで流れる</td>
-<td>—</td>
-</tr>
-<tr>
-<td>5</td>
-<td>テスト（会議パターン）</td>
-<td><code>python tests/meeting_patterns/run_tests.py</code></td>
-<td>—</td>
-</tr>
-<tr>
-<td>6</td>
-<td>要件とテストの対応</td>
-<td>要件定義書・テスト指示書・<code>tests/**/*.py</code> を読む（下の「対応の見方」）</td>
-<td>—</td>
-</tr>
-<tr>
-<td>7</td>
-<td>実名と公開してよいか</td>
-<td>一時フォルダに <code>export_public.export</code> で書き出し、<code>export_public.check</code> をかける</td>
-<td>置き換え表（<code>private/公開用の置き換え表.tsv</code>）がない</td>
-</tr>
-<tr>
-<td>8</td>
-<td>説明書</td>
-<td><code>build_manual.main(一時フォルダ)</code> で作り直し、<code>&lt;div class="gen"&gt;</code>（作った日時）を除いて docs の2つと比べる</td>
-<td>—</td>
+<td>使わない</td>
+<td>台帳の行を消す代わりの状態（論理削除）。行と履歴は残り、戻せる</td>
 </tr>
 </tbody>
 </table>
-<p>「変えた py」は、取り込んだ main と今の作業フォルダの差（<code>git diff --name-only --diff-filter=d &lt;main&gt;</code>）と、git にまだ入れていないファイル（<code>git ls-files --others --exclude-standard</code>）のうち、<code>.py</code> で、今あるもの。main を取り込めなかったときは <code>HEAD</code> との差にする。</p>
-<h2>対応の見方（項目6）</h2>
-<ul>
-<li>要件：要件定義書の表の1列目にある <code>REQ-</code> の ID。</li>
-<li>テスト項目：テスト指示書の表で、1列目が <code>T-</code> の行。2列目の REQ-ID は、「REQ-M13〜M16・E09」のような続けた書き方を1つずつに開く。</li>
-<li>テストコード：<code>tests</code> の下の <code>def test_…</code> の名前に入っている <code>T_X00</code>（1つの関数に複数あってもよい）。</li>
-<li>仕様書：要件定義書の <code>## 番号.</code> の章の中に <code>(仕様書/&lt;名前&gt;.md)</code> のリンクがあり、<code>docs/design/仕様書/&lt;名前&gt;.md</code> があること。</li>
-<li>抜けていてよいもの：<code>KNOWN_GAPS</code>（ID と理由）。理由を書いてから足し、直したら消す。今は、未実装の画面（REQ-U09〜U11・U13・U14・U19）と、録音の範囲の中だけの処理（REQ-U28）、決定台帳の書き出し（T-M11〜M15・M18〜M20、GitHub Issue #5）、会議情報の残りの項目（T-M21〜M23）、テストコードがない理由が分からないもの（T-M24・T-M29・T-N03。ISSUE-057）。</li>
-</ul>
-<h2>設定と既定値（コードの中）</h2>
+<p>表 G-1 要件</p>
 <table>
 <thead>
 <tr>
-<th>名前</th>
-<th>値</th>
-<th>理由</th>
+<th>ID</th>
+<th>要件</th>
+<th>変更日</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>RUFF_SELECT</code></td>
-<td><code>E4,E7,E9,F</code></td>
-<td>文法の誤りと、使っていない import・変数。ruff の昔の既定と同じ</td>
+<td>REQ-G01</td>
+<td>台帳を育てる流れは、どの台帳でも次の4つにそろえる。(1) 会議を処理するたびにツールが候補を出す（用語集は⑦の <code>glossary_tool.py candidates</code>、声は照合）、(2) 記録者が統合アプリの画面で候補ごとに決める、(3) 決めたものだけを台帳に反映する、(4) 変えたことを履歴に残す</td>
+<td>2026/12/20</td>
 </tr>
 <tr>
-<td><code>VULTURE_IGNORE</code></td>
-<td><code>do_GET,do_POST,log_message</code></td>
-<td>画面の要求を受ける関数で、外から呼ばれる</td>
+<td>REQ-G02</td>
+<td>候補の確定は、画面に共通の部品で行う（REQ-U09）。候補ごとに、候補の中身・出た会議・AI のおすすめ・決め方・直す欄（正式表記・氏名など）を1行に並べる。決め方の初めの値は「未確認のまま」にし、AI のおすすめは、記録者が「AI のおすすめを選ぶ」を押したときだけ選ぶ。「未確認のまま」の候補は台帳も候補も変えずに残す。全部の候補を決めないと確定できない台帳（声。REQ-A04）では「未確認のまま」を出さず、初めの値を「選んでください」にして、残っていれば確定しない（初めから選んだ状態にして、押すだけで全部が登録されないようにする）。確定する人を入れられる（空なら「記録者」）</td>
+<td>2026/12/20</td>
 </tr>
 <tr>
-<td><code>KNOWN_GAPS</code></td>
-<td>上のとおり</td>
-<td><code>tests/test_settings.py</code> の固定値の一覧に、理由を書いてある</td>
+<td>REQ-G03</td>
+<td>台帳を変えたら、1件1行で <code>private/台帳の履歴.jsonl</code> に書き足す。項目は、日時・台帳・操作（足す・直す・消す・戻す・候補から足す など）・対象・会議・確定した人・前・後。前の行は書き換えない。それぞれの台帳の画面の下に、その台帳の履歴を新しい順に出す（読めない行は飛ばす）。履歴は GitHub に上げない</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-G04</td>
+<td>用語集の画面で、用語・人名の一覧（正式表記・意味・誤変換例・説明・状態）を見て、語を足す・直す・使わないにする（消す）・使うに戻すことができる。一覧は既定で使っている語だけを出し、切り替えると使わない語も出す。同じ正式表記（全角・半角、大文字・小文字の違いは同じとみなす）を使っている行があれば、足さない・その表記に直さない・戻さない（U306）。正式表記が空なら書かない。直す・消す・戻す行は、画面を開いたときの正式表記と今の正式表記が違えば（Excel で行が動いたなど）書かない（U306）。状態が空の行は、空のまま出す（Whisper に渡す語は確認済の行だけのため）。書く前に、今の用語集を <code>private/old/</code> に日時付きの名前で写す。Excel のほかのシート・セルは変えない。Excel で開いていて書けなければ、理由を出す（U305）</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-G05</td>
+<td>用語集の画面で、「候補」シートの未確認の追加候補を、文字起こしでの表記が同じものごとに1つにまとめて並べ、出た会議とその数を出す（次の会議で同じ候補が出ても、確認の手間を増やさない）。記録者は候補ごとに、登録先（用語・人名・不要）、正式表記、意味を決める。用語・人名にしたとき、「用語」「人名」のどちらかに同じ正式表記の使っている行があれば、新しい行を作らずに、その行の誤変換例に聞こえた表記を足す（もうあれば足さない）。なければ新しい行を「確認済」で足す。「不要」は用語集を変えない。決めた候補は、まとめた全部の行の「候補」シートに、登録先・正式表記・意味・確認（確認済）・確定した日と人を書く。決めた候補に、もう確定した候補や、正式表記のない用語・人名があれば、何も書かない（U306）</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-G06</td>
+<td>用語集で「使わない」にした語は、議事録の作成に渡す用語集（<code>glossary_tool.py dump</code>）、自己点検の誤変換の補正、Whisper に渡す語に使わない</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-G07</td>
+<td>人と声の台帳の画面で、人の一覧（ID・氏名・所属・役割・生の声とマイク越しの声の数・登録した会議の数・最後に登録した会議・状態）を見て、人を足す・直す（氏名・所属・役割。所属と役割は任意）・使わないにする（消す）・使うに戻すことができる。氏名が空、ほかの人と同じ氏名（「さん」「様」を除いて比べる）なら書かない（U306）。使わないにした人は、声の照合で比べる相手にせず、声の確認画面の名前の候補にも出さない。使わないにした人の氏名で声を確定しようとしたら、確定しない（先に使うに戻す）。声と履歴は残す。比べられる声のある、使っている人がいなければ、①〜③で声の照合をしない（画面で足しただけの人だけのとき。REQ-A10）</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-G08</td>
+<td>人と声の台帳の画面に、声の候補（照合の結果）がある会議を、未確認（候補より後に確定していない）を先にして一覧にする。会議を選ぶと、声ごとに、候補の氏名・状態・似ている度合い・注意と、その声の音声（その場で聞ける）を共通の部品で並べる。記録者は声ごとに「この人の声」か「使わない」と、氏名・音の種類を決める。「この人の声」にしても、別の人の声に近い区間（照合の印）はその人の声にしない（画面にそう出す）。全部の声を決めないと確定しない（U304）。確定は声の確認画面と同じ処理（<code>voice_review.confirm</code>）で行い、台帳への登録、話者対応表、話者の分け方を同じに直す。音声を1つずつ分けて選ぶとき、迷う発言を選ぶときは、声の確認画面（<code>voice_review.py</code>）を使う。画面で聞ける音声は、その会議の候補にある音声だけにする</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-G09</td>
+<td>本人の求めで声の録音を本当に消すとき（REQ-U10）は、人と声の台帳の画面で、だれの求めか（本人・本人の代理）を選び、元に戻せないことを確かめた印を付けて消す。その人の声の録音と、その声の特徴の控えを消し、台帳からその人の声を外す。声の候補に残る同じ発言の音声も消して候補から外す（画面で聞けず、確定し直しても登録されないように）。消した記録（日時・人の ID・録音のファイル名・求め・消した人）を <code>private/voices/声を消した記録.jsonl</code> に1件1行で書き足す。氏名と声は記録に残さない。人の行（ID・氏名）は残すので、要らなければ直すか使わないにする。印がない、求めが選べる値でない、消す声がないときは消さない（U306）</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-G10</td>
+<td>画面とコマンドは同じ関数を使う。用語集は <code>glossary_book.py list</code>（一覧）・<code>candidates</code>（未確認の候補）・<code>history</code>、人と声の台帳は <code>people_ledger.py list</code>・<code>pending</code>（声の候補がある会議）・<code>history</code> で、画面と同じ行を出す</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-G11</td>
+<td>この章の画面と処理は、この PC の中だけで動き、用語集・氏名・声を外に送らない。書くのは、用語集の Excel、<code>private/</code>（履歴・用語集の写し）、<code>private/voices/</code>（人の台帳・声・消した記録）、会議情報ファイルの話者対応表と文字起こしの話者（声を確定したとき。REQ-A09・A13）だけ</td>
+<td>2026/12/20</td>
 </tr>
 </tbody>
-</table></div></details><details id="spec-READMEと設計書" class="doc"><summary>仕様書：README と設計書</summary><div class="doc-body"><ul>
+</table>
+<h3>17.1 この章で扱わないこと（後で行う）</h3>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>扱う所</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>会議体の候補の確定を、統合アプリの会議体と保管の画面で、この共通の部品で行うこと</td>
+<td>GitHub Issue #35（今は会議体の候補の確認画面 <code>body_review.py</code>）</td>
+</tr>
+<tr>
+<td>決定・課題・TODO の食い違いの候補の確定</td>
+<td>GitHub Issue #5（決定台帳の読み書きができてから）</td>
+</tr>
+<tr>
+<td>文字起こしの作り話（無音や雑音から作られた文）の候補を確かめる画面</td>
+<td>GitHub Issue #1</td>
+</tr>
+<tr>
+<td>登録した語が、次の議事録で誤変換の補正に効いたかを確かめること</td>
+<td>GitHub Issue #34 に残す</td>
+</tr>
+<tr>
+<td>長く未確認のまま残った候補を知らせること</td>
+<td>候補がどれだけたまるかを見てから決める（今は、同じ候補を1つにまとめ、出た会議の数を出す）</td>
+</tr>
+</tbody>
+</table></section><section id="spec"><h2>仕様書</h2><details id="spec-READMEと設計書" class="doc"><summary>仕様書：README と設計書</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-K01〜K06（<a href="#requirements">要件定義書</a> 13章）</li>
 <li>対象：<code>README.md</code>、<code>docs/design/議事録作成ツール設計書.md</code>、確かめるテスト <code>tests/test_readme.py</code>。ツールの処理のコードは変えない</li>
 <li>テスト：T-K01〜T-K06（<a href="#tests">テスト指示書</a> 13章）</li>
@@ -3065,7 +3092,114 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>README のファイルの一覧に1行足す（消したときは行を消す）。</li>
 <li><code>src/</code> のファイルなら、設計書の「機能と資料の対応」の表と、「フォルダ構成」の図も直す。</li>
 <li><code>pytest tests/test_readme.py</code> で確かめる。CI でも毎回動く。</li>
-</ol></div></details><details id="spec-コードの整理" class="doc"><summary>仕様書：コードの整理</summary><div class="doc-body"><ul>
+</ol></div></details><details id="spec-pushの前の確認スクリプト" class="doc"><summary>仕様書：push の前の確認スクリプト</summary><div class="doc-body"><ul>
+<li>満たす要件：REQ-Q01〜Q09（<a href="#requirements">要件定義書</a> 12章）</li>
+<li>対象：<code>tools/check.py</code>（新規）、<code>.claude/skills/tool-manual/scripts/build_manual.py</code>（書き出し先を指定できるようにした）、<code>requirements-whisper.txt</code>・<code>.github/workflows/checks.yml</code>（ruff・vulture を入れる）、<code>CLAUDE.md</code>「push 前の見直し」</li>
+<li>テスト：T-Q01〜T-Q09（<a href="#tests">テスト指示書</a> 12章）</li>
+</ul>
+<h2>使い方</h2>
+<pre><code class="language-powershell">.venv\Scripts\python tools\check.py                 # 全部
+.venv\Scripts\python tools\check.py --list          # 項目の一覧
+.venv\Scripts\python tools\check.py --only 説明書   # 名前にこの語を含む項目だけ
+</code></pre>
+<p>出力：項目ごとに「合格／不合格／確かめられない」と、その下に理由の行。最後に1行のまとめ。1つでも不合格なら終了コード 1、確かめられない項目だけなら 0。</p>
+<h2>項目と確かめ方</h2>
+<table>
+<thead>
+<tr>
+<th>順</th>
+<th>項目</th>
+<th>確かめ方</th>
+<th>確かめられないとき</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>手元が最新か</td>
+<td><code>git fetch origin main</code> のあと、取り込んだ main の commit が <code>HEAD</code> の祖先か（<code>git merge-base --is-ancestor</code>）</td>
+<td>GitHub につながらない、origin がない</td>
+</tr>
+<tr>
+<td>2</td>
+<td>書き方（ruff）</td>
+<td>変えた py に <code>ruff check --select E4,E7,E9,F</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>3</td>
+<td>使われていないコード（vulture）</td>
+<td><code>vulture src tools tests --ignore-names do_GET,do_POST,log_message</code> の結果のうち、変えた src・tools の py の行。「unused attribute」は見ない</td>
+<td>—</td>
+</tr>
+<tr>
+<td>4</td>
+<td>テスト（pytest）</td>
+<td><code>python -m pytest -q tests</code>。設定値の直書きの検査（<code>tests/test_settings.py</code>）もここで流れる</td>
+<td>—</td>
+</tr>
+<tr>
+<td>5</td>
+<td>テスト（会議パターン）</td>
+<td><code>python tests/meeting_patterns/run_tests.py</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>6</td>
+<td>要件とテストの対応</td>
+<td>要件定義書・テスト指示書・<code>tests/**/*.py</code> を読む（下の「対応の見方」）</td>
+<td>—</td>
+</tr>
+<tr>
+<td>7</td>
+<td>実名と公開してよいか</td>
+<td>一時フォルダに <code>export_public.export</code> で書き出し、<code>export_public.check</code> をかける</td>
+<td>置き換え表（<code>private/公開用の置き換え表.tsv</code>）がない</td>
+</tr>
+<tr>
+<td>8</td>
+<td>説明書</td>
+<td><code>build_manual.main(一時フォルダ)</code> で作り直し、<code>&lt;div class="gen"&gt;</code>（作った日時）を除いて docs の2つと比べる</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>「変えた py」は、取り込んだ main と今の作業フォルダの差（<code>git diff --name-only --diff-filter=d &lt;main&gt;</code>）と、git にまだ入れていないファイル（<code>git ls-files --others --exclude-standard</code>）のうち、<code>.py</code> で、今あるもの。main を取り込めなかったときは <code>HEAD</code> との差にする。</p>
+<h2>対応の見方（項目6）</h2>
+<ul>
+<li>要件：要件定義書の表の1列目にある <code>REQ-</code> の ID。</li>
+<li>テスト項目：テスト指示書の表で、1列目が <code>T-</code> の行。2列目の REQ-ID は、「REQ-M13〜M16・E09」のような続けた書き方を1つずつに開く。</li>
+<li>テストコード：<code>tests</code> の下の <code>def test_…</code> の名前に入っている <code>T_X00</code>（1つの関数に複数あってもよい）。</li>
+<li>仕様書：要件定義書の <code>## 番号.</code> の章の中に <code>(仕様書/&lt;名前&gt;.md)</code> のリンクがあり、<code>docs/design/仕様書/&lt;名前&gt;.md</code> があること。</li>
+<li>抜けていてよいもの：<code>KNOWN_GAPS</code>（ID と理由）。理由を書いてから足し、直したら消す。今は、未実装の画面（REQ-U09〜U11・U13・U14・U19）と、録音の範囲の中だけの処理（REQ-U28）、決定台帳の書き出し（T-M11〜M15・M18〜M20、GitHub Issue #5）、会議情報の残りの項目（T-M21〜M23）、テストコードがない理由が分からないもの（T-M24・T-M29・T-N03。ISSUE-057）。</li>
+</ul>
+<h2>設定と既定値（コードの中）</h2>
+<table>
+<thead>
+<tr>
+<th>名前</th>
+<th>値</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RUFF_SELECT</code></td>
+<td><code>E4,E7,E9,F</code></td>
+<td>文法の誤りと、使っていない import・変数。ruff の昔の既定と同じ</td>
+</tr>
+<tr>
+<td><code>VULTURE_IGNORE</code></td>
+<td><code>do_GET,do_POST,log_message</code></td>
+<td>画面の要求を受ける関数で、外から呼ばれる</td>
+</tr>
+<tr>
+<td><code>KNOWN_GAPS</code></td>
+<td>上のとおり</td>
+<td><code>tests/test_settings.py</code> の固定値の一覧に、理由を書いてある</td>
+</tr>
+</tbody>
+</table></div></details><details id="spec-コードの整理" class="doc"><summary>仕様書：コードの整理</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-Y01〜Y09（<a href="#requirements">要件定義書</a> 14章）</li>
 <li>対象：<code>src/timecode.py</code>（新規）、<code>src/check_coverage.py</code>・<code>src/check_evidence.py</code>（md の読み分け）、<code>src/fill_gaps.py</code>（記録の説明）、<code>src/meeting_info.py</code>（録音の読み取り）、<code>src/errors.py</code>（出力の文字コード）、<code>src/run_pipeline.py</code>（本体の分け方）。時刻の変換を使うほかのファイル（<code>merge_speakers.py</code>・<code>transcribe.py</code>・<code>import_text.py</code>・<code>split_transcript.py</code>・<code>resume.py</code>・<code>speaker_samples.py</code>・<code>voice_review.py</code>・<code>diar_step_eval.py</code>）は、呼ぶ先を変えただけ</li>
 <li>テスト：T-Y01〜T-Y11（<a href="#tests">テスト指示書</a> 14章）。テストコードは <code>tests/test_code_cleanup.py</code></li>
@@ -3280,7 +3414,245 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>検査（<code>check</code>）は、公開用コピーに手元用があれば「手元用の説明書（GitHub に上げない）」で止める。前に GitHub に上げた手元用は、次の書き出しで <code>_stale</code> へ移る（REQ-E06）。</li>
 </ul>
 <h2>いつ作るか</h2>
-<p>md を1つでも変えたら、その作業の中で作り直す。2つは必ず一緒にできる（REQ-J06）。</p></div></details><details id="spec-会議データの保管と決定台帳" class="doc"><summary>仕様書：会議データの保管と決定台帳</summary><div class="doc-body"><ul>
+<p>md を1つでも変えたら、その作業の中で作り直す。2つは必ず一緒にできる（REQ-J06）。</p></div></details><details id="spec-会議のたびに確認して育てる仕組み" class="doc"><summary>仕様書：会議のたびに確認して育てる仕組み</summary><div class="doc-body"><ul>
+<li>満たす要件：REQ-G01〜G11、REQ-U09・U10（<a href="#requirements">要件定義書</a> 17章・10章）</li>
+<li>対象のコード：<code>src/ledger_review.py</code>（共通の決め方の読み取りと履歴）、<code>src/glossary_book.py</code>（用語集）、<code>src/people_ledger.py</code>（人と声の台帳）、<code>src/app.py</code>（<code>review_box</code>・<code>history_box</code>・<code>glossary_page</code>・<code>people_page</code>・<code>GET /clip</code>）、<code>src/voice_store.py</code>（人の状態 <code>in_use</code>）、<code>src/voice_match.py</code>・<code>src/voice_review.py</code>（使わない人を除く）、<code>src/glossary_tool.py</code>・<code>src/check_coverage.py</code>（使わない語を除く）</li>
+<li>テスト：T-G01〜T-G11（<a href="#tests">テスト指示書</a> 17章）、<code>tests/test_ledgers.py</code></li>
+</ul>
+<h2>流れ（REQ-G01）</h2>
+<table>
+<thead>
+<tr>
+<th>台帳</th>
+<th>1. 候補を出す</th>
+<th>2. 決める画面</th>
+<th>3. 反映する所</th>
+<th>4. 履歴</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>用語集</td>
+<td>⑦ <code>glossary_tool.py candidates</code>（「候補」シートに未確認で追記）と <code>recommend</code>（AI のおすすめ）</td>
+<td>統合アプリの「用語集」</td>
+<td>用語集の「用語」「人名」シートと「候補」シートの確認の列</td>
+<td><code>private/台帳の履歴.jsonl</code>（台帳＝用語集）</td>
+</tr>
+<tr>
+<td>人と声の台帳</td>
+<td>声の照合 <code>voice_match.py</code>（<code>private/voices/確認/&lt;会議&gt;/候補.json</code>）</td>
+<td>統合アプリの「人と声の台帳」（音声を1つずつ選ぶときは <code>voice_review.py</code>）</td>
+<td><code>private/voices/人の台帳.json</code>・<code>samples/</code>、会議情報の話者対応表、文字起こしの話者</td>
+<td><code>private/台帳の履歴.jsonl</code>（台帳＝人と声の台帳）。声の登録は今までどおり <code>人の台帳.json</code> の history にも残る</td>
+</tr>
+</tbody>
+</table>
+<h2>共通の部品（REQ-G02・U09）</h2>
+<ul>
+<li><code>app.review_box(view, items, op, choices, fields, required=False, button, **keep)</code> が、候補を1行ずつの表にしたフォームを作る。列は、候補（見出し・詳しく・音声など）、AI のおすすめ、決める（選ぶ欄）、直す欄（<code>fields</code>）。下に「確定する人」の欄。</li>
+<li>選ぶ欄の名前は <code>c:&lt;候補の ID&gt;</code>、直す欄は <code>&lt;欄&gt;:&lt;候補の ID&gt;</code>。選ぶ欄の先頭は値が空の行（<code>required</code> でなければ「未確認のまま」、<code>required</code> なら「選んでください」）で、初めはそれが選ばれている。<code>required</code> の台帳では、空が残ると確定しない。</li>
+<li>AI のおすすめが選べる値（<code>おすすめの値</code>）を持つ行があれば、「AI のおすすめを選ぶ」ボタンを出す。押すと、その値を選ぶ欄に入れるだけで、送るのは記録者が「確定」を押したとき。</li>
+<li>送られたフォームは <code>ledger_review.decisions(form, ids, fields)</code> で読む。今の候補の ID だけを見て、「未確認のまま」の候補は入れない。確定する人は <code>by_of(form)</code>（空なら「記録者」）。</li>
+</ul>
+<h2>履歴（REQ-G03）</h2>
+<p><code>private/台帳の履歴.jsonl</code> に、1件1行の JSON で書き足す（<code>ledger_review.append_history</code>）。</p>
+<pre><code>{&quot;日時&quot;: &quot;2026-12-20T10:00:00&quot;, &quot;台帳&quot;: &quot;用語集&quot;, &quot;操作&quot;: &quot;候補から足す&quot;, &quot;対象&quot;: &quot;用語：CloudOne&quot;, &quot;会議&quot;: &quot;20261201_定例&quot;, &quot;確定した人&quot;: &quot;記録者&quot;, &quot;前&quot;: &quot;&quot;, &quot;後&quot;: &quot;CloudOne&quot;}
+</code></pre>
+<p>操作は、足す・直す・消す（使わない）・戻す・候補から足す・誤変換例を足す・不要にする・声を確定・声を使わない・声の録音を消す。<code>read_history(private, 台帳, limit)</code> は新しい順に返し、読めない行は飛ばす。画面には50件まで出す。</p>
+<h2>用語集（REQ-G04〜G06）</h2>
+<p>用語集の Excel（<code>paths.GLOSSARY</code>）の「用語」「人名」シートの列は、No.・正式表記・意味（読み・所属）・誤変換例・説明・状態（<code>glossary_book</code> の <code>NO</code>〜<code>STATE</code>。<code>setting.py</code>・<code>check_coverage.py</code>・<code>glossary_tool.py</code> と同じ並び）。状態は「確認済」か「使わない」（空は、画面では空のまま出し、dump・自己点検では使う。Whisper には確認済だけを渡す）。</p>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>関数</th>
+<th>すること</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一覧</td>
+<td><code>entries(path)</code></td>
+<td>正式表記のある行を、シート・Excel の行・各列・状態で返す。画面は既定で使わない語を除き、<code>all=1</code> で全部</td>
+</tr>
+<tr>
+<td>足す</td>
+<td><code>add(sheet, 正式表記, 意味, 誤変換例, 説明, by, path, private)</code></td>
+<td>同じ正式表記（NFKC と大文字・小文字をそろえて比べる）の使っている行が「用語」「人名」のどちらかにあれば U306。No. は最大＋1、状態は確認済</td>
+</tr>
+<tr>
+<td>直す</td>
+<td><code>edit(行の ID, …)</code></td>
+<td>行の ID は <code>シート:Excel の行:正式表記</code>（<code>key_of</code>）。今のその行の正式表記が違えば U306（画面を開いた後に行が動いたとき）。ほかの使っている行と同じ正式表記なら U306。変わらなければ書かない</td>
+</tr>
+<tr>
+<td>消す・戻す</td>
+<td><code>set_state(行の ID, 状態, …)</code></td>
+<td>状態の列だけを変える。戻すとき、同じ正式表記の使っている行があれば U306</td>
+</tr>
+<tr>
+<td>候補の一覧</td>
+<td><code>pending(path)</code></td>
+<td>「候補」シートの確認が「確認済」でない行を、文字起こしでの表記（NFKC・大文字小文字をそろえる）ごとにまとめる。ID は最初の行の <code>C&lt;行&gt;</code>。出た会議は「出典」の <code>output_MeetingMinutes/&lt;名前&gt;/…</code> の <code>&lt;名前&gt;</code></td>
+</tr>
+<tr>
+<td>候補の確定</td>
+<td><code>confirm(picked, by, path, private)</code></td>
+<td>下の表。全部の候補を先に確かめ、1つでも外れていれば何も書かない</td>
+</tr>
+</tbody>
+</table>
+<p>候補の確定（REQ-G05）</p>
+<table>
+<thead>
+<tr>
+<th>決め方</th>
+<th>用語集</th>
+<th>「候補」シート（まとめた全部の行）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>用語・人名で、「用語」「人名」のどちらかに同じ正式表記の使っている行がある</td>
+<td>その行の誤変換例に、聞こえた表記を「、」で足す（もうあるか、正式表記と同じなら足さない）</td>
+<td>登録先・正式表記（確認後）・意味・確認＝確認済・修正・コメント＝「画面で確定（日付、確定した人）」</td>
+</tr>
+<tr>
+<td>用語・人名で、同じ行がない</td>
+<td>新しい行（No.・正式表記・意味・誤変換例＝聞こえた表記（正式表記と同じなら空）・説明＝「&lt;出た会議&gt;の候補から登録」・確認済）</td>
+<td>同上</td>
+</tr>
+<tr>
+<td>不要</td>
+<td>変えない</td>
+<td>同上（登録先＝不要）</td>
+</tr>
+<tr>
+<td>未確認のまま</td>
+<td>変えない</td>
+<td>変えない</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>書く前に <code>save_book</code> が、今の用語集を <code>private/old/&lt;名前&gt;_&lt;日時&gt;.xlsx</code> に写す（同じ秒なら <code>_2</code> を付ける）。書けなければ（Excel で開いているなど）U305。</li>
+<li>画面の操作は同時に1つずつ（<code>threading.Lock</code>）。</li>
+<li>使わない語（REQ-G06）：<code>glossary_tool.dump</code>（④に渡す用語集）と <code>check_coverage.load_glossary</code>（自己点検の誤変換の補正）は状態が「使わない」の行を飛ばす。Whisper に渡す語（<code>setting.whisper_hotwords</code>）は、もともと確認済の行だけを使う。</li>
+</ul>
+<h2>人と声の台帳（REQ-G07〜G09）</h2>
+<p>人の台帳の人に、任意の <code>org</code>（所属）・<code>role</code>（役割）・<code>state</code>（状態。ないときは「使う」）を足す。前の台帳はそのまま読める。</p>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>関数</th>
+<th>すること</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一覧</td>
+<td><code>people(voices)</code></td>
+<td>ID・氏名・所属・役割・生の声とマイク越しの声の数・登録した会議の数・最後に登録した会議（会議の名前が最も後のもの）・状態</td>
+</tr>
+<tr>
+<td>足す</td>
+<td><code>add(氏名, 所属, 役割, by, voices, private)</code></td>
+<td>氏名は「さん」「様」を除く（<code>clean_name</code>）。空、またはほかの人と同じ氏名なら U306。ID は <code>P</code> と最大の番号＋1 の3桁</td>
+</tr>
+<tr>
+<td>直す</td>
+<td><code>edit(人の ID, 氏名, 所属, 役割, …)</code></td>
+<td>同じ氏名の確かめは足すときと同じ。登録した声はそのまま</td>
+</tr>
+<tr>
+<td>消す・戻す</td>
+<td><code>set_state(人の ID, 状態, …)</code></td>
+<td>状態を「使わない」「使う」にする。戻すとき、同じ氏名の使っている人がいれば U306</td>
+</tr>
+<tr>
+<td>声の候補の一覧</td>
+<td><code>reviews(voices)</code></td>
+<td><code>確認/&lt;会議&gt;/候補.json</code> のある会議。候補より後の時刻の <code>結果_*.json</code> があれば確定済、なければ未確認。未確認を先に</td>
+</tr>
+<tr>
+<td>声の確定</td>
+<td><code>confirm_voices(会議, picked, by, voices, input_dir, private)</code></td>
+<td>下の手順</td>
+</tr>
+<tr>
+<td>声の録音を消す</td>
+<td><code>erase_voices(人の ID, 求め, 確かめ, by, voices, private)</code></td>
+<td>下の手順</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>使わない人（<code>voice_store.in_use</code> が偽）は、<code>voice_match.reference_vectors</code>（照合で比べる相手）と、<code>voice_review.py</code> の名前の候補から除く。<code>voice_store.register</code> は、使わない人の氏名に声を足す答えがあれば、何も書かずに止める（U304）。</li>
+<li><code>run_pipeline.py</code> は、使っている人のうち声のある人がいなければ、声の照合の工程を足さない。</li>
+</ul>
+<p>声の確定（REQ-G08）</p>
+<ol>
+<li>画面は、会議を選ぶと（<code>v=&lt;会議&gt;</code>）、<code>候補.json</code> の声ごとに、見出し（候補の氏名か「名前の分からない声」・声の ID・状態）、似ている度合い、注意、音声（<code>GET /clip</code>。区間の時刻・別の人に近い区間の印・文字起こしの先頭120字）を <code>review_box(required=True)</code> で並べる。直す欄は氏名（初めは候補の氏名）と音の種類（初めは推定）。</li>
+<li>送られたら、全部の声が「この人の声」（use）か「使わない」（skip）に決まっているかを確かめ、決まっていなければ U304。</li>
+<li>声ごとに、その声の音声を全部 use か skip にした答えを作り（use でも、別の人に近い区間 <code>suspect</code> は skip）、<code>voice_review.confirm(voices, 録音, 候補, 答え)</code> を呼ぶ。録音は <code>input/&lt;会議&gt;.&lt;録音の拡張子&gt;</code>（なければ <code>input/&lt;会議&gt;.m4a</code> とみなす。会議情報ファイルの場所を決めるため）。名前のない use は U304。</li>
+<li>声ごとに履歴を残す（声を確定・声を使わない）。
+- <code>GET /clip</code> は、その会議の <code>候補.json</code> にある音声の名前のときだけ <code>確認/&lt;会議&gt;/clips/</code> から返し、ほかは 404。会議の名前は、候補のある会議の一覧にあるときだけ使う（フォルダの外を読まない）。</li>
+</ol>
+<p>声の録音を消す（REQ-G09）</p>
+<ol>
+<li>確かめの印（<code>sure</code>）がない、求めが「本人」「本人の代理」でない、その人に声がないときは U306。</li>
+<li>その人の声のファイル名と、声の候補（その声を登録した会議の <code>候補.json</code>）のうち同じ発言（<code>same_part</code>）の音声を集め、候補からその音声を外して書き直す。<code>特徴.json</code> からその声の特徴を除き、台帳のその人の <code>samples</code> を空にする。</li>
+<li>声のファイルを消し、<code>声を消した記録.jsonl</code> に1件1行で書き足す：<code>{"日時", "人のID", "録音"（ファイル名）, "求め", "消した人"}</code>。氏名と声は入れない。</li>
+<li>履歴に「声の録音を消す」（前：消した件数）を残す。
+- ほかの台帳の操作と違い、この操作だけはファイルを移さずに消す（REQ-U10。本人の求めに応えるため）。</li>
+</ol>
+<h2>書く場所（REQ-G11）</h2>
+<table>
+<thead>
+<tr>
+<th>場所</th>
+<th>書くもの</th>
+<th>GitHub</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>用語集の Excel（<code>paths.GLOSSARY</code>）</td>
+<td>用語・人名の行、「候補」シートの確認の列</td>
+<td>上げない（社内の情報を含む）</td>
+</tr>
+<tr>
+<td><code>private/台帳の履歴.jsonl</code></td>
+<td>台帳の変更の履歴</td>
+<td>上げない</td>
+</tr>
+<tr>
+<td><code>private/old/</code></td>
+<td>書く前の用語集の写し</td>
+<td>上げない</td>
+</tr>
+<tr>
+<td><code>private/voices/</code></td>
+<td>人の台帳・声・特徴の控え・確定の結果・声を消した記録</td>
+<td>上げない</td>
+</tr>
+<tr>
+<td><code>input/&lt;会議&gt;.会議情報.txt</code>、<code>transcripts/&lt;会議&gt;/</code></td>
+<td>声を確定したときの話者対応表と話者の分け方（<code>voice_review.confirm</code>。REQ-A09・A13）</td>
+<td>上げない</td>
+</tr>
+</tbody>
+</table>
+<h2>コマンド（REQ-G10）</h2>
+<pre><code>.venv/Scripts/python src/glossary_book.py list         # 用語・人名の一覧（使わない行も）
+.venv/Scripts/python src/glossary_book.py candidates   # 未確認の追加候補（同じ表記をまとめたもの）
+.venv/Scripts/python src/glossary_book.py history      # 用語集の変更の履歴
+.venv/Scripts/python src/people_ledger.py list         # 人の一覧
+.venv/Scripts/python src/people_ledger.py pending      # 声の候補がある会議の一覧
+.venv/Scripts/python src/people_ledger.py history      # 人と声の台帳の変更の履歴
+</code></pre>
+<p>出力は画面の一覧と同じ列の、タブ区切り（<code>ledger_review.print_rows</code>）。</p></div></details><details id="spec-会議データの保管と決定台帳" class="doc"><summary>仕様書：会議データの保管と決定台帳</summary><div class="doc-body"><ul>
 <li>状態：保管・移動・管理台帳と外枠の守りは<strong>実装済み</strong>（2026/12/14）。決定台帳への書き出しと食い違いの候補（処理の流れの 5〜7）は<strong>未実装</strong>（GitHub Issue #5）。約束の検査（下の「約束の検査（Alloy）」）は<strong>実装済み</strong>（GitHub Issue #29）。★の所は要件定義書 2.7 の未決事項で決まる</li>
 <li>満たす要件：REQ-M01〜M10、M11〜M20・M24・M29（未実装）、M25〜M28、M21〜M23（一部）、M31〜M34、M41〜M45、M51〜M59、E04（<a href="#requirements">要件定義書</a> 2章・1章）</li>
 <li>テスト項目：T-M01〜T-M33（T-M19・T-M20・T-M24〜T-M30 を含む）、T-M41〜T-M55、T-M81〜T-M88（<a href="#tests">テスト指示書</a> 2章）、<code>tests/test_archive.py</code>・<code>tests/test_alloy.py</code></li>
@@ -4897,7 +5269,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <p>上から、このツールについて（目的・位置づけ・議事録の叩きを作るまでの使い方。<code>app.ABOUT</code>。作るのは議事録の叩きだと書く）、画面（その役割のメニューにある画面のうちホームを除く全部を、名前・説明・作成中の印付きのタイルで。メニューと同じ <code>menu</code> から作る）、保管されている会議の一覧の順に出す。</p>
 <p>保管場所（<code>MeetingMinutesFiles/</code>）の会議を、日付の順に一覧にする。列は、会議体・日付・会議名・会議の区分・会議パターン・参加者・議事録（Word があるか）。保管場所がないとき、会議がないときは「保管されている会議はありません」と出す。サンプル・ひな形は出さない（<code>archive.meetings</code> と同じ）。</p>
 <h2>画面が読む場所</h2>
-<p><code>app.Places</code>（保管場所・<code>transcripts/</code>・<code>output_MeetingMinutes/</code>・<code>setting/setting.xlsx</code>）にまとめ、画面の中身を作る関数に渡す。テストでは一時フォルダに差し替える。表は <code>app.table</code>（列の名前と、セルの見せ方。既定は文字をそのまま出す）で作る。フォームの合言葉・役割・画面の ID と、保存した結果の知らせは <code>app.View</code> で渡す。</p>
+<p><code>app.Places</code>（保管場所・<code>transcripts/</code>・<code>output_MeetingMinutes/</code>・<code>setting/setting.xlsx</code>・<code>input/</code>・<code>logs/</code>・用語集・<code>private/voices/</code>・<code>private/</code>）にまとめ、画面の中身を作る関数に渡す。テストでは一時フォルダに差し替える。表は <code>app.table</code>（列の名前と、セルの見せ方。既定は文字をそのまま出す）で作る。フォームの合言葉・役割・画面の ID と、保存した結果の知らせは <code>app.View</code> で渡す。</p>
 <h2>録音ステータス確認（REQ-U15）</h2>
 <ul>
 <li><code>run_status.overview</code> が、<code>transcripts/*/*.status.json</code> を1件ずつ <code>RunStatus.peek</code>（読むだけ。読めない記録も <code>old/</code> に動かさない）で読み、<code>run_status.summary</code> で1行にする。</li>
@@ -4979,6 +5351,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <li>見るだけで、ファイルを書かない。直す・置き換えの候補の確定は、決定台帳の読み書き（GitHub Issue #5）ができてから足す。</li>
 <li>コマンド：<code>archive.py decisions [--body] [--kind] [--status]</code>（同じ関数。状態を書かなければすべて）。</li>
 </ul>
+<h2>用語集・人と声の台帳（REQ-U09・U10）</h2>
+<p><a href="会議のたびに確認して育てる仕組み.md">会議のたびに確認して育てる仕組み</a>に書く。候補を確定する共通の部品は <code>app.review_box</code>、履歴は <code>app.history_box</code>。人と声の台帳で聞く声の音声は <code>GET /clip?t=&amp;m=&lt;会議&gt;&amp;f=&lt;音声&gt;</code>。</p>
 <h2>文字の出し方（REQ-U07）</h2>
 <p>画面に出す文字は、すべて <code>html.escape</code> を通す。</p>
 <h2>コマンド（REQ-U02）</h2>
@@ -4995,9 +5369,11 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 .venv/Scripts/python src/minutes_check.py list  # 議事録の確認と同じ一覧
 .venv/Scripts/python src/minutes_check.py docx &lt;名前&gt;  # 叩きから Word を出し直す
 .venv/Scripts/python src/archive.py decisions --status 有効  # 決定・課題・TODO と同じ一覧
+.venv/Scripts/python src/glossary_book.py list      # 用語集と同じ一覧（candidates・history もある）
+.venv/Scripts/python src/people_ledger.py list      # 人と声の台帳と同じ一覧（pending・history もある）
 </code></pre>
 <h2>置き場所（REQ-U08）</h2>
-<p>アプリが書くのは、設定と通知先の保存（<code>setting/setting.xlsx</code> と、前の Excel を写す <code>setting/old/</code>）と、会議体と保管の画面の操作（保管場所の中身：会議体の定義・会議の移動・台帳と履歴）と、新しい会議・録音の範囲の編集（<code>input/</code> の録音・テキストと会議情報ファイル、<code>logs/</code> の一括実行のログ）と、議事録の確認（<code>output_MeetingMinutes/&lt;名前&gt;/</code> の叩きの保存と、前の叩きを移す <code>evidence_log/old/</code>、Word の出し直し）だけ。保管場所の中身は GitHub に上げない（REQ-M02）。<code>setting/old/</code> は公開用コピーの許可リストにないので GitHub に上がらない。外に送る処理はない（ブラウザとの通信は <code>127.0.0.1</code> の中だけ）。</p></div></details><details id="spec-話者分離のモデルの選択" class="doc"><summary>仕様書：話者分離のモデルの選択</summary><div class="doc-body"><ul>
+<p>アプリが書くのは、設定と通知先の保存（<code>setting/setting.xlsx</code> と、前の Excel を写す <code>setting/old/</code>）と、会議体と保管の画面の操作（保管場所の中身：会議体の定義・会議の移動・台帳と履歴）と、新しい会議・録音の範囲の編集（<code>input/</code> の録音・テキストと会議情報ファイル、<code>logs/</code> の一括実行のログ）と、議事録の確認（<code>output_MeetingMinutes/&lt;名前&gt;/</code> の叩きの保存と、前の叩きを移す <code>evidence_log/old/</code>、Word の出し直し）と、用語集・人と声の台帳の画面の操作（<a href="会議のたびに確認して育てる仕組み.md">会議のたびに確認して育てる仕組み</a>の「書く場所」）だけ。保管場所の中身は GitHub に上げない（REQ-M02）。<code>setting/old/</code> は公開用コピーの許可リストにないので GitHub に上がらない。外に送る処理はない（ブラウザとの通信は <code>127.0.0.1</code> の中だけ）。</p></div></details><details id="spec-話者分離のモデルの選択" class="doc"><summary>仕様書：話者分離のモデルの選択</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-D01〜D06（<a href="#requirements">要件定義書</a> 5章）</li>
 <li>対象のコード：<code>src/setting.py</code>、<code>src/run_pipeline.py</code>、<code>src/diarize.py</code>、<code>src/diar_timing.py</code></li>
 <li>テスト：T-D01〜T-D07（<a href="#tests">テスト指示書</a> 5章）、<code>tests/test_diar_model.py</code></li>
@@ -5466,7 +5842,8 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.32（2026/12/20。9章に T-R24 を追加し、T-R23 の結果を記録（GitHub Issue #89・#73））</li>
+<li>版数：Ver1.33（2026/12/20。17章に会議のたびに確認して育てる仕組みの T-G01〜T-G11 を追加し、10章の T-U09 を変更（GitHub Issue #36・#34・#101））</li>
+<li>前の版：Ver1.32（2026/12/20。9章に T-R24 を追加し、T-R23 の結果を記録（GitHub Issue #89・#73））</li>
 <li>前の版：Ver1.31（2026/12/20。16章に閉じ忘れの Issue の確認の T-X01〜T-X07 を追加（GitHub Issue #106））</li>
 <li>前の版：Ver1.30（2026/12/20。15章に課題の書き方と共有の T-L01〜T-L04 を追加（GitHub Issue #93・#18））</li>
 <li>前の版：Ver1.29（2026/12/20。10章の T-U31 で REQ-U14（議事録の作成はスキルで行う）も確かめるように変更（GitHub Issue #97））</li>
@@ -6976,7 +7353,7 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tbody>
 </table>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35）。REQ-U09〜U12・U14・U19 と、REQ-U13 のポップアップとメールの送信は未実装のため、できたときにテスト項目を足す。設定を変えるテストは、一時フォルダに写した <code>setting.xlsx</code> を使い、リポジトリの <code>setting/setting.xlsx</code> は変えない。</p>
+<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35）。REQ-U11・U12・U19 と、REQ-U13 のポップアップとメールの送信は未実装のため、できたときにテスト項目を足す。REQ-U09・U10（候補の確定の共通の部品と論理削除）は 17章の T-G01〜T-G11 で確かめる。設定を変えるテストは、一時フォルダに写した <code>setting.xlsx</code> を使い、リポジトリの <code>setting/setting.xlsx</code> は変えない。</p>
 <table>
 <thead>
 <tr>
@@ -7049,7 +7426,7 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>REQ-U08</td>
 <td>Agent</td>
 <td><code>src/app.py</code>・<code>src/app_screens.py</code> と、画面から呼ぶ <code>setting.save</code>・<code>archive.new_body</code>・<code>archive.move</code>・<code>new_meeting</code>・<code>minutes_check</code> を読む</td>
-<td>外の宛先に送る処理がない（④で起動する Claude Code が文字を Claude に送るのは除く。そのとき録音のファイルを渡さず、許す操作がファイルの読み書きと <code>.venv</code> の Python だけ）。ファイルを書くのは、設定の保存（<code>setting/setting.xlsx</code> と <code>setting/old/</code>）、保管場所の中身（会議体・会議の移動・台帳）、<code>input/</code> の録音・テキストと会議情報、<code>logs/</code> の一括実行と④のログ、<code>transcripts/&lt;名前&gt;/</code> の④の実行の記録、<code>output_MeetingMinutes/&lt;名前&gt;/</code> の叩きの保存（前の叩きは <code>evidence_log/old/</code>）と Word の出し直しだけ</td>
+<td>外の宛先に送る処理がない（④で起動する Claude Code が文字を Claude に送るのは除く。そのとき録音のファイルを渡さず、許す操作がファイルの読み書きと <code>.venv</code> の Python だけ）。ファイルを書くのは、設定の保存（<code>setting/setting.xlsx</code> と <code>setting/old/</code>）、保管場所の中身（会議体・会議の移動・台帳）、<code>input/</code> の録音・テキストと会議情報、<code>logs/</code> の一括実行と④のログ、<code>transcripts/&lt;名前&gt;/</code> の④の実行の記録、<code>output_MeetingMinutes/&lt;名前&gt;/</code> の叩きの保存（前の叩きは <code>evidence_log/old/</code>）と Word の出し直し、17章の T-G10 の場所（用語集・<code>private/</code>・<code>private/voices/</code>）だけ</td>
 </tr>
 <tr>
 <td>T-U10</td>
@@ -7640,6 +8017,98 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>自動</td>
 <td>gh が失敗する・gh がない・答えが JSON でない・答えが一覧でない状態で動かす</td>
 <td>「確かめられない」と理由が出て、終了コードが 1</td>
+</tr>
+</tbody>
+</table>
+<h2>17. 会議のたびに確認して育てる仕組み（GitHub Issue #36・#34・#101）</h2>
+<p>テストコード：<code>tests/test_ledgers.py</code>（T-G01〜T-G09）。用語集・人の台帳・声の候補は、一時フォルダに架空のものを作って確かめ、手元の用語集と声は使わない。</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>要件</th>
+<th>種類</th>
+<th>確かめ方</th>
+<th>合格の条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T-G01</td>
+<td>REQ-G01・G02・U09</td>
+<td>自動</td>
+<td>共通の部品で、決めた候補・「未確認のまま」の候補・送られていない候補の入ったフォームを読む。部品の HTML を、全部を決めなくてよい台帳と、全部を決める台帳（声）で作る。候補の文に <code>&lt;b&gt;</code> を入れる</td>
+<td>決めた候補だけが読まれ、欄の前後の空白が除かれる。確定する人が空なら「記録者」。HTML では決め方の初めの値が「未確認のまま」で、AI のおすすめは選んだ状態にならず「AI のおすすめを選ぶ」で選べる。全部を決める台帳では「未確認のまま」がなく、初めの値が「選んでください」。文はタグとして動かない</td>
+</tr>
+<tr>
+<td>T-G02</td>
+<td>REQ-G03</td>
+<td>自動</td>
+<td>履歴を2件書き足し、間に読めない行を入れて読む。台帳で絞り込む。履歴のファイルがないときも読む</td>
+<td>新しい順に、日時・台帳・操作・対象・会議・確定した人・前・後が出る。読めない行は飛ばし、前の行は書き換わらない。絞り込むとその台帳だけ。ファイルがなければ空</td>
+</tr>
+<tr>
+<td>T-G03</td>
+<td>REQ-G04・U10</td>
+<td>自動</td>
+<td>架空の用語集で用語集の画面を開く（既定と、使わない語も出す）。画面から語を足す・直す・使わないにする・戻す。同じ語、全角・半角だけ違う語、空の正式表記、ない行、画面を開いた後に別の語になった行も送る</td>
+<td>既定では使わない語が出ず、切り替えると出る。足した行は確認済で入り、直した値が入り、状態が使わない・確認済に変わる（行は残る）。受け付けない送信は U306 で、用語集が変わらない。ほかのシートは変わらない。書くたびに前の用語集が <code>private/old/</code> に残る。履歴に操作と確定した人が残り、画面に出る</td>
+</tr>
+<tr>
+<td>T-G04</td>
+<td>REQ-G05</td>
+<td>自動</td>
+<td>同じ表記が2つの会議に出た候補・人名・不要・決めない候補のある「候補」シートで、画面を開いて確定する。何も決めずに確定、正式表記のない用語、もう確定した候補も送る。既にある人名と同じ正式表記で確定する</td>
+<td>同じ表記は1つにまとまり、出た会議の数が2。決めた候補だけが反映され、決めない候補は未確認のまま残る。用語は新しい行で入り、誤変換例に聞こえた表記が入る。既にある行と同じ正式表記なら、もう一方のシートの行でも、新しい行を作らず誤変換例に足す（もうあれば足さない）。まとめた全部の行に登録先・確認済・確定した人が書かれる。受け付けない送信では用語集が変わらない（U306）</td>
+</tr>
+<tr>
+<td>T-G05</td>
+<td>REQ-G06</td>
+<td>自動</td>
+<td>使わない語のある用語集で、議事録の作成に渡す用語集・自己点検の補正・Whisper に渡す語を作る</td>
+<td>どれにも使わない語が入らず、確認済の語は入る</td>
+</tr>
+<tr>
+<td>T-G06</td>
+<td>REQ-G07・U10</td>
+<td>自動</td>
+<td>人と声の台帳の画面で人を足す（所属に <code>&lt;b&gt;</code>）、直す、使わないにする、戻す。同じ氏名・空の氏名・「様」付きの同じ氏名も送る。使わないにした人と戻した人で照合の比べる相手を作る。使わないにした人の氏名で声を確定する。声のない人だけ・使わない人だけの台帳で①〜③を流す（T-A10 の中）</td>
+<td>足した人に新しい ID が付き、所属・役割が入る。文はタグとして動かない。受け付けない送信は U306 で、台帳が変わらない。使わないにしても声は残り、照合の比べる相手から外れ、戻すと入る。使わない人の氏名では確定せず（U304）台帳が変わらない。声のない人・使わない人だけなら声の照合を起動しない。履歴に残る</td>
+</tr>
+<tr>
+<td>T-G07</td>
+<td>REQ-G08</td>
+<td>自動</td>
+<td>声の候補のある会議（迷う声・新しい声）で画面を開き、音声を取り出す。候補にない音声・会議の外を指す名前・合言葉の違う取り出し、ない会議も開く。声を一部だけ決めて確定、名前のない「この人の声」、全部決めて確定する</td>
+<td>会議が未確認で出て、声ごとに候補・注意・音声が出て、「未確認のまま」がない。候補の音声だけが取り出せ、ほかは 404、ない会議は U101。一部だけ・名前なしは U304 で台帳が変わらない。全部決めると、この人の声だけが選んだ種類で登録され（別の人に近い区間は入らない）、話者対応表に氏名が入り、会議が確定済になり、履歴に残る</td>
+</tr>
+<tr>
+<td>T-G08</td>
+<td>REQ-G09</td>
+<td>自動</td>
+<td>確かめの印なし、選べない求め、正しい指定で、声の録音を消す。消した後にもう一度消す</td>
+<td>印なし・選べない求めでは消さない（U306）。正しい指定では録音のファイルと特徴の控えが消え、台帳からその人の声が外れ、消した記録に日時・人の ID・録音・求め・消した人だけが入り、氏名が入らない。もう声がなければ U306。声の候補に残る同じ発言の音声も消え、候補から外れ、取り出すと 404</td>
+</tr>
+<tr>
+<td>T-G09</td>
+<td>REQ-G10・U02</td>
+<td>自動</td>
+<td>コマンドの <code>glossary_book.py list</code>・<code>candidates</code> と <code>people_ledger.py list</code>・<code>pending</code> を流し、画面と比べる</td>
+<td>一覧（list・pending）の見出しが画面の表の見出しと同じで、出た行の値が画面にも出る。候補（candidates）は、出た値が画面の確定の部品にも出る</td>
+</tr>
+<tr>
+<td>T-G10</td>
+<td>REQ-G11</td>
+<td>Agent</td>
+<td><code>src/ledger_review.py</code>・<code>src/glossary_book.py</code>・<code>src/people_ledger.py</code> と、<code>src/app.py</code> の用語集・人と声の台帳の画面を読む</td>
+<td>外に送る処理がない。書くのは用語集の Excel、<code>private/</code> の履歴と用語集の写し、<code>private/voices/</code> の人の台帳・声・特徴の控え・消した記録、声の確定で <code>voice_review.confirm</code> が書く所（会議情報の話者対応表、文字起こしの話者、確定の結果）だけ。ファイルを消すのは、本人の求めで声の録音を消すときだけ</td>
+</tr>
+<tr>
+<td>T-G11</td>
+<td>REQ-G02・G04・G05・G07〜G09</td>
+<td>人</td>
+<td>記録者が自分の PC で、用語集の画面で議事録の後の候補を確定し、語を直して使わないにし、人と声の台帳の画面で会議の声を聞いて確定し、人の所属を入れる</td>
+<td>画面だけで、候補の確定と台帳の直しができ、履歴で何をしたか分かる。Excel を開いて、用語集に入っていることを確かめられる</td>
 </tr>
 </tbody>
 </table></section><section id="patterns"><h2>要件定義書（会議パターン）</h2><ul>
@@ -9339,6 +9808,12 @@ MeetingMinutesFiles/&lt;会議体&gt;/&lt;会議&gt;/ ＋ 決定台帳（決定�
 <td>要件定義書 15章</td>
 <td><a href="#spec-課題の書き方と共有">課題の書き方と共有</a></td>
 <td><code>.claude/skills/issue/</code>（<code>tests/test_issue_rules.py</code>）</td>
+</tr>
+<tr>
+<td>会議のたびに確認して育てる仕組み（用語集・人と声の台帳）</td>
+<td>要件定義書 17章</td>
+<td><a href="#spec-会議のたびに確認して育てる仕組み">会議のたびに確認して育てる仕組み</a></td>
+<td><code>src/ledger_review.py</code>、<code>src/glossary_book.py</code>、<code>src/people_ledger.py</code>（<code>tests/test_ledgers.py</code>）</td>
 </tr>
 <tr>
 <td>閉じ忘れの Issue の確認</td>

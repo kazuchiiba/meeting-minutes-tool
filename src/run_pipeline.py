@@ -105,7 +105,7 @@ from setting import (
     whisper_hotwords,
 )
 from suspect import options as suspect_options
-from voice_store import VOICES, load_ledger
+from voice_store import VOICES, in_use, load_ledger
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -374,7 +374,7 @@ def build_steps(job: Job, speakers: int | None, timing: dict) -> list[tuple[str,
     ]
     if voice_match_enabled(values):
         try:
-            people = load_ledger(VOICES)["people"]
+            people = [p for p in load_ledger(VOICES)["people"] if in_use(p) and p["samples"]]  # 比べられる声がある人（REQ-A10・G07）
         except (OSError, ValueError) as e:
             people = []
             print(f"{VOICE}：人の台帳を読めないので行いません（{e}）", flush=True)

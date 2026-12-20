@@ -30,6 +30,11 @@ def ledger_path(voices: Path) -> Path:
     return voices / "人の台帳.json"
 
 
+def features_path(voices: Path) -> Path:
+    """登録した声の特徴の控え（計算し直さないため。voice_match が書き、声の録音を消すときに除く）。"""
+    return voices / "特徴.json"
+
+
 def review_dir(voices: Path, meeting: str) -> Path:
     return voices / "確認" / meeting
 
@@ -48,6 +53,14 @@ def write_json(path: Path, data) -> None:
 
 def load_ledger(voices: Path) -> dict:
     return read_json(ledger_path(voices), {"people": [], "history": []})
+
+
+IN_USE, UNUSED = "使う", "使わない"  # 人の状態。「使わない」は論理削除（REQ-U10・G07）
+
+
+def in_use(person: dict) -> bool:
+    """照合で比べる相手と、名前の候補にする人か。「使わない」にした人は除く（声と履歴は残す）。"""
+    return person.get("state", IN_USE) != UNUSED
 
 
 def clean_name(name: str) -> str:
@@ -136,6 +149,10 @@ def register(voices: Path, meeting: str, by: str, answers: list[dict], clips: Pa
     """
     ledger = load_ledger(voices)
     people = {p["name"]: p for p in ledger["people"]}
+    unused = sorted({clean_name(a["name"]) for a in answers if any(c["use"] for c in a["clips"])}
+                    & {n for n, p in people.items() if not in_use(p)})
+    if unused:  # 使わないにした人に声を足しても照合に使われないので、先に戻してもらう（REQ-G07）
+        raise ValueError(f"{'・'.join(unused)} は人と声の台帳で「使わない」になっています。使うに戻してから確定してください")
     now = datetime.now().isoformat(timespec="seconds")
     count = {"登録": 0, "付け替え": 0, "取り消し": 0, "新しい人": 0}
 
