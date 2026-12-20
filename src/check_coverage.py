@@ -29,6 +29,7 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
+from glossary_book import in_use
 from merge_speakers import marked
 from paths import GLOSSARY
 from setting import load, number
@@ -60,7 +61,7 @@ def load_glossary() -> tuple[list[tuple[str, str]], set[str]]:
     wb = load_workbook(GLOSSARY, read_only=True)
     for sheet in ("用語", "人名"):
         for row in wb[sheet].iter_rows(min_row=2, values_only=True):
-            if not row[1]:
+            if not in_use(row):  # 使わないにした語は補正に使わない（REQ-G06）
                 continue
             names = [n.strip() for n in re.split(r"[/、]", re.sub(r"（.*?）|\(.*?\)", "", str(row[1]))) if n.strip()]
             official.update(norm(n) for n in names)

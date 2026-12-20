@@ -25,6 +25,8 @@ from operator import itemgetter
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlencode
 
+import glossary_book as glossary
+import people_ledger as people_book
 from app_screens import ROLES, SCREENS, USER, find, menu
 from archive import (
     ALL_DECISIONS,
@@ -42,6 +44,7 @@ from archive import (
 )
 from decision_ledger import ACTIVE, PENDING, SUPERSEDED
 from errors import ToolError
+from ledger_review import HISTORY_COLUMNS, PRIVATE, by_of, decisions, read_history
 from meeting_info import FIELDS as INFO_FIELDS
 from merge_speakers import fmt_ts
 from minutes_check import (
@@ -71,12 +74,14 @@ from new_meeting import (
     write_minutes,
 )
 from new_meeting import find as find_input
-from paths import INPUT, LOGS, MINUTES, TRANSCRIPTS
+from paths import GLOSSARY, INPUT, LOGS, MINUTES, TRANSCRIPTS
 from patterns import DEFINITIONS, GENERIC, PATTERNS, label
 from records import COLUMNS as RECORD_COLUMNS
 from records import records
 from run_status import OVERVIEW_COLUMNS, OVERVIEW_STATES, alive, overview
-from setting import CHOICES, DEFAULTS, PRIVATE, SETTING, items, load, save
+from setting import CHOICES, DEFAULTS, SETTING, items, load, save
+from setting import PRIVATE as PRIVATE_KEYS
+from voice_store import LIVE, MIC, VOICES
 
 HOME_COLUMNS = [c for c in INDEX_COLUMNS if c != "会議情報"]
 
@@ -90,6 +95,9 @@ class Places:
     setting: Path = SETTING
     input: Path = INPUT
     logs: Path = LOGS
+    glossary: Path = GLOSSARY
+    voices: Path = VOICES
+    private: Path = PRIVATE  # 台帳の履歴と、書く前の用語集の写し
 
 
 @dataclass(frozen=True)
@@ -242,7 +250,7 @@ def setting_input(row: dict) -> str:
 
 def settings_page(places: Places, view: View) -> str:
     """設定（REQ-U17）。通知先は、それぞれの通知先の画面で変える。"""
-    rows = [r for r in items(places.setting) if r["キー"] not in PRIVATE]
+    rows = [r for r in items(places.setting) if r["キー"] not in PRIVATE_KEYS]
     body = "".join(
         f"<h2>{esc(sheet)}</h2>" + table(list(group), ["項目", "設定値", "入力できる値", "説明"],
                                          lambda r, c: setting_input(r) if c == "設定値" else esc("" if r[c] is None else str(r[c])))
@@ -252,7 +260,7 @@ def settings_page(places: Places, view: View) -> str:
 
 
 def settings_changes(form: dict, _screen_id: str) -> dict:
-    return {k: v for k, v in form.items() if k in DEFAULTS and k not in PRIVATE}
+    return {k: v for k, v in form.items() if k in DEFAULTS and k not in PRIVATE_KEYS}
 
 
 # 画面の ID → (宛先の項目, 知らせる内容)（REQ-U18）
@@ -382,7 +390,9 @@ def new_meeting_page(places: Places, view: View) -> str:
 
     kinds = select("会議の種類", [("", "汎用（空欄）"), *((label(c), label(c)) for c in PATTERNS if c != "汎用")], info["会議の種類"])
     kinds += kind_help()
-    choose = lambda name, values: select(name, [("", "設定どおり"), *((v, v) for v in values)], info[name])
+    def choose(name: str, values) -> str:
+        return select(name, [("", "設定どおり"), *((v, v) for v in values)], info[name])
+
     form = ("<div class='panel pad grid'>" + text_field("会議名", True) + text_field("日時", True) + text_field("場所")
             + f"<label class=span2>会議の種類<br>{kinds}</label>" + text_field("記録者") + text_field("参加者", True) + text_field("資料", True)
             + f"<label>話者分離<br>{choose('話者分離', ('する', 'しない'))}</label>"
@@ -539,9 +549,197 @@ def minutes_action(places: Places, form: dict, _screen_id: str) -> str:
     raise ToolError("U101", "画面の操作が分かりません")
 
 
+REVIEW_JS = """<script>document.querySelectorAll('button.fill').forEach(b=>b.onclick=()=>{
+b.closest('form').querySelectorAll('select[data-advice]').forEach(s=>{if(s.dataset.advice)s.value=s.dataset.advice})});</script>"""
+
+
+def field_input(name: str, value: str, options=None) -> str:
+    """候補の行の欄。options があれば選ぶ欄、なければ文字の欄。"""
+    if options:
+        return select(name, [(o, o) for o in options], value)
+    return f"<input name='{esc(name)}' value='{esc(value)}'>"
+
+
+def review_box(view: View, items: list[dict], op: str, choices: list[tuple[str, str]], fields: list[tuple[str, str, tuple | None]] = (),
+               required: bool = False, button: str = "選んだものだけ確定", **keep: str) -> str:
+    """候補を確定する、画面に共通の部品（REQ-U09・G02）。どの台帳の候補も、この形で並べて確定する。
+
+    items：[{"id", "見出し", "詳しく"（文の並び）, "おすすめ", "おすすめの値", "html"（呼ぶ側で作った音声などの HTML）, "値"（欄の初めの値）, "選択"}]
+    choices：(値, 見せる文字) の並び。required でなければ先頭に「未確認のまま」を足し、それを初めの値にする（選ばなければ何も変えない）。
+    fields：(欄の名前, 見出し, 選べる値 か None)。フォームの名前は c:<ID> と <欄>:<ID>（ledger_review.decisions で読む）。
+    """
+    options = [("", "選んでください" if required else "未確認のまま")] + list(choices)  # 全部決める台帳でも、初めから選んだ状態にしない
+    head = "<th>候補</th><th>AI のおすすめ</th><th>決める</th>" + "".join(f"<th>{esc(label)}</th>" for _, label, _ in fields)
+    rows = []
+    for it in items:
+        detail = "".join(f"<div class=lead>{esc(d)}</div>" for d in it.get("詳しく", []) if d)
+        choice = select(f"c:{it['id']}", options, it.get("選択", ""))
+        if it.get("おすすめの値"):
+            choice = choice.replace("<select ", f"<select data-advice='{esc(it['おすすめの値'])}' ", 1)
+        cells = "".join(f"<td>{field_input(f'{name}:{it['id']}', it.get('値', {}).get(name, ''), opts)}</td>" for name, _, opts in fields)
+        rows.append(f"<tr><td><b>{esc(it['見出し'])}</b>{detail}{it.get('html', '')}</td><td>{esc(it.get('おすすめ', ''))}</td>"
+                    f"<td>{choice}</td>{cells}</tr>")
+    fill = "<button type=button class=fill>AI のおすすめを選ぶ</button> " if any(it.get("おすすめの値") for it in items) else ""
+    note = ("全部の候補を決めてから確定します（「選んでください」が残っていれば確定しません）。" if required else
+            "「未確認のまま」の候補は変えずに残り、次の会議で同じ候補が出ると1つにまとまります。")
+    body = (f"<div class=panel><table><thead><tr>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
+            f"<p class=lead>{fill}{note}決めたものだけを台帳に反映し、変更の履歴に残します。</p>"
+            "<p><label>確定する人 <input name=by placeholder='記録者'></label></p>")
+    return view.form(body, button, op=op, **keep) + REVIEW_JS
+
+
+def history_box(rows: list[dict]) -> str:
+    """台帳の変更の履歴（REQ-G03）。新しい順。"""
+    return "<h2>変更の履歴</h2>" + (table(rows, HISTORY_COLUMNS) if rows else empty("まだ変更はありません。"))
+
+
+def edit_link(view: View, key: str = "e", column: str = "操作"):
+    """一覧の「直す」の欄。"""
+    return lambda r, c: f"<a href='{esc(view.href(**{key: r['_key']}))}'>直す</a>" if c == column else esc(r[c])
+
+
+def entry_fields(names: tuple[str, ...], values: dict | None = None, who: str = "直す人", extra: str = "") -> str:
+    """台帳の1行を足す・直す欄と、操作する人の欄。"""
+    values = values or {}
+    return ("<div class='panel pad grid'>" + extra + "".join(
+        f"<label>{esc(n)}<br><input class=wide name='{esc(n)}' value='{esc(values.get(n, ''))}'></label>" for n in names)
+        + f"<label>{esc(who)}<br><input name=by placeholder='記録者'></label></div>")
+
+
+def entry_forms(view: View, title: str, key: str, names: tuple[str, ...], values: dict, used: bool, unuse_note: str) -> str:
+    """選んだ台帳の行を直すフォームと、使わないにする（消す）・戻すフォーム（REQ-U10）。"""
+    state = (view.form(f"<p class=lead>{esc(unuse_note)}</p>", "使わないにする（消す）", op="unuse", e=key) if used
+             else view.form("", "使うに戻す", op="restore", e=key))
+    return f"<h2>直す：{esc(title)}</h2>" + view.form(entry_fields(names, values), "直す", op="edit", e=key) + state
+
+
+def ledger_action(book, form: dict, names: tuple[str, ...], where: dict) -> str:
+    """台帳の足す・直す・使わないにする・戻す（用語集と人と声の台帳で共通。book は glossary_book か people_ledger）。
+
+    用語集の「足す」は、足すシートも選ぶので glossary_action で扱う。
+    """
+    op, by, values = form.get("op"), by_of(form), [form.get(n, "") for n in names]
+    if op == "add":
+        return f"{book.add(*values, by=by, **where)} を足しました。"
+    if op == "edit":
+        book.edit(form.get("e", ""), *values, by=by, **where)
+        return "直しました。"
+    if op in ("unuse", "restore"):
+        name = book.set_state(form.get("e", ""), book.UNUSED if op == "unuse" else book.ACTIVE, by, **where)
+        return f"「{name}」を{'使わないにしました' if op == 'unuse' else '使うに戻しました'}。"
+    raise ToolError("U306", "画面の操作が分かりません")
+
+
+TERM_FIELDS = ("正式表記", "意味", "誤変換例", "説明")
+PERSON_FIELDS = ("氏名", "所属", "役割")
+
+
+def glossary_page(places: Places, view: View) -> str:
+    """用語集（REQ-G04・G05）。追加の候補の確定、用語・人名の一覧、直す・消す（使わない）・戻す・足す、変更の履歴。"""
+    if not places.glossary.exists():
+        return view.message() + empty(f"用語集（{places.glossary.name}）がありません。配布された用語集を置いてください。")
+    rows, waiting = glossary.entries(places.glossary), glossary.pending(places.glossary)
+    used = [r for r in rows if r["状態"] != glossary.UNUSED]
+    page = view.message() + cards([*((f"使っている{s}", sum(r["シート"] == s for r in used)) for s in glossary.SHEETS),
+                                   ("使わない語", len(rows) - len(used)), ("未確認の候補", len(waiting))])
+    items = [{"id": g["ID"], "見出し": f"{g['文字起こしでの表記']}（{g['種類']}）",
+              "詳しく": [f"推定した表記：{g['推定した表記']}" if g["推定した表記"] else "", g["議事録の該当箇所"],
+                       f"出た会議（{g['出た会議の数']}）：{g['出た会議']}"],
+              "おすすめ": g["AIのおすすめ"], "おすすめの値": glossary.suggested_target(g["AIのおすすめ"]),
+              "値": {"正式表記": g["推定した表記"] or g["文字起こしでの表記"]}} for g in waiting]
+    page += "<h2>追加の候補を確定する</h2>" + (review_box(
+        view, items, "confirm", [(s, s) for s in glossary.SHEETS] + [(glossary.NOT_NEEDED, glossary.NOT_NEEDED)],
+        [("正式表記", "正式表記", None), ("意味", "意味・所属", None)]) if items else empty("未確認の候補はありません。"))
+    show_all = view.query.get("all") == "1"
+    listed = [{**r, "_key": glossary.key_of(r), "操作": ""} for r in (rows if show_all else used)]
+    toggle = (f"<a href='{esc(view.href())}'>使っている語だけを出す</a>" if show_all else f"<a href='{esc(view.href(all='1'))}'>使わない語も出す</a>")
+    page += (f"<h2>用語・人名の一覧</h2><p class=lead>{toggle}</p>"
+             + (table(listed, [*glossary.ENTRY_COLUMNS, "操作"], edit_link(view)) if listed else empty("まだ語がありません。")))
+    if picked := next((r for r in rows if glossary.key_of(r) == view.query.get("e")), None):
+        page += entry_forms(view, f"{picked['シート']} の {picked['正式表記']}", glossary.key_of(picked), TERM_FIELDS, picked,
+                            picked["状態"] != glossary.UNUSED, "使わないにすると、議事録の作成・誤変換の補正・Whisper に渡す語で使わなくなります。行は残り、戻せます。")
+    page += "<h2>語を足す</h2>" + view.form(entry_fields(
+        TERM_FIELDS, who="足す人", extra=f"<label>シート<br>{select('sheet', [(s, s) for s in glossary.SHEETS])}</label>"), "足す", op="add")
+    return page + "<p class=lead>書く前に、今の用語集を private/old/ に写します。Excel で開いていると書けないので、閉じてから操作してください。</p>" + history_box(
+        read_history(places.private, glossary.LEDGER))
+
+
+def glossary_action(places: Places, form: dict, _screen_id: str) -> str:
+    where = {"path": places.glossary, "private": places.private}
+    if form.get("op") == "confirm":
+        picked = decisions(form, [g["ID"] for g in glossary.pending(places.glossary)], ("正式表記", "意味"))
+        if not picked:
+            return "決めた候補がないので、何も変えませんでした。"
+        count = glossary.confirm(picked, by_of(form), **where)
+        return "確定しました（" + "、".join(f"{k} {n}" for k, n in count.items() if n) + "）。決めなかった候補は未確認のまま残っています。"
+    if form.get("op") == "add":  # 用語集は足すシートも選ぶ
+        glossary.add(form.get("sheet", ""), *(form.get(n, "") for n in TERM_FIELDS), by=by_of(form), **where)
+        return f"「{form.get('正式表記', '').strip()}」を足しました。"
+    return ledger_action(glossary, form, TERM_FIELDS, where)
+
+
+def voice_items(view: View, meeting: str, data: dict) -> list[dict]:
+    """声の候補を、共通の部品の行にする。音声はその場で聞ける（REQ-G08）。"""
+    items = []
+    for g in data["groups"]:
+        clips = "".join(
+            f"<div class=lead>{fmt_ts(float(c['start']))}〜{fmt_ts(float(c['end']))}{'（別の人の声に近い区間。この人の声にはしません）' if c.get('suspect') else ''}"
+            f"<audio controls preload=none style='width:100%' src='{esc('clip?' + urlencode({'t': view.token, 'm': meeting, 'f': c['file']}))}'></audio>"
+            f"{esc(c.get('text', '')[:120])}</div>" for c in g["clips"])
+        near = "、".join(f"{n}さん {s:.2f}" for n, s in g.get("nearest", []))
+        items.append({"id": g["id"], "見出し": f"{g['candidate'] + 'さん？' if g['candidate'] else '名前の分からない声'}（{g['id']}・{g['status']}）",
+                      "詳しく": [f"似ている度合い：{near}" if near else "", *g.get("warnings", [])], "html": clips,
+                      "値": {"氏名": g["candidate"], "音の種類": g.get("type", LIVE)}})
+    return items
+
+
+def people_page(places: Places, view: View) -> str:
+    """人と声の台帳（REQ-G07〜G09）。声の候補の確定、人の一覧、直す・消す（使わない）・戻す・声の録音を消す・足す、変更の履歴。"""
+    rows, waiting = people_book.people(places.voices), people_book.reviews(places.voices)
+    page = view.message() + cards([("使っている人", sum(r["状態"] == people_book.ACTIVE for r in rows)),
+                                   ("使わない人", sum(r["状態"] != people_book.ACTIVE for r in rows)),
+                                   ("声の候補が未確認の会議", sum(r["状態"] == people_book.WAITING for r in waiting))])
+    page += "<h2>声の候補を確定する</h2>" + (table(waiting, people_book.PENDING_COLUMNS, file_cell(view, "会議", "v"))
+                                         if waiting else empty("声の候補がある会議はありません（話者分離をした会議で、照合が終わると出ます）。"))
+    if meeting := view.query.get("v", ""):
+        _, data = people_book.review_of(meeting, places.voices)
+        page += (f"<h3>{esc(meeting)} の声</h3><p class=lead>音声を聞いて、その名前の人の声なら「この人の声」、違う人の声や雑音なら「使わない」を選びます。"
+                 "音声を1つずつ分けて選びたいときは、声の確認画面（コマンドの voice_review.py）を使ってください。</p>"
+                 + review_box(view, voice_items(view, meeting, data), "voices", [("use", "この人の声"), ("skip", "使わない")],
+                              [("氏名", "氏名", None), ("音の種類", "音の種類", (LIVE, MIC))], required=True, button="この会議の声を確定", v=meeting))
+    listed = [{**r, "_key": r["ID"], "操作": ""} for r in rows]
+    page += "<h2>人の一覧</h2>" + (table(listed, [*people_book.PEOPLE_COLUMNS, "操作"], edit_link(view)) if listed else empty("まだ人がいません。"))
+    if picked := next((r for r in rows if r["ID"] == view.query.get("e")), None):
+        pid = picked["ID"]
+        page += (entry_forms(view, pid, pid, PERSON_FIELDS, picked, picked["状態"] == people_book.ACTIVE,
+                             "使わないにすると、声の照合で比べる相手にせず、名前の候補にも出しません。声と履歴は残り、戻せます。")
+                 + "<h3>本人の求めで声の録音を消す</h3>" + view.form(
+                     f"<div class='panel pad'><label>だれの求めか {select('asked', [(a, a) for a in people_book.ASKERS])}</label> "
+                     "<label><input type=checkbox name=sure value=1> 元に戻せないことを確かめた</label>"
+                     "<p class=lead>この人の声の録音（生の声・マイク越し）を本当に消し、消した記録（日時・人の ID・録音の名前・求め・消した人）だけを残します。"
+                     "氏名は残るので、要らなければ続けて直すか、使わないにしてください。</p></div>", "声の録音を消す", op="erase", e=pid))
+    page += "<h2>人を足す</h2>" + view.form(entry_fields(PERSON_FIELDS, who="足す人")
+                                          + "<p class=lead>所属・役割は任意です。声は、会議の声の候補を確定すると登録されます。</p>", "足す", op="add")
+    return page + history_box(read_history(places.private, people_book.LEDGER))
+
+
+def people_action(places: Places, form: dict, _screen_id: str) -> str:
+    where = {"voices": places.voices, "private": places.private}
+    if form.get("op") == "voices":
+        meeting = form.get("v", "")
+        _, data = people_book.review_of(meeting, places.voices)
+        picked = decisions(form, [g["id"] for g in data["groups"]], ("氏名", "音の種類"))
+        return people_book.confirm_voices(meeting, picked, by_of(form), input_dir=places.input, **where)
+    if form.get("op") == "erase":
+        n = people_book.erase_voices(form.get("e", ""), form.get("asked", ""), bool(form.get("sure")), by_of(form), **where)
+        return f"声の録音を {n} 件消し、消した記録を残しました。"
+    return ledger_action(people_book, form, PERSON_FIELDS, where)
+
+
 PAGES = {"home": home, "status": run_status_page, "records": records_page, "settings": settings_page,
          "user_notice": notice_page, "admin_notice": notice_page, "bodies": bodies_page, "decisions": decisions_page,
-         "new_meeting": new_meeting_page, "audio_range": audio_range_page, "minutes": minutes_page}  # 画面の ID → 中身を作る関数。ここにない画面は作成中の画面になる（REQ-U04）
+         "new_meeting": new_meeting_page, "audio_range": audio_range_page, "minutes": minutes_page,
+         "glossary": glossary_page, "people": people_page}  # 画面の ID → 中身を作る関数。ここにない画面は作成中の画面になる（REQ-U04）
 def save_setting_form(places: Places, form: dict, screen_id: str) -> str:
     """設定と通知先の画面の保存。保存は setting.save だけで行う。"""
     backup = save(SETTING_FORMS[screen_id](form, screen_id), places.setting)
@@ -551,7 +749,8 @@ def save_setting_form(places: Places, form: dict, screen_id: str) -> str:
 
 SETTING_FORMS = {"settings": settings_changes, "user_notice": notice_changes, "admin_notice": notice_changes}  # 画面の ID → 変える値を作る関数
 ACTIONS = {**dict.fromkeys(SETTING_FORMS, save_setting_form), "bodies": bodies_action,
-           "new_meeting": new_meeting_action, "audio_range": audio_range_action, "minutes": minutes_action}  # 画面の ID → POST で呼ぶ保存の関数（知らせの文を返す）
+           "new_meeting": new_meeting_action, "audio_range": audio_range_action, "minutes": minutes_action,
+           "glossary": glossary_action, "people": people_action}  # 画面の ID → POST で呼ぶ保存の関数（知らせの文を返す）
 
 
 def submit(places: Places, screen_id: str, form: dict) -> tuple[str, str]:
@@ -620,10 +819,12 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
             path, _, query = self.path.partition("?")
             q = parse_qs(query, keep_blank_values=True)
             given = q.get("t", [""])[0]
-            if path not in ("/", "/media", "/file") or not secrets.compare_digest(given, token):
+            if path not in ("/", "/media", "/file", "/clip") or not secrets.compare_digest(given, token):
                 return self.reply(404)
             if path == "/media":
                 return self.media(q)
+            if path == "/clip":
+                return self.clip(q)
             if path == "/file":
                 return self.word(q)
             role, screen_id = q.get("r", [USER])[0], q.get("p", [""])[0]
@@ -686,6 +887,13 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
                 while left > 0 and (chunk := f.read(min(left, 1 << 20))):
                     self.wfile.write(chunk)
                     left -= len(chunk)
+
+        def clip(self, q: dict) -> None:
+            """人と声の台帳で聞く声の音声（その会議の声の候補にある音声だけ。REQ-G08）。"""
+            path = people_book.clip_path(q.get("m", [""])[0], q.get("f", [""])[0], places.voices)
+            if not path or not path.is_file():
+                return self.reply(404)
+            self.reply(200, path.read_bytes(), "audio/wav")
 
         def word(self, q: dict) -> None:
             """議事録の確認の、最新の Word のダウンロード（output_MeetingMinutes/<名前>/ の直下の Word だけ。REQ-U26）。"""
