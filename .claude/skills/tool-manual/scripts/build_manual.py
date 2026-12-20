@@ -1,10 +1,14 @@
-"""docs 配下の md・JSON から、人が読むツール説明書（docs/ツール説明書.html）を1ファイルで作る。
+"""docs 配下の md・JSON から、人が読むツール説明書を、手元用と公開用の2つ作る（要件定義書 11章、GitHub Issue #18）。
+
+- 手元用 docs/ツール説明書.html：全部の章。GitHub には上げない
+- 公開用 docs/ツール説明書_公開用.html：評価と Issue の章を除く。GitHub に上げるのはこちらだけ
+
 
 md（要件定義書・仕様書・テスト指示書・設計書・詳細設計書・評価・Issue）は AI が読むもの、HTML は人が読むもの。
 このスクリプトは md を変換して並べるだけで、Claude が中身を読む必要はない。
 外部の CDN は使わない（社内情報を含むため、オフラインで開ける1ファイルにする）。
 
-使い方（プロジェクトルートで、開発サイクルの最後に）:
+使い方（プロジェクトルートで。md を変えたら、その作業の中で）:
     .venv/Scripts/python .claude/skills/tool-manual/scripts/build_manual.py
 """
 
@@ -19,7 +23,10 @@ import markdown
 
 ROOT = Path(__file__).resolve().parents[4]
 DOCS = ROOT / "docs"
-OUT = DOCS / "ツール説明書.html"
+OUT_NAME = "ツール説明書.html"  # 手元用（GitHub に上げない。REQ-J05）
+OUT_PUBLIC_NAME = "ツール説明書_公開用.html"  # 公開用
+PRIVATE_SECTIONS = {"verification", "issue"}  # 公開用に入れない章（REQ-J03）
+PAGE_LINK = re.compile(r'<a href="#([^"]*)"[^>]*>(.*?)</a>', re.S)
 STATUS_ORDER = ["未着手", "検討中", "決定", "済", "保留"]
 STATUS_LEGEND = {
     "未着手": "起票しただけ",
@@ -148,18 +155,34 @@ window.addEventListener('hashchange',openTarget);openTarget();
 """
 
 
+def page(title: str, generated: str, sections: list[tuple[str, str, str]]) -> str:
+    nav = "".join(f'<a href="#{a}">{t}</a>' for a, t, _ in sections)
+    main_html = "".join(f'<section id="{a}"><h2>{t}</h2>{b}</section>' for a, t, b in sections)
+    return f"""<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title><style>{CSS}</style></head>
+<body><nav><h1>{html.escape(title)}</h1><div class="gen">{generated}</div>{nav}</nav><main>{main_html}</main><script>{JS}</script></body></html>
+"""
+
+
+def overview(cards: list[tuple[str, int]], note: str) -> tuple[str, str, str]:
+    html_cards = "".join(f'<div class="card">{k}<b>{v}</b></div>' for k, v in cards)
+    return ("overview", "概要", f'<div class="cards">{html_cards}</div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。'
+                               f'内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。{note}</p>')
+
+
+def unlink_missing(text: str) -> str:
+    """ページの中に飛び先がないページ内リンクを外し、文字だけを残す（公開用で除いた章へのリンク。REQ-J04）。"""
+    ids = set(re.findall(r'id="([^"]+)"', text))
+    return PAGE_LINK.sub(lambda m: m.group(0) if m.group(1) in ids else m.group(2), text)
+
+
 def main() -> None:
     design = read(DOCS / "design" / "議事録作成ツール設計書.md")
     issues_html, counts = issues_section()
     results = list((DOCS / "verification" / "results").glob("*.json"))
     details_count = len(list((DOCS / "design" / "design_detail").glob("*.md")))
     generated = f"{datetime.now():%Y/%m/%d %H:%M} 生成"
-    cards = "".join(f'<div class="card">{k}<b>{v}</b></div>' for k, v in [
-        ("Issue（全体）", sum(counts.values())), ("Issue（未完了）", sum(counts[s] for s in ("未着手", "検討中", "決定"))),
-        ("テスト結果", len(results)), ("詳細設計書", details_count)])
-    sections = [
-        ("overview", "概要", f'<div class="cards">{cards}</div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。'
-                             f'内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p>'),
+    body = [
         ("requirements", "要件定義書", md_to_html(strip_h1(read(DOCS / "design" / "要件定義書.md")))),
         ("spec", "仕様書", docs_section("仕様書", "spec", "仕様書はまだありません")),
         ("tests", "テスト指示書", md_to_html(strip_h1(read(DOCS / "design" / "テスト指示書.md")))),
@@ -171,14 +194,15 @@ def main() -> None:
         ("verification", "評価（テスト結果）", verification_section()),
         ("issue", "Issue", issues_html),
     ]
-    nav = "".join(f'<a href="#{a}">{t}</a>' for a, t, _ in sections)
-    main_html = "".join(f'<section id="{a}"><h2>{t}</h2>{b}</section>' for a, t, b in sections)
-    title = "議事録作成ツール 説明書"
-    OUT.write_text(f"""<!doctype html><html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title><style>{CSS}</style></head>
-<body><nav><h1>{html.escape(title)}</h1><div class="gen">{generated}</div>{nav}</nav><main>{main_html}</main><script>{JS}</script></body></html>
-""", encoding="utf-8")
-    print(f"{OUT.relative_to(ROOT)}（{OUT.stat().st_size // 1024} KB）")
+    full = [overview([("Issue（全体）", sum(counts.values())), ("Issue（未完了）", sum(counts[s] for s in ("未着手", "検討中", "決定"))),
+                      ("テスト結果", len(results)), ("詳細設計書", details_count)], "")] + body
+    public = [overview([("詳細設計書", details_count)], "これは公開用で、評価（テスト結果）と Issue の章は入れていません。")]
+    public += [s for s in body if s[0] not in PRIVATE_SECTIONS]
+    out, out_public = DOCS / OUT_NAME, DOCS / OUT_PUBLIC_NAME
+    out.write_text(page("議事録作成ツール 説明書", generated, full), encoding="utf-8")
+    out_public.write_text(unlink_missing(page("議事録作成ツール 説明書（公開用）", generated, public)), encoding="utf-8")
+    for out in (out, out_public):
+        print(f"{out.relative_to(ROOT)}（{out.stat().st_size // 1024} KB）")
 
 
 if __name__ == "__main__":
