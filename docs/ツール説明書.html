@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/20 04:57 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>55</b></div><div class="card">Issue（未完了）<b>24</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.17（2026/12/14。表 M-7 に、約束ごとの要件・Alloy の検査・Lean の約束の対応と P11・P12 を追加し、対応を自動で確かめる REQ-M81 を追加。決定台帳の処理と採点役を、REQ-M14・M15・M19・M20・M24 の決まりに合わせた（REQ-M25・M26・M29・M74〜M78 を変更。GitHub Issue #76））</li>
+<body><nav><h1>議事録作成ツール 説明書</h1><div class="gen">2026/12/20 05:00 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a><a href="#verification">評価（テスト結果）</a><a href="#issue">Issue</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">Issue（全体）<b>55</b></div><div class="card">Issue（未完了）<b>24</b></div><div class="card">テスト結果<b>5</b></div><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、開発サイクルの最後に作り直します（手で編集しない）。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.22（2026/12/20。4.1 で、声の照合の精度を測る Issue を GitHub Issue #3 から #86 に付け替えた。Ver1.18〜1.21 は、レビュー待ちの統合アプリの PR が使っているため飛ばした）</li>
+<li>前の版：Ver1.17（2026/12/14。表 M-7 に、約束ごとの要件・Alloy の検査・Lean の約束の対応と P11・P12 を追加し、対応を自動で確かめる REQ-M81 を追加。決定台帳の処理と採点役を、REQ-M14・M15・M19・M20・M24 の決まりに合わせた（REQ-M25・M26・M29・M74〜M78 を変更。GitHub Issue #76））</li>
 <li>前の版：Ver1.16（2026/12/14。10章 統合アプリケーション（REQ-U01〜U14）を追加し、最初の範囲（画面の土台・作成中の画面・ホーム）を実装（GitHub Issue #71））</li>
 <li>前の版：Ver1.15（2026/12/14。9章 処理の再開とエラーコード（REQ-R01〜R21）を追加（GitHub Issue #73））</li>
 <li>前の版：Ver1.14（2026/12/14。2章に 2.10 決定台帳の処理と約束の確かめ（REQ-M73〜M80）を追加（GitHub Issue #30））</li>
@@ -1291,7 +1292,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </table>
 <h3>4.1 この章で扱わないこと・未決事項</h3>
 <ul>
-<li>照合で話者分離の精度がどれだけ上がるかは、GitHub Issue #3 で測る。</li>
+<li>照合で話者分離の精度がどれだけ上がるかは、GitHub Issue #86 で測る（声の照合の実装は #3 で終え、測定を #86 に分けた。2026/12/20）。</li>
 <li>マイク越しの声の取り違えを減らす対策は、GitHub Issue #38 で決める。</li>
 <li>基準の値の見直し、短い相づちしかない人の扱い、本人から声を消してほしいと言われたときの扱いは、ISSUE-031 で管理する。</li>
 </ul>
@@ -14690,7 +14691,7 @@ pyannote が検出した発話区間は、Whisper が取りこぼした発話を
 </tr>
 <tr>
 <td>関連</td>
-<td>GitHub Issue #33・#3・#38、REQ-A02・A05・A07・A08・A10、T-A02・T-A05・T-A08・T-A10</td>
+<td>GitHub Issue #33・#3・#38・#86、REQ-A02・A05・A07・A08・A10、T-A02・T-A05・T-A08・T-A10</td>
 </tr>
 </tbody>
 </table>
