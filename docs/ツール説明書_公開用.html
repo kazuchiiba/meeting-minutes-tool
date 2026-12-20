@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 08:20 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.33（2026/12/20。15章に、評価の資料にも同じ決まりを当てる REQ-L05・L06 を追加し、15.1 を変更（GitHub Issue #103））</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 15:19 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.34（2026/12/20。15章に、評価の資料にも同じ決まりを当てる REQ-L05・L06 を追加し、15.1 を変更（GitHub Issue #103））</li>
+<li>前の版：Ver1.33（2026/12/20。9章の REQ-R01 を変更し、前の文字起こしを再利用する最初の実行でも記録を作ることを明記（GitHub Issue #89））</li>
 <li>前の版：Ver1.32（2026/12/20。16章 閉じ忘れの Issue の確認（REQ-X01〜X07）を追加（GitHub Issue #106））</li>
 <li>前の版：Ver1.31（2026/12/20。15章 課題の書き方と共有（REQ-L01〜L04）を追加（GitHub Issue #93・#18））</li>
 <li>前の版：Ver1.30（2026/12/20。10章の REQ-U14 を、議事録の作成はスキルで行う決定に変更（GitHub Issue #97））</li>
@@ -1864,8 +1865,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tbody>
 <tr>
 <td>REQ-R01</td>
-<td>録音ごとに1つの記録（<code>transcripts/&lt;名前&gt;/&lt;名前&gt;.status.json</code>）を作る。一括実行のたびに、工程ごとの状態（未着手・処理中・済・失敗）、始めと終わりの時刻、使った設定、エラーコードと表示した文を足す</td>
-<td>2026/12/14</td>
+<td>録音ごとに1つの記録（<code>transcripts/&lt;名前&gt;/&lt;名前&gt;.status.json</code>）を作る。一括実行のたびに、工程ごとの状態（未着手・処理中・済・失敗）、始めと終わりの時刻、使った設定、エラーコードと表示した文を足す。前の文字起こしを再利用する録音（話者分離をしない会議で、別の出力先の名前を付けたときなど）でも、記録のない最初の実行から同じように記録を作り、止まらずに進む</td>
+<td>2026/12/20</td>
 </tr>
 <tr>
 <td>REQ-R02</td>
@@ -3238,7 +3239,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <h2>変えないこと（REQ-Y08）</h2>
 <ul>
 <li>議事録の作り方、文字起こし・話者分離・補完の結果、出力するファイルの形、設定と既定値。</li>
-<li>ruff の指摘は、動きを変えないもの（正規表現の旗の略称を正式な名前に、テストの <code>subprocess.run</code> に <code>check=False</code> を明示、使っていない変数の名前）だけを直した。「使っていない」と出る <code>noqa: E402</code> は、ruff の版によっては要るため残した。</li>
+<li>ruff の指摘は、動きを変えないもの（正規表現のフラグの略称を正式な名前に、テストの <code>subprocess.run</code> に <code>check=False</code> を明示、使っていない変数の名前）だけを直した。「使っていない」と出る <code>noqa: E402</code> は、ruff の版によっては要るため残した。</li>
 </ul></div></details><details id="spec-人が読む説明書" class="doc"><summary>仕様書：人が読む説明書</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-J01〜J07（<a href="#requirements">要件定義書</a> 11章）</li>
 <li>対象：<code>.claude/skills/tool-manual/scripts/build_manual.py</code>（説明書を作る）、<code>tools/export_public.py</code>（公開用コピーへの書き出しと検査）、<code>.gitignore</code>、開発の決まり（<code>CLAUDE.md</code>・<code>tool-manual</code>・<code>dev-cycle</code> スキル）</li>
@@ -3834,7 +3835,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>実際に使った設定と、次に比べる設定が違うことがある。話者分離をしない会議で前の文字起こしを再利用したときと、テキストの話者名を参加者欄に入れて渡す語が変わったときは、実際に使った設定を <code>made_with</code> に残し、<code>settings</code> は今の値にする。どちらも①のやり直しにはしない。</li>
 <li>前の記録にない設定の項目は比べない（後から項目が増えても、やり直しにならない）。</li>
 <li>区間検出と声の照合は、今までどおり、失敗しても次に進む。記録には「失敗」が残り、続きからではそこから行う。</li>
-<li>この仕組みの前に処理した会議には記録がない。<code>--resume</code> は①から始め、前の結果は <code>old/</code> に移す（話者分離をしない会議では、今までどおり①の結果を再利用する）。<code>--from 2</code>・<code>--from 3</code> は使える（①の元の結果は <code>.srt</code> から作る）。</li>
+<li>この仕組みの前に処理した会議には記録がない。<code>--resume</code> は①から始め、前の結果は <code>old/</code> に移す（話者分離をしない会議では、今までどおり①の結果を再利用する）。前の文字起こしを再利用するときは、記録がなくても、ほかの録音と同じように新しい記録を作って進む（前回のエラーの案内は、前の実行の記録があるときだけ出す。GitHub Issue #89・REQ-R01）。<code>--from 2</code>・<code>--from 3</code> は使える（①の元の結果は <code>.srt</code> から作る）。</li>
 </ul>
 <h2>自動の再開（<code>run_pipeline.restart_stopped</code>）</h2>
 <ul>
@@ -5507,7 +5508,8 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.32（2026/12/20。15章に評価の資料の T-L05・T-L06 を追加（GitHub Issue #103））</li>
+<li>版数：Ver1.33（2026/12/20。15章に評価の資料の T-L05・T-L06 を追加（GitHub Issue #103））</li>
+<li>前の版：Ver1.32（2026/12/20。9章に T-R24 を追加し、T-R23 の結果を記録（GitHub Issue #89・#73））</li>
 <li>前の版：Ver1.31（2026/12/20。16章に閉じ忘れの Issue の確認の T-X01〜T-X07 を追加（GitHub Issue #106））</li>
 <li>前の版：Ver1.30（2026/12/20。15章に課題の書き方と共有の T-L01〜T-L04 を追加（GitHub Issue #93・#18））</li>
 <li>前の版：Ver1.29（2026/12/20。10章の T-U31 で REQ-U14（議事録の作成はスキルで行う）も確かめるように変更（GitHub Issue #97））</li>
@@ -6834,7 +6836,7 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tbody>
 </table>
 <h2>9. 処理の再開とエラーコード（GitHub Issue #73）</h2>
-<p>テストコード：<code>tests/test_resume.py</code>（T-R01〜T-R21）。Whisper・話者分離・録音は使わず、工程のプログラムを、出力の形だけをまねた偽物に置き換える。T-R22 は実際の録音の一部で確かめる。</p>
+<p>テストコード：<code>tests/test_resume.py</code>（T-R01〜T-R21・T-R24）。Whisper・話者分離・録音は使わず、工程のプログラムを、出力の形だけをまねた偽物に置き換える。T-R22 は実際の録音の一部で確かめる。</p>
 <table>
 <thead>
 <tr>
@@ -7005,7 +7007,14 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>REQ-R04・R06・R09・R13・R17・R20</td>
 <td>人</td>
 <td>記録者が、実際の会議で、止めてから続きから再開する。④だけのやり直しも頼む</td>
-<td>止まった理由と次にすることが、窓と文から分かり、済んだ工程が繰り返されない。前の Word が残っている</td>
+<td>止まった理由と次にすることが、窓と文から分かり、済んだ工程が繰り返されない。前の Word が残っている。結果（2026/12/20、記録者の代わりに Claude が PC で実施）：28分の会議の録音で、①を約4割（録音の11分あたり）で強制的に止め、何も指定せずに始め直すと、10分50秒から続きを文字起こしした。③の途中でも止めて始め直すと、①と区間検出を飛ばして③だけを行い、最後まで終わった。止めずに通した前の結果と、385文すべてが文・時刻とも同じ。止まった理由は2回とも R101 と記録された。そのあと、別に止まっていた確認も自動で続きから再開した。④だけのやり直しと窓（ポップアップ）は、この日は確かめていない</td>
+</tr>
+<tr>
+<td>T-R24</td>
+<td>REQ-R01・R12</td>
+<td>自動</td>
+<td>前の文字起こしがある録音を、話者分離をせず、記録のない別の出力先の名前で実行する。そのあと同じ名前で、もう一度実行する</td>
+<td>1回目が止まらずに最後まで動き、①が再利用として「済」になった記録が残る。2回目も止まらない</td>
 </tr>
 </tbody>
 </table>
