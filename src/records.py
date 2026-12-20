@@ -7,7 +7,6 @@
     .venv/Scripts/python src/records.py     # 一覧をタブ区切りで出す
 """
 
-import sys
 from pathlib import Path
 
 from paths import EVIDENCE, MINUTES, TRANSCRIPTS
@@ -57,7 +56,9 @@ def records(transcripts: Path = TRANSCRIPTS, minutes: Path = MINUTES) -> list[di
 
 
 def main() -> None:
-    sys.stdout.reconfigure(encoding="utf-8")
+    from errors import utf8_stdio  # 画面の一覧からも読むので、コマンドとして動くときだけ読む
+
+    utf8_stdio()
     for row in records():
         print("\t".join(row[c] for c in COLUMNS))
 
