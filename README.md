@@ -404,6 +404,7 @@ docs/                          要件定義書・仕様書・テスト指示書�
 | `docs/design/仕様書/人が読む説明書.md` | 仕様書：手元用と公開用の説明書（HTML）の作り方 |
 | `docs/design/仕様書/pushの前の確認スクリプト.md` | 仕様書：GitHub に上げる前の確認スクリプト |
 | `docs/design/仕様書/READMEと設計書.md` | 仕様書：README と設計書の書き分けと、古くならないための確かめ |
+| `docs/design/仕様書/コードの整理.md` | 仕様書：時刻の変換・議事録 md の読み分けなど、共通にまとめた処理 |
 | `docs/issue/Issue一覧.xlsx` | 課題の一覧（課題の md から作る） |
 | `docs/issue/issue_md/` | 課題の md（1件1ファイル。正本） |
 | `docs/verification/議事録検証計画.md` | 議事録の検証の計画 |
