@@ -692,7 +692,9 @@ def estimate(audio_sec: float, diarize: bool, ratios: dict | None = None) -> lis
 if __name__ == "__main__":
     import sys
 
-    sys.stdout.reconfigure(encoding="utf-8")
+    from errors import utf8_stdio
+
+    utf8_stdio()
     if sys.argv[1:2] in (["show"], ["set"]):
         cli(sys.argv[1:])
     elif sys.argv[1:] == ["review"]:  # 議事録作成スキルの手順5で使う
