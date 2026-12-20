@@ -777,7 +777,7 @@ def test_T_R21_distributed_setting_has_no_address(tmp_path):
 def test_T_R11_codes_match_requirements():
     text = (ROOT / "docs" / "design" / "要件定義書.md").read_text(encoding="utf-8")
     table = text[text.index("表 R-2"):]
-    rows = re.findall(r"^\| ([USAR]\d{3}) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|", table, re.M)
+    rows = re.findall(r"^\| ([USAR]\d{3}) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|", table, re.MULTILINE)
     assert {code: tuple(c.strip() for c in rest) for code, *rest in rows} == CODES
     assert str(ToolError("S302")) == f"{CODES['S302'][1]}（S302）"
 
@@ -828,7 +828,7 @@ def test_T_R14_step_reports_why_it_stopped(tmp_path, body, code, shown):
     note = tmp_path / "step.json"
     program = f"import sys; sys.path.insert(0, {str(SRC)!r}); from errors import *\ndef main():\n    {body}\nstep_main(main)"
     done = subprocess.run([sys.executable, "-X", "utf8", "-c", program], env={**os.environ, errors.STEP_FILE: str(note)},
-                          capture_output=True, text=True, encoding="utf-8")
+                          capture_output=True, text=True, encoding="utf-8", check=False)
     assert done.returncode == (0 if body == "pass" else 1) and shown in done.stderr
     assert read(note).get("code") == code and read(note)["process"]["pid"]
 

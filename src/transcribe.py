@@ -30,21 +30,13 @@ from errors import step_main
 from merge_speakers import CONFIDENCE_KEYS, write_first
 from paths import OLD, move_into, replace_text, transcript_stem
 from setting import whisper_options
+from timecode import fmt_ts
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "transcripts"
 
 # Whisper の設定は setting.xlsx の「文字起こし」シート（GitHub Issue #37・#48）。③抜けの補完も同じ値を使う
 SETTINGS = whisper_options()
-
-
-def fmt_ts(sec: float, srt: bool = False) -> str:
-    h, rem = divmod(int(sec), 3600)
-    m, s = divmod(rem, 60)
-    if srt:
-        ms = int((sec - int(sec)) * 1000)
-        return f"{h:02}:{m:02}:{s:02},{ms:03}"
-    return f"{h:02}:{m:02}:{s:02}"
 
 
 def confidence(seg) -> dict:

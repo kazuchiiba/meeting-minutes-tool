@@ -9,7 +9,8 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-from merge_speakers import fmt_ts, marked
+from merge_speakers import marked
+from timecode import fmt_ts
 
 
 def main() -> None:

@@ -38,6 +38,7 @@ from audio_io import SAMPLE_RATE, load_audio
 from diar_timing import DEFAULT_MIN_CLUSTER_SIZE, StageTimer, auto_min_cluster_size, configure
 from merge_speakers import assign_speaker
 from paths import transcript_stem
+from timecode import to_sec
 
 
 def keep_awake(on: bool) -> None:
@@ -64,14 +65,6 @@ def segment_agreement(segments: list[dict], ref: list[dict], hyp: list[dict]) ->
         table[ref_labels.index(r), hyp_labels.index(h)] += dur
     rows, cols = linear_sum_assignment(-table)
     return table[rows, cols].sum() / table.sum()
-
-
-def parse_ts(text: str) -> float:
-    """'22:45' / '1:02:03' / '1365' を秒にする。"""
-    sec = 0.0
-    for part in text.split(":"):
-        sec = sec * 60 + float(part)
-    return sec
 
 
 def variant_key(step: float, mcs: int) -> str:
@@ -117,7 +110,7 @@ def main() -> None:
     out = stem.parent / "step_eval"
     clip = None
     if args.start:
-        clip = (parse_ts(args.start), parse_ts(args.start) + parse_ts(args.duration))
+        clip = (to_sec(args.start), to_sec(args.start) + to_sec(args.duration))
         out = out / f"{args.start.replace(':', '')}+{args.duration.replace(':', '')}"
     out.mkdir(parents=True, exist_ok=True)
     audio_sec = None

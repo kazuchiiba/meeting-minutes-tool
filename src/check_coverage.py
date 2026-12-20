@@ -32,6 +32,7 @@ from openpyxl import load_workbook
 from merge_speakers import marked
 from paths import GLOSSARY
 from setting import load, number
+from timecode import fmt_ts
 
 _SETTING = load()
 COVERAGE_THRESHOLD = number("coverage_threshold", _SETTING)  # 内容語のうち議事録に含まれる割合がこれ未満なら「抜けの候補」
@@ -94,6 +95,8 @@ KINDS = ("説明", "確認", "コメント", "論点", "依頼")  # 見出しの
 HEADING = re.compile(rf"^(?P<topic>[^/／]+)[/／](?P<kind>{'|'.join(KINDS)})[：:](?P<content>.+)$")
 FIELDS = ("【会議要旨】", "【決定事項】", "【TODO】", "【残論点】", "【参考】")  # 1ページ目の欄（REQ-F01）
 CONTENT = "【会議内容】"
+SECTION = re.compile(r"【[^】]{1,10}】")  # 欄に当たらない【…】の見出し（【会議内容】など）
+NONE_WORDS = ("なし", "特になし")  # 欄の「項目なし」の書き方
 # 書式の目安は setting.xlsx の「自己点検」シート（既定値は要件の値。REQ-V16）
 HEADING_MAX = number("format_heading_max", _SETTING)  # 見出しの字数の目安（REQ-H04）
 TOPIC_MAX = number("format_topic_max", _SETTING)  # 見出しの話題の字数の目安（REQ-H05）
@@ -105,27 +108,42 @@ SPEAKER = re.compile(r"[(（][^()（）]+[)）]$")  # 末尾の (氏名)
 WORD = re.compile(r"[一-鿿々]{2,}|[ァ-ヺー]{2,}|[A-Za-z][A-Za-z0-9]+|\d+")
 
 
+def md_lines(text: str):
+    """議事録 md の行を順に読み分ける：(行番号, 種類, 文)。書式の点検と根拠の結び付けで共通に使う（ISSUE-036）。
+    種類は title（# 会議名）・section（欄・【会議内容】など）・heading（## 見出し）・sub（### 小見出し）・line（そのほか）。
+    title と heading の文は記号を除いたもの。ほかは前後の空白を除いた行。"""
+    for n, raw in enumerate(text.splitlines(), 1):
+        s = raw.strip()
+        if s.startswith("# "):
+            yield n, "title", s[2:].strip()
+        elif s in FIELDS or s == CONTENT or SECTION.fullmatch(s):
+            yield n, "section", s
+        elif s.startswith("## "):
+            yield n, "heading", s[3:].strip()
+        elif s.startswith("###"):
+            yield n, "sub", s
+        else:
+            yield n, "line", s
+
+
 def split_meetings(text: str) -> list[dict]:
     """md を会議ごとに：{"title", "fields": {欄: [項目]}, "headings": [見出し], "content_lines": int}。"""
     meetings, cur, section = [], None, None
-    for line in text.splitlines():
-        s = line.strip()
-        if s.startswith("# ") or cur is None:
-            cur = {"title": s[2:].strip() if s.startswith("# ") else "", "fields": {f: [] for f in FIELDS},
-                   "headings": [], "seen": set()}
+    for _, kind, s in md_lines(text):
+        if kind == "title" or cur is None:
+            cur = {"title": s if kind == "title" else "", "fields": {f: [] for f in FIELDS}, "headings": [], "seen": set()}
             meetings.append(cur)
             section = None
-            if s.startswith("# "):
+            if kind == "title":
                 continue
-        if s in FIELDS or s == CONTENT or re.fullmatch(r"【[^】]{1,10}】", s):
+        if kind == "section":
             section = s
             cur["seen"].add(s)
-            continue
-        if s.startswith("## "):
-            cur["headings"].append(s[3:].strip())
+        elif kind == "heading":
+            cur["headings"].append(s)
         elif section in FIELDS and s.startswith("- "):
             item = s[2:].strip()
-            if item and item not in ("なし", "特になし"):
+            if item and item not in NONE_WORDS:
                 cur["fields"][section].append(item)
     return [m for m in meetings if m["title"] or m["headings"] or any(m["fields"].values())]
 
@@ -193,12 +211,6 @@ def check_format(text: str) -> list[tuple[str, str, str, str]]:
     return found
 
 
-def fmt_ts(sec: float) -> str:
-    h, rem = divmod(int(sec), 3600)
-    m, s = divmod(rem, 60)
-    return f"{h:02}:{m:02}:{s:02}"
-
-
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("paths", type=Path, nargs="+", help="transcripts/<名前>/<名前>.json と 議事録 md（--format-only なら md だけ）")
@@ -221,7 +233,7 @@ def main() -> None:
     pairs, official = load_glossary()
     segments = [s for s in json.loads(args.transcript.read_text(encoding="utf-8")) if not s.get("omitted")]
     minutes_text = args.minutes.read_text(encoding="utf-8")
-    body = norm(re.sub(r"^>.*$", "", minutes_text, flags=re.M))  # 末尾の注記は除く
+    body = norm(re.sub(r"^>.*$", "", minutes_text, flags=re.MULTILINE))  # 末尾の注記は除く
 
     # 1. 抜けの点検
     gaps = []
@@ -239,8 +251,8 @@ def main() -> None:
     transcript_all = norm(correct(" ".join(s["text"] for s in segments), pairs))
     unsupported = {}
     flagged = re.sub(r"[A-Za-z0-9ァ-ヺー一-鿿々]+【推定[^】]*】", " ", minutes_text)  # 印付きで推定した語は対象外
-    flagged = re.sub(r"^(>|※記).*$", "", flagged, flags=re.M)  # 末尾の注記と「※記」（記録者・AI の注記）は対象外
-    flagged = re.sub(r"^\|.*$", "", flagged, flags=re.M)  # 冒頭の表（日時など）は対象外
+    flagged = re.sub(r"^(>|※記).*$", "", flagged, flags=re.MULTILINE)  # 末尾の注記と「※記」（記録者・AI の注記）は対象外
+    flagged = re.sub(r"^\|.*$", "", flagged, flags=re.MULTILINE)  # 冒頭の表（日時など）は対象外
     flagged = re.sub(r"期限：[^、）)]*", "", flagged)  # TODO の期限（日付）は対象外
     digits = re.sub(r"[,.、\s]", "", transcript_all)
     for line in re.sub(r"【[^】]*】", " ", flagged).splitlines():

@@ -72,7 +72,7 @@ def main() -> None:
     with contextlib.redirect_stdout(buf):
         dump()
 
-    instructions = re.sub(r"^---.*?---\s*", "", AGENT.read_text(encoding="utf-8"), count=1, flags=re.S)
+    instructions = re.sub(r"^---.*?---\s*", "", AGENT.read_text(encoding="utf-8"), count=1, flags=re.DOTALL)
     materials = "\n\n".join([
         f"# 会議の名前\n{name}",
         f"# 文字起こし（{transcript.name}）\n{read(transcript)}",

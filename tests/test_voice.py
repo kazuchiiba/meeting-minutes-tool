@@ -476,7 +476,7 @@ def test_T_A14_話者分離の環境で動く処理は_Excel_の部品を起動�
 
 def test_T_A14_openpyxl_がなくても照合のファイルを読み込める():
     code = "import sys; sys.modules['openpyxl'] = None; import voice_match"  # None を入れると import が失敗する
-    done = subprocess.run([sys.executable, "-c", code], cwd=ROOT / "src", capture_output=True)
+    done = subprocess.run([sys.executable, "-c", code], cwd=ROOT / "src", capture_output=True, check=False)
     assert done.returncode == 0, done.stderr.decode(errors="replace")
 
 

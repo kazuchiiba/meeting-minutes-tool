@@ -97,7 +97,7 @@ def body_items(docx: Path) -> list[tuple[str, str]]:
 
 
 def run_cli(*args: str) -> str:
-    r = subprocess.run([sys.executable, "-X", "utf8", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    r = subprocess.run([sys.executable, "-X", "utf8", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=False)
     return r.stdout + r.stderr
 
 
@@ -238,7 +238,7 @@ def t_f03():
     assert any(f[0] == "目安" and f[1] == "1ページ目" for f in found), found
     md = (FIX / "long_page1.md").read_text(encoding="utf-8")
     texts = [t for k, t in body_items(build(FIX / "long_page1.md", "f03")) if k == "p"]
-    n_md = len(re.findall(r"^- ", md.split("【会議内容】")[0], flags=re.M))
+    n_md = len(re.findall(r"^- ", md.split("【会議内容】")[0], flags=re.MULTILINE))
     n_doc = sum(1 for t in texts if any(t == l[2:] for l in md.splitlines() if l.startswith("- ")))
     assert n_md == n_doc, (n_md, n_doc)
     return f"1ページ目の行数の目安を超えたことが出る。欄の {n_md} 項目は Word に全部ある"
@@ -272,7 +272,7 @@ def t_f06():
     if not rec:
         raise Skip("開始日時が記録された録音が input/ にない")
     got = meeting_info.default_datetime(rec)
-    start, sec = meeting_info.recording_time(rec)
+    start, _sec = meeting_info.recording_time(rec)
     assert re.fullmatch(r"\d{4}年\d{2}月\d{2}日\(.\) \d{2}:\d{2}-\d{2}:\d{2}\(仮\)", got), got
     assert got.split(" ")[1].startswith(f"{start:%H:%M}") and start.utcoffset().total_seconds() == 9 * 3600
     return f"日本時間の開始＋長さ、末尾 (仮)：{got}"
@@ -400,7 +400,7 @@ def t_k01():
     ng_check = (out_dir / "ng_format.check.md").read_text(encoding="utf-8")
     ok_check = (out_dir / "ok_single.check.md").read_text(encoding="utf-8")
     assert "| 350 |" in ng_check, ng_check
-    num_rows = re.findall(r"^\| (\d[\d,.]*) \|", ok_check.split("## 2.")[1].split("## 3.")[0], flags=re.M)
+    num_rows = re.findall(r"^\| (\d[\d,.]*) \|", ok_check.split("## 2.")[1].split("## 3.")[0], flags=re.MULTILINE)
     assert not num_rows, num_rows
     assert "## 3. 書式の点検" in ok_check and json.loads((out_dir / "ok_single.check.json").read_text(encoding="utf-8"))["format_errors"] == 0
     return "見本は指摘0件。不合格の md で仕込んだ違反（見出し・依頼・論点・TODO・推定・字数・数値 350）を全部見つけた"

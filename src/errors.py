@@ -5,6 +5,7 @@
 どの環境（.venv・.venv-diar・.venv-diar4）でも動くように、標準のライブラリだけを使う。
 """
 
+import codecs
 import errno
 import os
 import subprocess
@@ -155,11 +156,20 @@ def report(name: str | None, note: dict) -> None:
         print(f"処理の状態を書けませんでした（処理は続けます）：{e}", file=sys.stderr)
 
 
+def utf8_stdio() -> None:
+    """画面の出力とエラーの出力を UTF-8 にする。ファイルに残したとき、出力先の設定（Shift-JIS など）にかかわらず
+    1つの文字コードにそろえる（REQ-Q07）。既に UTF-8 なら触らない（pytest の出力の受け取りを乱さない。ISSUE-057）。"""
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and codecs.lookup(stream.encoding).name != "utf-8":
+            stream.reconfigure(encoding="utf-8")
+
+
 def step_main(main) -> None:
     """プログラムの入り口。一括実行から動く工程なら、動いていることと止まった理由を、渡されたファイルに書く。
 
     単独で動かしたときは、人が直すエラーを窓で知らせる（一括実行の中では、一括実行が知らせる）。
     """
+    utf8_stdio()
     name = os.environ.get(STEP_FILE)
     note = {"process": process_id()}
     report(name, note)

@@ -26,11 +26,12 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from check_coverage import (
     CONTENT,
     FIELDS,
+    NONE_WORDS,
     SPEAKER,
     contained,
     correct,
-    fmt_ts,
     load_glossary,
+    md_lines,
     norm,
     tokens,
 )
@@ -38,8 +39,8 @@ from errors import ToolError, step_main
 from merge_speakers import marked
 from paths import OLD, move_into
 from setting import load, number
+from timecode import fmt_ts
 
-NONE_WORDS = ("なし", "特になし")
 PER_LINE = "## 3. 行ごとの根拠"  # 報告のうち、レビュー Agent が読むのはこの見出しの前まで（量を抑えるため）
 LINK_SHEET, SEG_SHEET = "結び付け", "発言"
 LINK_HEADER = ("md の行", "欄・見出し", "議事録の行", "自動の根拠", "正解の根拠", "メモ")
@@ -57,18 +58,14 @@ def settings(values: dict | None = None) -> dict:
 def minutes_lines(text: str) -> list[dict]:
     """対象の行（REQ-B01）：[{"line": md の行番号, "section": 欄か見出し, "text": 行}]。"""
     rows, section, heading = [], None, ""
-    for n, raw in enumerate(text.splitlines(), 1):
-        s = raw.strip()
-        if s.startswith("# "):
+    for n, kind, s in md_lines(text):
+        if kind == "title":
             section, heading = None, ""
-            continue
-        if s.startswith("###"):  # 小見出しは見出しと同じく対象外（直前の ## 見出しを使い続ける）
-            continue
-        if s in FIELDS or s == CONTENT or re.fullmatch(r"【[^】]{1,10}】", s):
+        elif kind == "section":
             section = s
-            continue
-        if s.startswith("## "):
-            heading = s[3:].strip()
+        elif kind == "heading":
+            heading = s
+        if kind != "line":  # 小見出し（###）も見出しと同じく対象外（直前の ## 見出しを使い続ける）
             continue
         if not s or section is None or s[0] in "|>" or s.startswith("※記") or re.fullmatch(r"\[[^\]]*\]", s):
             continue

@@ -1,6 +1,7 @@
 """Whisper が取りこぼした発話を補う。
 
-次の2種類の「抜け」を探し、pyannote が発話を検出した部分だけを VAD なしで文字起こしし直す。
+次の2種類の「抜け」を探し、発話を検出した部分（話者分離なしでは区間検出か Silero VAD の発話区間）だけを
+VAD なしで文字起こしし直す。
   1. 疎なセグメント: 長いのに文字数が極端に少ない (デコードが崩れて最後の一言だけ残ったもの)。置き換える。
      例: 11/20 CI の 21:22–22:34 (72秒) が「承知です。」の5文字だけになっていた
   2. 空白区間: pyannote は発話を検出しているのに、Whisper のセグメントがほとんどない。追加する。
@@ -20,10 +21,11 @@ from faster_whisper import WhisperModel
 from audio_io import SAMPLE_RATE, load_audio
 from errors import step_main
 from meeting_info import info_path, meeting_range
-from merge_speakers import first_result, fmt_ts, merge, plain_lines
+from merge_speakers import first_result, merge, plain_lines
 from paths import transcript_stem
 from setting import load, number
 from suspect import mark, options
+from timecode import fmt_ts
 from transcribe import SETTINGS, confidence
 
 # 基準は setting.xlsx の「抜けの補完」シート（GitHub Issue #37。意味は setting.py の DEFAULTS の説明）
@@ -98,7 +100,7 @@ def main() -> None:
     parser.add_argument("audio", type=Path)
     parser.add_argument("--name", default=None, help="出力先の名前（既定は音声ファイル名）")
     parser.add_argument("--no-diarize", action="store_true",
-                        help="話者分離なし：疎なセグメントの区間全体を VAD ありで文字起こしし直す（無音からの幻覚を避ける）")
+                        help="話者分離なし：pyannote の話者区間の代わりに、区間検出（--vad）の発話区間を使う")
     parser.add_argument("--hotwords", default=None, help="Whisper に渡す語（docs/issue/issue_md/ISSUE-025）")
     parser.add_argument("--vad", choices=["auto", "silero"], default="auto",
                         help="話者分離なしの発話区間：auto＝detect_speech.py の結果があれば使い、なければ Silero VAD")
@@ -194,7 +196,8 @@ def main() -> None:
     meta["gap_fill"] = {
         "reason": "Whisper が長い区間を数文字に潰す・発話区間を出力しないことがある",
         "rule": (
-            f"話者分離なし（発話区間は {vad}）：(1) {SPARSE_MIN_SEC}秒以上で {SPARSE_MAX_CPS}字/秒未満のセグメントを置換、(2) VAD の発話区間({MIN_SPAN}秒以上)で被覆率 {MAX_COVERAGE:.0%} 未満の区間を追加。VAD ありで再文字起こし"
+            f"話者分離なし（発話区間は {vad}）：(1) {SPARSE_MIN_SEC}秒以上で {SPARSE_MAX_CPS}字/秒未満のセグメントを置換、(2) 発話区間({MIN_SPAN}秒以上)で被覆率 {MAX_COVERAGE:.0%} 未満の区間を追加。"
+            "いずれも発話区間の部分だけを VAD なしで再文字起こし"
             if args.no_diarize else
             f"(1) {SPARSE_MIN_SEC}秒以上で {SPARSE_MAX_CPS}字/秒未満のセグメントを置換、"
             f"(2) pyannote の発話区間({MIN_SPAN}秒以上)で Whisper の被覆率 {MAX_COVERAGE:.0%} 未満の区間を追加。"

@@ -20,6 +20,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from errors import ToolError, step_main
+from timecode import to_sec
 
 ROOT = Path(__file__).resolve().parent.parent
 WEEKDAYS = "月火水木金土日"
@@ -35,17 +36,34 @@ def format_day(d: date) -> str:
     return f"{d.year}年{d.month:02}月{d.day:02}日({WEEKDAYS[d.weekday()]})"
 
 
-def audio_seconds(audio: Path) -> float | None:
-    """録音の長さ（秒）。読めなければ None。"""
+def probe(audio: Path) -> tuple[float, str | None] | None:
+    """録音の長さ（秒）と、録音に記録された開始日時の文字（なければ None）を1回開いて読む。
+    ファイルがない・音声として読めない・PyAV がないときは None（GitHub Issue #19）。"""
     if not audio or not audio.exists():
         return None
     try:
         import av
 
-        with av.open(str(audio)) as c:
-            return (c.duration or 0) / 1_000_000 or None
-    except Exception:
+        unreadable = (av.FFmpegError, OSError)  # 音声として読めない・開けない
+    except (ImportError, AttributeError):  # PyAV のない環境（テストの空のモジュールを含む）
         return None
+    try:
+        with av.open(str(audio)) as c:
+            seconds = (c.duration or 0) / 1_000_000
+            try:
+                created = c.metadata.get("creation_time") or next(
+                    (s.metadata.get("creation_time") for s in c.streams if s.metadata.get("creation_time")), None)
+            except ValueError:  # 文字コードの読めないタグ（UnicodeDecodeError）。長さは使い、開始日時はないものとする
+                created = None
+            return seconds, created
+    except unreadable:
+        return None
+
+
+def audio_seconds(audio: Path) -> float | None:
+    """録音の長さ（秒）。読めなければ None。"""
+    info = probe(audio)
+    return (info[0] or None) if info else None
 
 
 def local_time(utc: datetime, values: dict | None = None) -> datetime:
@@ -57,17 +75,10 @@ def local_time(utc: datetime, values: dict | None = None) -> datetime:
 
 def recording_time(audio: Path) -> tuple[datetime, float] | None:
     """録音ファイルに記録された開始日時（日本時間）と録音の長さ（秒）。読めなければ None。"""
-    if not audio.exists():
+    info = probe(audio)
+    if not info:
         return None
-    try:
-        import av
-
-        with av.open(str(audio)) as c:
-            created = c.metadata.get("creation_time") or next(
-                (s.metadata.get("creation_time") for s in c.streams if s.metadata.get("creation_time")), None)
-            seconds = (c.duration or 0) / 1_000_000
-    except Exception:  # 音声として読めない・PyAV がない
-        return None
+    seconds, created = info
     if not created:
         return None
     try:
@@ -176,10 +187,7 @@ def position(value: str, field: str) -> float | None:
         return None
     if not re.fullmatch(r"\d{1,2}:[0-5]\d(:[0-5]\d)?", value := value.replace("：", ":")):
         raise ToolError("U202", f"会議情報ファイル：「{field}」は「4:40」「1:02:30」の形で書いてください（今の値 {value}）")
-    seconds = 0
-    for part in value.split(":"):
-        seconds = seconds * 60 + int(part)
-    return float(seconds)
+    return to_sec(value)
 
 
 def meeting_range(path: Path) -> tuple[float | None, float | None]:

@@ -28,23 +28,22 @@ from pathlib import Path
 from errors import ToolError, step_main
 from paths import move_into, transcript_stem
 from setting import load, number, section_writer, split_chars
+from timecode import fmt_ts, to_sec
 
 _SETTING = load()
 OVERLAP_SEC = number("split_overlap_sec", _SETTING)  # 次の区間の頭に重ねる長さ（秒）
 WINDOW = number("split_window", _SETTING)  # 切る位置を探す幅（区間の長さに対する割合）
-TS = re.compile(r"^\[(\d{2}):(\d{2}):(\d{2})\]")
+TS = re.compile(r"^\[(\d{2}:\d{2}:\d{2})\]")
 OVERLAP_MARK = "（ここまでは前の区間の終わりと同じ。重なり部分）"
 
 
 def seconds(line: str) -> float | None:
     m = TS.match(line)
-    return int(m[1]) * 3600 + int(m[2]) * 60 + int(m[3]) if m else None
+    return to_sec(m[1]) if m else None
 
 
 def fmt(sec: float | None) -> str:
-    if sec is None:
-        return "--:--:--"
-    return f"{int(sec) // 3600:02}:{int(sec) % 3600 // 60:02}:{int(sec) % 60:02}"
+    return "--:--:--" if sec is None else fmt_ts(sec)
 
 
 def plan(lines: list[str], limit: int) -> list[int]:

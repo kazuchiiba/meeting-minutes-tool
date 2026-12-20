@@ -17,6 +17,7 @@ from merge_speakers import CONFIDENCE_KEYS, first_path, first_result, write_firs
 from paths import MINUTES, OLD, archive_old_docx, evidence_dir, move_into
 from run_status import DONE, read_or_empty
 from setting import WINDOW_SEC, load, whisper_options
+from timecode import to_sec
 
 TRANSCRIBE, DIARIZE, DETECT = "① 文字起こし", "② 話者分離", "区間検出（pyannote）"
 FILL, VOICE, IMPORT, ALIGN = "③ 抜けの補完", "声の照合", "テキストの取り込み", "話者の対応付け"
@@ -122,8 +123,7 @@ def srt_rows(src: Path) -> list[dict]:
         lines = block.strip().splitlines()
         if len(lines) < 2 or "-->" not in lines[1]:
             continue
-        to_sec = lambda t: sum(float(x) * m for x, m in zip(t.replace(",", ".").split(":"), (3600, 60, 1)))
-        start, end = (to_sec(t.strip()) for t in lines[1].split("-->"))
+        start, end = (to_sec(t) for t in lines[1].split("-->"))
         text = " ".join(lines[2:]).strip()
         rows.append({"id": len(rows) + 1, "start": start, "end": end, "text": text,
                      **next((c for t, c in known.get(text, []) if abs(t - start) < 0.01), {})})

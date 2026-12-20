@@ -8,13 +8,7 @@ import json
 from pathlib import Path
 
 from paths import replace_text
-
-
-def fmt_ts(sec: float) -> str:
-    h, rem = divmod(int(sec), 3600)
-    m, s = divmod(rem, 60)
-    return f"{h:02}:{m:02}:{s:02}"
-
+from timecode import fmt_ts
 
 UNKNOWN_SPEAKER = "不明"  # 話者区間がないとき（speaker_samples.py の「不明」に合わせる。GitHub Issue #10）
 
