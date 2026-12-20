@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 05:32 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.24（2026/12/20。1章の REQ-E08 に、ブランチ保護で「すべてのチェック」の合格と、main の最新の取り込みを必須にしたことを書いた（GitHub Issue #49））</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 05:37 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.25（2026/12/20。10章に、議事録の確認の画面（REQ-U26）と、録音の範囲の編集を新しい会議の前にする変更（REQ-U27）と、①〜③を範囲の中だけで処理する要件（REQ-U28。未実装）を追加し、REQ-U08・U23 と表 U-1 を変更（GitHub Issue #71））</li>
+<li>前の版：Ver1.24（2026/12/20。1章の REQ-E08 に、ブランチ保護で「すべてのチェック」の合格と、main の最新の取り込みを必須にしたことを書いた（GitHub Issue #49））</li>
 <li>前の版：Ver1.23（2026/12/20。11章 人が読む説明書（REQ-J01〜J07）を追加し、説明書を手元用と公開用の2つに分けた（GitHub Issue #18））</li>
 <li>前の版：Ver1.22（2026/12/20。4.1 で、声の照合の精度を測る Issue を GitHub Issue #3 から #86 に付け替えた。Ver1.18〜1.21 は、レビュー待ちの統合アプリの PR が使っているため飛ばした）</li>
 <li>前の版：Ver1.21（2026/12/14。10章に、新しい会議（REQ-U22）・録音の範囲の編集（REQ-U23）の画面、ホームの説明と入口（REQ-U24）、画面から④議事録の作成を始める仕組み（REQ-U25）を追加し、REQ-U08 と表 U-1 を変更（GitHub Issue #71））</li>
@@ -2195,7 +2196,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </table>
 <p>4つ目の分類 R を設けることは、2026/12/14 に記録者が決めた。</p>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）と、設定と通知先の画面（REQ-U17・U18）と、会議体と保管・決定・課題・TODO の画面の最初の範囲（REQ-U20・U21）と、新しい会議・録音の範囲の編集の画面（REQ-U22・U23）、ホームの説明（REQ-U24）、④を画面から始める仕組み（REQ-U25）を実装した。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U09〜U12・U14・U19 は未実装。REQ-U20・U21 は見る・作る・移すまで。REQ-U13 は通知先の登録だけ実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
+<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）と、設定と通知先の画面（REQ-U17・U18）と、会議体と保管・決定・課題・TODO の画面の最初の範囲（REQ-U20・U21）と、新しい会議・録音の範囲の編集の画面（REQ-U22・U23）、ホームの説明（REQ-U24）、④を画面から始める仕組み（REQ-U25）と、議事録の確認の画面（REQ-U26）、録音の範囲の編集を先にする変更（REQ-U27）を実装した。REQ-U28 は次に作る。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U09〜U12・U14・U19 は未実装。REQ-U20・U21 は見る・作る・移すまで。REQ-U13 は通知先の登録だけ実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
 <p>ツールの機能を1つのアプリケーションの画面から使えるようにする。機能は今までどおり単独でも（コマンドからも）動き、アプリはそれを呼ぶ入口にする。機能は次の3つの機能群に分ける：議事録を作る機能、会議情報から正しい情報を取り出す機能、ツール全体を正しい状態に維持管理する機能。</p>
 <table>
 <thead>
@@ -2269,7 +2270,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-U08</td>
-<td>アプリは中身（会議の内容・氏名・声）を外に送らない。ただし④（REQ-U25）は、記録者が自分で議事録作成スキルを頼むときと同じく、この PC の Claude Code が文字起こしなどの文字を Claude に送る（録音そのものは送らない。ISSUE-012）。アプリが作るファイルは、GitHub に上げない置き場（保管場所の中身・<code>private/</code>・<code>setting/old/</code>・<code>input/</code>・<code>logs/</code>・<code>transcripts/</code> の④の実行の記録）にだけ置く。設定の画面は <code>setting/setting.xlsx</code> を書き換えるが、通知メールの宛先は GitHub に上げるときに空欄にする（REQ-R21）</td>
+<td>アプリは中身（会議の内容・氏名・声）を外に送らない。ただし④（REQ-U25）は、記録者が自分で議事録作成スキルを頼むときと同じく、この PC の Claude Code が文字起こしなどの文字を Claude に送る（録音そのものは送らない。ISSUE-012）。アプリが作るファイルは、GitHub に上げない置き場（保管場所の中身・<code>private/</code>・<code>setting/old/</code>・<code>input/</code>・<code>logs/</code>・<code>transcripts/</code> の④の実行の記録・<code>output_MeetingMinutes/</code> の叩きと Word）にだけ置く。設定の画面は <code>setting/setting.xlsx</code> を書き換えるが、通知メールの宛先は GitHub に上げるときに空欄にする（REQ-R21）</td>
 <td>2026/12/14（変更）</td>
 </tr>
 <tr>
@@ -2339,7 +2340,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-U23</td>
-<td>録音の範囲の編集の画面で、録音を再生し、波形を見ながら、会議の開始位置と終了位置を決めて会議情報に書く。今の再生の位置を開始・終了にでき、波形をクリックするとその位置から再生する。開始が終了より後のとき、録音の長さを超えるときは書かない。録音は PC の中の画面にだけ渡し、外に送らない。処理しない区間と、1本に複数の会議があるときの区切りは、①〜③が対応してから足す</td>
+<td>録音の範囲の編集の画面で、録音を置くか選び（REQ-U27）、録音を再生し、波形を見ながら、会議の開始位置と終了位置を決めて会議情報に書く。今の再生の位置を開始・終了にでき、波形をクリックするとその位置から再生する。開始が終了より後のとき、録音の長さを超えるときは書かない。録音は PC の中の画面にだけ渡し、外に送らない。処理しない区間と、1本に複数の会議があるときの区切りは、①〜③が対応してから足す</td>
 <td>2026/12/14</td>
 </tr>
 <tr>
@@ -2350,6 +2351,21 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>REQ-U25</td>
 <td>新しい会議の画面で、④議事録の作成〜Word の出力を、画面で選んだモデル（設定の「モデル一覧」で提供元が Claude の、使えるもの）で始める。この PC の Claude Code を裏で起動し、議事録作成スキルで行う（スキルか API かは REQ-U14 で決めるまで、今のスキルを使う）。裏で動くので、議事録作成に要る操作（ファイルの読み書きと <code>.venv</code> の Python）だけを許可して起動し、記録者に聞き返すことは推定で進めて【推定】を付け、最後の報告にまとめる。①〜③が済んでいない、何かを処理中、選べないモデル、Claude Code がないときは始めない。実行の記録（モデル・開始・ログ）を残し、画面に出す。コマンド（<code>new_meeting.py minutes</code>）でも同じ関数で始められる。2026/12/14 記録者の指示</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U26</td>
+<td>議事録の確認の画面で、<code>output_MeetingMinutes/</code> にある議事録の叩き（議事録 md）の一覧を出す。選んだ叩きについて、(1) 会議情報と最新の Word（ダウンロードと、この PC の Word で開く）、(2) 叩きの各行と、その行の根拠の発言（自己点検の根拠の結び付けがあるとき。REQ-B01）を出し、発言の位置から録音を聞けるようにする、(3) 叩きを画面で直して保存する（前の叩きは <code>evidence_log/old/</code> に移して残す）、(4) 直した叩きから Word を出し直す（会議の種類は会議情報から。古い Word は <code>old/</code> へ。REQ-F01）。話者の候補の確定は、人と声の台帳の画面ができてから足す。2026/12/14 記録者の指示</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U27</td>
+<td>録音の範囲の編集の画面でも、新しい会議と同じように録音を置ける。メニューとホームの使い方では、録音の範囲の編集を新しい会議の前に並べる（先に録音を置いて範囲を決め、次に新しい会議で会議情報を入れて処理を始める）。範囲は会議情報ファイルに書くので、新しい会議で同じ録音を選ぶと、その範囲が出て、そのまま①〜③に使われる。2026/12/14 記録者の指示</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U28</td>
+<td>①〜③は、会議情報の会議の開始・終了の範囲の中だけを文字起こし・話者分離する（今は録音の全体を処理し、範囲の外の文を議事録に渡さない）。時刻は元の録音の時刻のままにする。未実装（次に作る）。2026/12/14 記録者の指示</td>
 <td>2026/12/14</td>
 </tr>
 <tr>
@@ -2385,13 +2401,13 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>ユーザー</td>
 <td>議事録を作る</td>
-<td>新しい会議</td>
+<td>録音の範囲の編集</td>
 <td>実装済み</td>
 </tr>
 <tr>
 <td>ユーザー</td>
 <td>議事録を作る</td>
-<td>録音の範囲の編集</td>
+<td>新しい会議</td>
 <td>実装済み</td>
 </tr>
 <tr>
@@ -2404,7 +2420,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>ユーザー</td>
 <td>議事録を作る</td>
 <td>議事録の確認</td>
-<td>作成中</td>
+<td>実装済み</td>
 </tr>
 <tr>
 <td>ユーザー</td>
@@ -4105,7 +4121,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tbody>
 </table></div></details><details id="spec-統合アプリケーション" class="doc"><summary>仕様書：統合アプリケーション</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-U01〜U08・U15〜U18・U20・U21（見る・作る・移すまで）・U22〜U25、REQ-U13 のうち通知先の登録（<a href="#requirements">要件定義書</a> 10章）。REQ-U09〜U12・U14・U19 は未実装（画面ができたときにこの仕様書に足す）</li>
-<li>対象のコード：<code>src/app.py</code>（画面のサーバーとコマンド）、<code>src/app_screens.py</code>（画面の一覧）、<code>src/archive.py</code> の <code>meeting_list</code>（ホームの会議の一覧）、<code>src/run_status.py</code> の <code>overview</code>（録音ステータス確認）、<code>src/records.py</code>（処理の記録と精度）、<code>src/setting.py</code> の <code>items</code>・<code>validate</code>・<code>save</code>（設定と通知先）、<code>src/new_meeting.py</code>（新しい会議と録音の範囲）、<code>src/archive.py</code> の <code>body_list</code>・<code>new_body</code>・<code>move</code>・<code>decision_list</code>（会議体と保管、決定・課題・TODO）</li>
+<li>対象のコード：<code>src/app.py</code>（画面のサーバーとコマンド）、<code>src/app_screens.py</code>（画面の一覧）、<code>src/archive.py</code> の <code>meeting_list</code>（ホームの会議の一覧）、<code>src/run_status.py</code> の <code>overview</code>（録音ステータス確認）、<code>src/records.py</code>（処理の記録と精度）、<code>src/setting.py</code> の <code>items</code>・<code>validate</code>・<code>save</code>（設定と通知先）、<code>src/new_meeting.py</code>（新しい会議と録音の範囲）、<code>src/minutes_check.py</code>（議事録の確認）、<code>src/archive.py</code> の <code>body_list</code>・<code>new_body</code>・<code>move</code>・<code>decision_list</code>（会議体と保管、決定・課題・TODO）</li>
 <li>テスト：T-U01〜T-U31（<a href="#tests">テスト指示書</a> 10章）、テストコード <code>tests/test_app.py</code></li>
 </ul>
 <h2>作り</h2>
@@ -4213,12 +4229,26 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
   <code>claude -p &lt;頼む文&gt; --model &lt;呼び出し名&gt; --permission-mode acceptEdits --allowedTools &lt;MINUTES_TOOLS&gt;</code> を別のプロセスとして起動し、出力は <code>logs/&lt;名前&gt;.minutes.log</code>。頼む文（<code>MINUTES_PROMPT</code>）は、①〜③は済んでいるので②話者対応表の確認から始め、聞き返すことは推定で進め【推定】を付け、声の確認画面は開かないこと。許す操作（<code>MINUTES_TOOLS</code>）は、ファイルの読み書き・検索・Agent・スキルと、<code>.venv</code> の Python の実行だけ。
   実行の記録は <code>transcripts/&lt;名前&gt;/&lt;名前&gt;.minutes_job.json</code>（モデル・開始・ログ・プログラムの番号と始まった時刻）。画面は、プログラムが動いていれば「実行中」、そうでなければ前回の記録と、できた Word を出す。</li>
 </ul>
-<h2>録音の範囲の編集（REQ-U23）</h2>
+<h2>録音の範囲の編集（REQ-U23・U27）</h2>
 <ul>
-<li>録音は <code>GET /media?t=&lt;合言葉&gt;&amp;f=&lt;ファイル名&gt;</code> で取り出す。<code>input/</code> の直下の録音だけで、<code>Range</code> の指定があればその部分を 206 で返す（途中から再生するため。最後の部分の指定にも答え、長さを超える位置は 416）。長い録音を丸ごとメモリに載せないよう、1MB ずつ送る。</li>
+<li>
+<p>メニューとホームの使い方では、新しい会議より前に並べる。上に、新しい会議と同じ録音を置く欄（<code>UPLOAD_JS</code>、<code>POST /upload</code>）があり、置いた録音を一覧から選べる。範囲は会議情報ファイルに書くので、新しい会議で同じ録音を選ぶとそのまま出る。</p>
+</li>
+<li>
+<p>録音は <code>GET /media?t=&lt;合言葉&gt;&amp;f=&lt;ファイル名&gt;</code> で取り出す。<code>input/</code> の直下の録音だけで、<code>Range</code> の指定があればその部分を 206 で返す（途中から再生するため。最後の部分の指定にも答え、長さを超える位置は 416）。長い録音を丸ごとメモリに載せないよう、1MB ずつ送る。</p>
+</li>
 <li>波形はブラウザで作る（Web Audio の <code>decodeAudioData</code> で録音を読み、1,200 本の棒にする）。PC のメモリを抑えるため、1チャンネル・3,000Hz の <code>OfflineAudioContext</code> で読む（1時間の録音でおよそ 100MB）。読めない形式なら波形だけを出さない。外には送らない。</li>
 <li>範囲の外は灰色、今の再生の位置は赤い線。波形をクリックするとその位置へ移る。「今の位置を開始に／終了に」で欄に入れる。</li>
 <li>保存は <code>new_meeting.set_range</code>。書き方（<code>position</code>）、開始 &lt; 終了、録音の長さを超えないかを確かめ（U202・U203）、<code>write_info</code> で会議情報に書く。</li>
+</ul>
+<h2>議事録の確認（REQ-U26）</h2>
+<ul>
+<li>一覧：<code>minutes_check.drafts</code>。<code>output_MeetingMinutes/&lt;名前&gt;/evidence_log/&lt;名前&gt;_議事録.md</code> がある会議を、名前・最新の Word・根拠の結び付けの有無・叩きの更新日時で出す。名前は <code>minutes_check.find</code> で、<code>output_MeetingMinutes/</code> の直下のフォルダだけを指せる（ほかは U101）。</li>
+<li>選んだ叩き（<code>?m=&lt;名前&gt;</code>）：会議情報は <code>minutes_check.source_of</code>（<code>input/</code> のその名前の録音と、その会議情報ファイル）、最新の Word は <code>latest_word</code>（<code>archive.latest_docx</code>）、叩きの行と根拠は <code>evidence_rows</code>。根拠は <code>&lt;名前&gt;_議事録.evidence.json</code> の <code>links</code>（md の行番号 → 発言番号）と、<code>transcripts/&lt;名前&gt;/&lt;名前&gt;.json</code> の発言（番号・開始・話者・文）から作る。結び付けがなければ、行だけを出す。</li>
+<li>音声：録音は <code>input/</code> の <code>&lt;名前&gt;.&lt;録音の拡張子&gt;</code>。根拠の発言の「▶」で、<code>/media</code> の録音をその発言の開始から再生する（録音の範囲の編集と同じ取り出し）。</li>
+<li>Word：<code>GET /file?t=&amp;m=&lt;名前&gt;</code> で最新の Word をダウンロードする（その会議フォルダの直下の Word だけ）。「Word で開く」（op=open）は、この PC の Word で開く（Windows の <code>os.startfile</code>。ほかの OS では S103）。</li>
+<li>直す（op=save）：<code>minutes_check.save</code>。前の叩きを <code>evidence_log/old/</code> に移して（<code>move_into</code>。消さない）、送られた文を書く。空なら U101 で書かない。</li>
+<li>Word の出し直し（op=docx）：<code>minutes_check.remake</code>。<code>make_docx.py &lt;叩き&gt; --type &lt;会議の種類&gt;</code> を、画面と同じ Python で実行し、終わるのを待つ（数秒）。会議の種類は会議情報の欄をそのまま渡す（空欄なら渡さず汎用。書き方は make_docx が確かめる）。保存の後も、<code>View.form</code> が送り返す値の名前（<code>k</code>）で、同じ叩きを開いたままにする。古い Word は make_docx が <code>old/</code> へ移す。</li>
 </ul>
 <h2>会議体と保管（REQ-U20）</h2>
 <ul>
@@ -4248,11 +4278,13 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 .venv/Scripts/python src/setting.py show   # 設定の画面と同じ一覧
 .venv/Scripts/python src/setting.py set キー 値  # 設定・通知先の画面と同じ保存
 .venv/Scripts/python src/archive.py bodies     # 会議体と保管と同じ一覧
-.venv/Scripts/python src/new_meeting.py list    # 新しい会議と同じ一覧（estimate・range・start もある）
+.venv/Scripts/python src/new_meeting.py list    # 新しい会議と同じ一覧（estimate・range・start・minutes もある）
+.venv/Scripts/python src/minutes_check.py list  # 議事録の確認と同じ一覧
+.venv/Scripts/python src/minutes_check.py docx &lt;名前&gt;  # 叩きから Word を出し直す
 .venv/Scripts/python src/archive.py decisions --status 有効  # 決定・課題・TODO と同じ一覧
 </code></pre>
 <h2>置き場所（REQ-U08）</h2>
-<p>アプリが書くのは、設定と通知先の保存（<code>setting/setting.xlsx</code> と、前の Excel を写す <code>setting/old/</code>）と、会議体と保管の画面の操作（保管場所の中身：会議体の定義・会議の移動・台帳と履歴）と、新しい会議・録音の範囲の編集（<code>input/</code> の録音・テキストと会議情報ファイル、<code>logs/</code> の一括実行のログ）だけ。保管場所の中身は GitHub に上げない（REQ-M02）。<code>setting/old/</code> は公開用コピーの許可リストにないので GitHub に上がらない。外に送る処理はない（ブラウザとの通信は <code>127.0.0.1</code> の中だけ）。</p></div></details><details id="spec-話者分離のモデルの選択" class="doc"><summary>仕様書：話者分離のモデルの選択</summary><div class="doc-body"><ul>
+<p>アプリが書くのは、設定と通知先の保存（<code>setting/setting.xlsx</code> と、前の Excel を写す <code>setting/old/</code>）と、会議体と保管の画面の操作（保管場所の中身：会議体の定義・会議の移動・台帳と履歴）と、新しい会議・録音の範囲の編集（<code>input/</code> の録音・テキストと会議情報ファイル、<code>logs/</code> の一括実行のログ）と、議事録の確認（<code>output_MeetingMinutes/&lt;名前&gt;/</code> の叩きの保存と、前の叩きを移す <code>evidence_log/old/</code>、Word の出し直し）だけ。保管場所の中身は GitHub に上げない（REQ-M02）。<code>setting/old/</code> は公開用コピーの許可リストにないので GitHub に上がらない。外に送る処理はない（ブラウザとの通信は <code>127.0.0.1</code> の中だけ）。</p></div></details><details id="spec-話者分離のモデルの選択" class="doc"><summary>仕様書：話者分離のモデルの選択</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-D01〜D06（<a href="#requirements">要件定義書</a> 5章）</li>
 <li>対象のコード：<code>src/setting.py</code>、<code>src/run_pipeline.py</code>、<code>src/diarize.py</code>、<code>src/diar_timing.py</code></li>
 <li>テスト：T-D01〜T-D07（<a href="#tests">テスト指示書</a> 5章）、<code>tests/test_diar_model.py</code></li>
@@ -4574,7 +4606,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.23（2026/12/20。1章の T-E12 の合格の条件に、必須のチェックとブランチを最新にすることを足した（GitHub Issue #49））</li>
+<li>版数：Ver1.24（2026/12/20。10章に T-U32〜T-U36 を追加し、T-U09 を変更（GitHub Issue #71））</li>
+<li>前の版：Ver1.23（2026/12/20。1章の T-E12 の合格の条件に、必須のチェックとブランチを最新にすることを足した（GitHub Issue #49））</li>
 <li>前の版：Ver1.22（2026/12/20。11章に人が読む説明書の T-J01〜T-J07 を追加（GitHub Issue #18）。Ver1.18〜1.21 は、レビュー待ちの統合アプリの PR が使っているため飛ばした）</li>
 <li>前の版：Ver1.21（2026/12/14。10章に T-U25〜T-U31 を追加（GitHub Issue #71））</li>
 <li>前の版：Ver1.20（2026/12/14。10章に T-U20〜T-U24 を追加（GitHub Issue #71））</li>
@@ -6068,7 +6101,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tbody>
 </table>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31）。REQ-U09〜U12・U14・U19 と、REQ-U13 のポップアップとメールの送信は未実装のため、できたときにテスト項目を足す。設定を変えるテストは、一時フォルダに写した <code>setting.xlsx</code> を使い、リポジトリの <code>setting/setting.xlsx</code> は変えない。</p>
+<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35）。REQ-U09〜U12・U14・U19 と、REQ-U13 のポップアップとメールの送信は未実装のため、できたときにテスト項目を足す。設定を変えるテストは、一時フォルダに写した <code>setting.xlsx</code> を使い、リポジトリの <code>setting/setting.xlsx</code> は変えない。</p>
 <table>
 <thead>
 <tr>
@@ -6140,8 +6173,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>T-U09</td>
 <td>REQ-U08</td>
 <td>Agent</td>
-<td><code>src/app.py</code>・<code>src/app_screens.py</code> と、画面から呼ぶ <code>setting.save</code>・<code>archive.new_body</code>・<code>archive.move</code>・<code>new_meeting</code> を読む</td>
-<td>外の宛先に送る処理がない（④で起動する Claude Code が文字を Claude に送るのは除く。そのとき録音のファイルを渡さず、許す操作がファイルの読み書きと <code>.venv</code> の Python だけ）。ファイルを書くのは、設定の保存（<code>setting/setting.xlsx</code> と <code>setting/old/</code>）、保管場所の中身（会議体・会議の移動・台帳）、<code>input/</code> の録音・テキストと会議情報、<code>logs/</code> の一括実行と④のログ、<code>transcripts/&lt;名前&gt;/</code> の④の実行の記録だけ</td>
+<td><code>src/app.py</code>・<code>src/app_screens.py</code> と、画面から呼ぶ <code>setting.save</code>・<code>archive.new_body</code>・<code>archive.move</code>・<code>new_meeting</code>・<code>minutes_check</code> を読む</td>
+<td>外の宛先に送る処理がない（④で起動する Claude Code が文字を Claude に送るのは除く。そのとき録音のファイルを渡さず、許す操作がファイルの読み書きと <code>.venv</code> の Python だけ）。ファイルを書くのは、設定の保存（<code>setting/setting.xlsx</code> と <code>setting/old/</code>）、保管場所の中身（会議体・会議の移動・台帳）、<code>input/</code> の録音・テキストと会議情報、<code>logs/</code> の一括実行と④のログ、<code>transcripts/&lt;名前&gt;/</code> の④の実行の記録、<code>output_MeetingMinutes/&lt;名前&gt;/</code> の叩きの保存（前の叩きは <code>evidence_log/old/</code>）と Word の出し直しだけ</td>
 </tr>
 <tr>
 <td>T-U10</td>
@@ -6296,6 +6329,41 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>自動</td>
 <td>Claude Code の起動を、起動したことだけを記録する偽物に置き換える。①〜③が済んでいない録音、済んだ録音、一覧にないモデル、④を実行中のとき、Claude Code がないときに、画面から④を始める</td>
 <td>済んだ録音で、選んだモデルの呼び出し名・議事録作成を頼む文・許可する操作・権限の指定を付けて、Claude Code を1回だけ起動し、実行の記録（モデル・プログラムの番号）を残す。それ以外は理由（A102・S103・R103）を出して起動しない。画面のモデルの選択に、モデル一覧の Claude のモデルが全部出る</td>
+</tr>
+<tr>
+<td>T-U32</td>
+<td>REQ-U26</td>
+<td>自動</td>
+<td>叩き（md）・Word・根拠の結び付け（.evidence.json）・文字起こし・録音のある会議を一時フォルダに作り、議事録の確認の画面を開く。一覧から選ぶ。叩きのない名前、フォルダの外を指す名前でも開く</td>
+<td>一覧に叩きのある会議が出る。選ぶと会議情報、最新の Word の名前とダウンロード、叩きの各行が出て、根拠のある行にはその発言（時刻・話者・文）と、その位置から録音を聞くボタンが出る。Word は画面のサーバーから取り出せる。ない名前・外を指す名前は U101 で、ファイルを読まない</td>
+</tr>
+<tr>
+<td>T-U33</td>
+<td>REQ-U26</td>
+<td>自動</td>
+<td>画面で叩きを直して保存する。空の叩きも送る</td>
+<td>叩きが送った文になり、前の叩きは <code>evidence_log/old/</code> に残る（消えない）。空の叩きは理由を出して書かない</td>
+</tr>
+<tr>
+<td>T-U34</td>
+<td>REQ-U26</td>
+<td>自動</td>
+<td>Word の出し直しを押す（Word を作る処理を、呼ばれ方を記録する偽物に置き換える）。「Word で開く」を押す（開く処理を偽物に置き換える）</td>
+<td>叩きの md と、会議情報の会議の種類を付けて Word を作る処理が1回呼ばれる。Word で開くは最新の Word を開く。Word がないときは理由（A102）を出す</td>
+</tr>
+<tr>
+<td>T-U35</td>
+<td>REQ-U27・U23</td>
+<td>自動</td>
+<td>ユーザーのメニューとホームを開く。録音の範囲の編集の画面から録音を置き、範囲を保存して、新しい会議でその録音を開く</td>
+<td>メニューとホームの入口・使い方で、録音の範囲の編集が新しい会議より前にある。録音の範囲の編集に録音を置く欄があり、置いた録音が一覧に出る。保存した範囲が、新しい会議の画面の会議情報に出る</td>
+</tr>
+<tr>
+<td>T-U36</td>
+<td>REQ-U26・U27</td>
+<td>人</td>
+<td>記録者が自分の PC で、録音の範囲を決めてから新しい会議で処理し、できた叩きを議事録の確認で見て、行の根拠の音声を聞き、直して Word を出し直す</td>
+<td>迷わずに通しで使え、根拠の発言の音声がその位置から聞ける</td>
 </tr>
 </tbody>
 </table>
