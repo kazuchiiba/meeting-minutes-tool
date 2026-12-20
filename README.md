@@ -322,6 +322,7 @@ docs/                          要件定義書・仕様書・テスト指示書�
 
 | パス | 役割 |
 |---|---|
+| `tools/check_open_issues.py` | PR をマージした後に、閉じ忘れの Issue の候補を理由付きで出す（読むだけで、閉じない） |
 | `tools/check.py` | GitHub に上げる前の確認を1回で全部流す（ruff・vulture・テスト・要件とテストの対応・実名・説明書など） |
 | `tools/export_public.py` | 公開用コピーへの書き出しと、録音・実名などの検査 |
 | `tools/run_alloy.py` | 決定台帳の約束の Alloy のモデルの検査 |
@@ -337,6 +338,7 @@ docs/                          要件定義書・仕様書・テスト指示書�
 | `tests/test_promise_table.py` | 決定台帳の約束の対応表 |
 | `tests/test_alloy.py` | 決定台帳の約束の Alloy の検査 |
 | `tests/test_check.py` | push の前の確認スクリプト |
+| `tests/test_check_open_issues.py` | 閉じ忘れの Issue の確認 |
 | `tests/test_confidence.py` | Whisper の信頼度の保存 |
 | `tests/test_suspect.py` | 作られた文らしい文の印 |
 | `tests/test_interval_edge_cases.py` | 区間の計算の特殊な入力 |
@@ -405,6 +407,7 @@ docs/                          要件定義書・仕様書・テスト指示書�
 | `docs/design/仕様書/pushの前の確認スクリプト.md` | 仕様書：GitHub に上げる前の確認スクリプト |
 | `docs/design/仕様書/READMEと設計書.md` | 仕様書：README と設計書の書き分けと、古くならないための確かめ |
 | `docs/design/仕様書/コードの整理.md` | 仕様書：時刻の変換・議事録 md の読み分けなど、共通にまとめた処理 |
+| `docs/design/仕様書/閉じ忘れのIssueの確認.md` | 仕様書：マージの後に閉じ忘れの Issue の候補を出す確認 |
 | `docs/issue/Issue一覧.xlsx` | 課題の一覧（課題の md から作る） |
 | `docs/issue/issue_md/` | 課題の md（1件1ファイル。正本） |
 | `docs/verification/議事録検証計画.md` | 議事録の検証の計画 |
