@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 06:00 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.28（2026/12/20。14章 コードの整理（REQ-Y01〜Y08）を追加（GitHub Issue #19））</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 07:54 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.29（2026/12/20。15章 課題の書き方と共有（REQ-L01〜L04）を追加（GitHub Issue #93・#18））</li>
+<li>前の版：Ver1.28（2026/12/20。14章 コードの整理（REQ-Y01〜Y08）を追加（GitHub Issue #19））</li>
 <li>前の版：Ver1.27（2026/12/20。13章 README と設計書（REQ-K01〜K06）を追加（GitHub Issue #20））</li>
 <li>前の版：Ver1.26（2026/12/20。12章 push の前の確認スクリプト（REQ-Q01〜Q09）を追加（GitHub Issue #18））</li>
 <li>前の版：Ver1.25（2026/12/20。10章に、議事録の確認の画面（REQ-U26）と、録音の範囲の編集を新しい会議の前にする変更（REQ-U27）と、①〜③を範囲の中だけで処理する要件（REQ-U28。未実装）を追加し、REQ-U08・U23 と表 U-1 を変更（GitHub Issue #71））</li>
@@ -2713,6 +2714,61 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>同じ所をレビュー待ちの PR が直しているため、マージ後に片付ける。なお <code>diar_timing.py</code> の <code>file</code> は、pyannote が渡す引数なので消さない</td>
 </tr>
 </tbody>
+</table>
+<hr />
+<h2>15. 課題の書き方と共有（GitHub Issue #93・#18）</h2>
+<p>状態：この章の REQ-L01〜L04 を実装済み（2026/12/20 記録者の指示「古い課題の数件だけちゃんと書き直して、今後の課題についても会議の発言や中身を書かないことにする」）。仕様書：<a href="#spec-課題の書き方と共有">課題の書き方と共有</a></p>
+<p>課題一覧は、記録者がほかの人と中身を共有したいので、GitHub に上げて共有する。人名・社名は公開用コピーの置き換え表で記号に置き換わるが、会議の発言や議題の中身は置き換えでは消えない。<strong>そこで、課題には初めから会議の中身を書かない。</strong> 課題一覧の Excel を正本にする案と、課題を GitHub から外す案（GitHub Issue #18 の対応案1・2、ISSUE-056 の案B）は採らない。</p>
+<p>表 L-1 要件</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>要件</th>
+<th>変更日</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>REQ-L01</td>
+<td>課題は、1件1ファイルの md（<code>docs/issue/issue_md/</code>）を正本とし、課題一覧の Excel（<code>docs/issue/Issue一覧.xlsx</code>）は md からスクリプトで作る。md と Excel は公開用コピーに書き出し、GitHub で共有する</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-L02</td>
+<td>課題（md・Excel・GitHub の Issue とコメント）に、会議の中身を書かない。書かないもの：会議の発言の引用、議題や話の中身が分かる題名・説明、社内の言葉を聞き間違えた例（元の語の音が分かるもの）、社内の略称・システム名・部署名・役職、金額・商品名などの業務の情報。人名・社名・会議名の記号への置き換え（1章の置き換え表）に頼らない</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-L03</td>
+<td>課題の根拠は、引用の代わりに、会議（記号の会議名と日付）と時刻の位置、件数・時間・文字数などの数、起きたことの型（例：「社内の略称を、音の近い一般語に聞き間違えた」）、手元の資料のファイル名で示す。中身を確かめたい人は、手元の資料（文字起こし・比較資料・用語集）を見る</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-L04</td>
+<td>課題の起票の手順（<code>issue</code> スキル）とひな形（<code>_template.md</code>）に、REQ-L02・L03 を書く。2026/12/20 までに起票した課題のうち、REQ-L02 に当たる書き方をしているものは書き直す</td>
+<td>2026/12/20</td>
+</tr>
+</tbody>
+</table>
+<h3>15.1 この章で扱わないこと（後で行う）</h3>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>理由・いつ行うか</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>評価の資料（<code>docs/verification/</code> の会議ごとの比較・報告・結果）に残る会議の中身</td>
+<td>量が多く、課題と性格が違うため、別の GitHub Issue で扱う（2026/12/20 記録者の選択）</td>
+</tr>
+<tr>
+<td>公開用の説明書に、課題一覧の章を戻すか（11章 REQ-J03）</td>
+<td>課題の書き直しが済んだ後に、記録者が決める</td>
+</tr>
+</tbody>
 </table></section><section id="spec"><h2>仕様書</h2><details id="spec-READMEと設計書" class="doc"><summary>仕様書：README と設計書</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-K01〜K06（<a href="#requirements">要件定義書</a> 13章）</li>
 <li>対象：<code>README.md</code>、<code>docs/design/議事録作成ツール設計書.md</code>、確かめるテスト <code>tests/test_readme.py</code>。ツールの処理のコードは変えない</li>
@@ -4924,7 +4980,84 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tbody>
 </table>
 <h2>モデルの利用条件</h2>
-<p>どちらのモデルも、Hugging Face で利用条件に同意したアカウントのトークンが要る。community-1 の利用条件は CC BY 4.0。</p></div></details><details id="spec-議事録の根拠の結び付けと採点" class="doc"><summary>仕様書：議事録の根拠の結び付けと採点</summary><div class="doc-body"><ul>
+<p>どちらのモデルも、Hugging Face で利用条件に同意したアカウントのトークンが要る。community-1 の利用条件は CC BY 4.0。</p></div></details><details id="spec-課題の書き方と共有" class="doc"><summary>仕様書：課題の書き方と共有</summary><div class="doc-body"><ul>
+<li>満たす要件：REQ-L01〜L04（<a href="#requirements">要件定義書</a> 15章）</li>
+<li>対象：<code>.claude/skills/issue/SKILL.md</code>（起票の手順）、<code>.claude/skills/issue/assets/_template.md</code> と <code>docs/issue/issue_md/_template.md</code>（ひな形）、<code>.claude/skills/issue/assets/README.md</code> と <code>docs/issue/issue_md/README.md</code>（運用ルール）、<code>tools/export_public.py</code>（許可リスト。変えない）</li>
+<li>テスト：T-L01〜T-L04（<a href="#tests">テスト指示書</a> 15章）。テストコードは <code>tests/test_issue_rules.py</code></li>
+</ul>
+<h2>置き場所と共有（REQ-L01）</h2>
+<table>
+<thead>
+<tr>
+<th>もの</th>
+<th>置き場所</th>
+<th>作り方</th>
+<th>GitHub</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>課題（正本）</td>
+<td><code>docs/issue/issue_md/ISSUE-連番_題名.md</code></td>
+<td>AI が <code>issue</code> スキルで書く</td>
+<td>上げる（<code>docs</code> の <code>.md</code> として許可リストに入っている）</td>
+</tr>
+<tr>
+<td>課題一覧</td>
+<td><code>docs/issue/Issue一覧.xlsx</code></td>
+<td><code>build_issue_list.py</code> が md から作る。手で直さない</td>
+<td>上げる（許可リストに名前で入っている）</td>
+</tr>
+<tr>
+<td>説明書の課題の章</td>
+<td><code>docs/ツール説明書.html</code>（手元用）</td>
+<td><code>build_manual.py</code></td>
+<td>手元用は上げない（11章のまま）</td>
+</tr>
+</tbody>
+</table>
+<p>公開用コピーへの書き出しのときに、人名・社名などは置き換え表で記号になる（1章 REQ-E03）。置き換え表は語を置き換えるだけで、発言の中身や議題は残る。そのため、書くときに中身を書かない（REQ-L02）。</p>
+<h2>書かないものと、代わりの書き方（REQ-L02・L03）</h2>
+<table>
+<thead>
+<tr>
+<th>書かないもの</th>
+<th>代わりの書き方の例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>会議の発言の引用</td>
+<td>「21:22〜22:34 の72秒が1つの短い文になった」「Dさんの今後の作業の予定を話す約70秒分」</td>
+</tr>
+<tr>
+<td>議題・話の中身が分かる題名や説明</td>
+<td>「Cさんの2議題の名前を並べた題名」「業務の条件の話」</td>
+</tr>
+<tr>
+<td>聞き間違いの例（聞こえた音と正しい語）</td>
+<td>「社内の略称を、音の近い一般語に聞き間違えた（12件）」</td>
+</tr>
+<tr>
+<td>社内の略称・システム名・部署名・役職</td>
+<td>「社内のシステム名」「その人の所属と役職」</td>
+</tr>
+<tr>
+<td>金額・商品名などの業務の情報</td>
+<td>「商品の金額が1円ずれている」「メーカーの商品名の表記が違う」</td>
+</tr>
+<tr>
+<td>会議名に添えた題目</td>
+<td>「11/20 Cさんとの打ち合わせ」（題目を括弧で添えない）</td>
+</tr>
+</tbody>
+</table>
+<p>書いてよいもの：記号の人名（Aさん）・取引先や子会社の記号（取引先P、子会社X）、会議の日付と記号の会議名、時刻の位置、件数・時間・文字数、手元の資料のファイル名、ツールの画面の文言や Whisper がよく作る定型の文（会議の中身ではないため）。</p>
+<p>個々の語や発言を確かめたいときは、手元の資料を見る：用語集（<code>docs/design/議事録作成用の用語集.xlsx</code>。GitHub に上げない）、文字起こし（<code>transcripts/</code>）、比較資料（<code>docs/verification/</code>）。</p>
+<h2>起票の手順（REQ-L04）</h2>
+<p><code>issue</code> スキルの「起票する」の手順の「根拠」の欄に、上の書き方を入れる。ひな形の「根拠」の欄の説明は「時刻の位置・数・起きたことの型・手元の資料のファイル名で書く。発言を引用しない」にする。課題の README の運用ルールにも1行で書く。</p>
+<h2>2026/12/20 の書き直し（REQ-L04）</h2>
+<p>2026/11 に起票した ISSUE-001・003〜011・013〜017・021〜026 から、発言の引用、議題の中身、聞き間違いの例、社内の略称・部署・役職、金額・商品名を消し、上の代わりの書き方に直した。決定の中身（何を決め、何をしたか）は変えていない。手元のパスを書いていた所は、会議名の題目を「議題名」にしたため、手元のフォルダ名と一致しない（課題を読むための例として残す）。</p></div></details><details id="spec-議事録の根拠の結び付けと採点" class="doc"><summary>仕様書：議事録の根拠の結び付けと採点</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-B01〜B09（<a href="#requirements">要件定義書</a> 7章）</li>
 <li>対象のコード：<code>src/check_evidence.py</code>（新規）、<code>src/setting.py</code>（基準の値）、<code>setting/setting.xlsx</code>（「自己点検」シート）、<code>.claude/skills/minutes/SKILL.md</code>（⑤で実行）、<code>.claude/agents/minutes-reviewer.md</code>・<code>src/openai_review.py</code>（結果を読む）</li>
 <li>テスト：T-B01〜T-B10（<a href="#tests">テスト指示書</a> 7章）、<code>tests/test_evidence.py</code></li>
@@ -5164,7 +5297,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.27（2026/12/20。14章にコードの整理の T-Y01〜T-Y09 を追加（GitHub Issue #19））</li>
+<li>版数：Ver1.28（2026/12/20。15章に課題の書き方と共有の T-L01〜T-L04 を追加（GitHub Issue #93・#18））</li>
+<li>前の版：Ver1.27（2026/12/20。14章にコードの整理の T-Y01〜T-Y09 を追加（GitHub Issue #19））</li>
 <li>前の版：Ver1.26（2026/12/20。13章に README と設計書の T-K01〜T-K06 を追加（GitHub Issue #20））</li>
 <li>前の版：Ver1.25（2026/12/20。12章に push の前の確認スクリプトの T-Q01〜T-Q09 を追加（GitHub Issue #18））</li>
 <li>前の版：Ver1.24（2026/12/20。10章に T-U32〜T-U36 を追加し、T-U09 を変更（GitHub Issue #71））</li>
@@ -7205,6 +7339,50 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>前からあるテストが全部合格（増えたのは T-Y01〜T-Y08 だけ）。出力・既定値の変化は、記録の説明の文（REQ-Y05）のほかにない</td>
 </tr>
 </tbody>
+</table>
+<hr />
+<h2>15. 課題の書き方と共有（GitHub Issue #93・#18）</h2>
+<p>テストコード：<code>tests/test_issue_rules.py</code>（T-L01・T-L03・T-L04）。</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>要件</th>
+<th>種類</th>
+<th>確かめ方</th>
+<th>合格の条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T-L01</td>
+<td>REQ-L01</td>
+<td>自動</td>
+<td>公開用コピーの許可リストで、課題の md・<code>_template.md</code>・<code>README.md</code>・課題一覧の Excel を判定する</td>
+<td>どれも書き出しの対象になる</td>
+</tr>
+<tr>
+<td>T-L02</td>
+<td>REQ-L02・L03・L04</td>
+<td>Agent</td>
+<td>テスト担当 Agent が、<code>docs/issue/issue_md/</code> の課題の md をすべて読み、REQ-L02 の「書かないもの」に当たる書き方がないかを確かめる。根拠が、時刻の位置・数・起きたことの型・ファイル名で書かれているかも見る</td>
+<td>REQ-L02 に当たる書き方が1つもない。見つけたものは、ファイルと行を報告する（報告にも中身を書き写さない）</td>
+</tr>
+<tr>
+<td>T-L03</td>
+<td>REQ-L04</td>
+<td>自動</td>
+<td><code>issue</code> スキルの手順（SKILL.md）、課題のひな形（作業フォルダとスキルの assets の両方）、課題の README を読む</td>
+<td>どれにも「会議の中身を書かない」決まりがあり、ひな形の根拠の欄が引用を求めていない。2つのひな形は同じ中身</td>
+</tr>
+<tr>
+<td>T-L04</td>
+<td>REQ-L02</td>
+<td>自動</td>
+<td>課題の md の「対象会議」の欄から、「月/日 会議名」の形の会議をすべて取り出す</td>
+<td>どの会議名の直後にも、題目を添える括弧（「（」「(」）がない（例：「11/20 Cさん（題目）」の形がない）</td>
+</tr>
+</tbody>
 </table></section><section id="patterns"><h2>要件定義書（会議パターン）</h2><ul>
 <li>版数：Ver0.2（2026/12/13。推測の言い方を残す要件 7.5 を追加）</li>
 <li>ブランチ：<code>feature/meeting-patterns</code></li>
@@ -8896,6 +9074,12 @@ MeetingMinutesFiles/&lt;会議体&gt;/&lt;会議&gt;/ ＋ 決定台帳（決定�
 <td>要件定義書 14章</td>
 <td><a href="#spec-コードの整理">コードの整理</a></td>
 <td><code>src/timecode.py</code>（<code>tests/test_code_cleanup.py</code>）</td>
+</tr>
+<tr>
+<td>課題の書き方と共有</td>
+<td>要件定義書 15章</td>
+<td><a href="#spec-課題の書き方と共有">課題の書き方と共有</a></td>
+<td><code>.claude/skills/issue/</code>（<code>tests/test_issue_rules.py</code>）</td>
 </tr>
 </tbody>
 </table>
