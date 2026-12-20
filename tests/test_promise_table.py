@@ -4,12 +4,17 @@
 Alloy も Lean も動かさないので、すぐ終わる。
 """
 
+import importlib.util
 import re
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+_SPEC = importlib.util.spec_from_file_location("check", ROOT / "tools" / "check.py")
+_check = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(_check)
+req_ids = _check.req_ids  # 続けて書いた REQ-ID を開く（push の前の確認スクリプトと同じもの）
 REQUIREMENTS = ROOT / "docs" / "design" / "要件定義書.md"
 ALLOY = ROOT / "docs" / "verification" / "decision_ledger.als"
 LEAN = ROOT / "docs" / "verification" / "LedgerJudge.lean"
@@ -20,16 +25,6 @@ NO_LEAN = {"P8", "P10",  # 候補の処理（GitHub Issue #5）を作るとき�
            "R1", "R2", "R3", "R4", "R5", "R6"}  # 起こせることの確かめで、守る約束ではない
 
 Table = dict[str, tuple[set[str], str, str]]
-
-
-def req_ids(text: str) -> set[str]:
-    """文の中の REQ-ID。「REQ-M13〜M16・E09」のような続けた書き方も、1つずつに開く。"""
-    found = set()
-    for listed in re.findall(r"REQ-([A-Z]\d+(?:[・〜][A-Z]\d+)*)", text):
-        for part in listed.split("・"):
-            first, _, last = part.partition("〜")
-            found |= {f"REQ-{first[0]}{n:02d}" for n in range(int(first[1:]), int((last or first)[1:]) + 1)}
-    return found
 
 
 def read_table(text: str) -> Table:

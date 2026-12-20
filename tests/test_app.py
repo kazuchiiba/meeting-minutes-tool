@@ -366,16 +366,16 @@ def test_T_U18_notice_screens_save_only_their_own_address(setting_copy, tmp_path
         token = url.partition("t=")[2]
         code, page = get(f"{url}&r={USER}&p=user_notice")
         assert code == 200 and "name=mail" in page and "メールは送りません" in page
-        code, page = post(url, {"t": token, "r": USER, "p": "user_notice", "mail": "a@example.com, b@example.jp"})
+        code, page = post(url, {"t": token, "r": USER, "p": "user_notice", "mail": "a@example.com, b@example.com"})
         assert code == 200 and "保存しました" in page
         values = setting.load(setting_copy)
-        assert values["notify_user_mail"] == "a@example.com, b@example.jp" and values["notify_admin_mail"] == ""
-        assert setting.mails("notify_user_mail", values) == ["a@example.com", "b@example.jp"]
+        assert values["notify_user_mail"] == "a@example.com, b@example.com" and values["notify_admin_mail"] == ""
+        assert setting.mails("notify_user_mail", values) == ["a@example.com", "b@example.com"]
         code, page = post(url, {"t": token, "r": ADMIN, "p": "admin_notice", "mail": "管理者"})
         assert code == 200 and "保存しませんでした" in page and setting.load(setting_copy)["notify_admin_mail"] == ""
         assert "保存しました" in post(url, {"t": token, "r": ADMIN, "p": "admin_notice", "mail": "admin@example.com"})[1]
         values = setting.load(setting_copy)
-        assert values["notify_admin_mail"] == "admin@example.com" and values["notify_user_mail"] == "a@example.com, b@example.jp"
+        assert values["notify_admin_mail"] == "admin@example.com" and values["notify_user_mail"] == "a@example.com, b@example.com"
         before = snapshot(setting_copy.parent)
         for form in ({"t": "wrong", "r": ADMIN, "p": "admin_notice", "mail": "x@example.com"},
                      {"t": token, "r": USER, "p": "admin_notice", "mail": "x@example.com"},

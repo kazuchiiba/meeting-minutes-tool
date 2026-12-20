@@ -70,6 +70,7 @@ requests==2.34.2
 rich==15.0.0
 ruamel.yaml==0.18.17
 ruamel.yaml.clib==0.2.15
+ruff==0.17.8
 scikit-learn==1.9.1
 scipy==1.18.1
 semver==3.1.2
@@ -93,4 +94,5 @@ truststore==0.10.5
 typing_extensions==4.16.0
 tzdata==2026.6
 urllib3==2.8.0
+vulture==2.16
 yarl==1.25.1

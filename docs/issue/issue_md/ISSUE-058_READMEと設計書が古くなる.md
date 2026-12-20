@@ -1,4 +1,4 @@
-# ISSUE-057 README と設計書が古くなる
+# ISSUE-058 README と設計書が古くなる
 
 | 項目 | 内容 |
 |---|---|
@@ -25,11 +25,11 @@ README に `src/` のファイルの半分ほどの説明がなく、設計書�
 | A | README に全ファイルの一覧を置き、載っていないファイルがあれば pytest（CI）で不合格にする。設計書にも機能と資料の対応表を置いて同じく確かめる。`CLAUDE.md` の「push 前の見直し」に README と設計書を直す手順を足す | 手順を忘れても CI で止まる。クラウドの作業でも効く | ファイルを足す PR が、README の1行を足す手間を負う |
 | B | `CLAUDE.md` に手順だけを足す | 手間が少ない | 今回と同じく、忘れると誰も気付かない |
 
-推奨：A。確認スクリプト（`tools/check.py`、GitHub Issue #18）ができたら、その中でも同じテストが流れる。
+推奨：A。確認スクリプト（`tools/check.py`、GitHub Issue #18）の中のテストの項目でも、同じテストが流れる。
 
 ## ソフトへの影響
 
-ツールの動作は変わらない。`README.md`、`docs/design/議事録作成ツール設計書.md`、`tests/test_readme.py`、`CLAUDE.md`、要件定義書 12章、テスト指示書 12章、仕様書「README と設計書」。
+ツールの動作は変わらない。`README.md`、`docs/design/議事録作成ツール設計書.md`、`tests/test_readme.py`、`CLAUDE.md`、要件定義書 13章、テスト指示書 13章、仕様書「README と設計書」。
 
 ## 決定内容
 
