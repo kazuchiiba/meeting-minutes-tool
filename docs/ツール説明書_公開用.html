@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 07:48 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.29（2026/12/20。14章に、一括実行の本体を分ける REQ-Y09 を追加し、REQ-Y07 を変更。14.1 から済んだ項目を除いた（GitHub Issue #19））</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 17:00 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.30（2026/12/20。9章の REQ-R01 を変更し、前の文字起こしを再利用する最初の実行でも記録を作ることを明記（GitHub Issue #89））</li>
+<li>前の版：Ver1.29（2026/12/20。14章に、一括実行の本体を分ける REQ-Y09 を追加し、REQ-Y07 を変更。14.1 から済んだ項目を除いた（GitHub Issue #19））</li>
 <li>前の版：Ver1.28（2026/12/20。14章 コードの整理（REQ-Y01〜Y08）を追加（GitHub Issue #19））</li>
 <li>前の版：Ver1.27（2026/12/20。13章 README と設計書（REQ-K01〜K06）を追加（GitHub Issue #20））</li>
 <li>前の版：Ver1.26（2026/12/20。12章 push の前の確認スクリプト（REQ-Q01〜Q09）を追加（GitHub Issue #18））</li>
@@ -2936,114 +2937,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>README のファイルの一覧に1行足す（消したときは行を消す）。</li>
 <li><code>src/</code> のファイルなら、設計書の「機能と資料の対応」の表と、「フォルダ構成」の図も直す。</li>
 <li><code>pytest tests/test_readme.py</code> で確かめる。CI でも毎回動く。</li>
-</ol></div></details><details id="spec-pushの前の確認スクリプト" class="doc"><summary>仕様書：push の前の確認スクリプト</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-Q01〜Q09（<a href="#requirements">要件定義書</a> 12章）</li>
-<li>対象：<code>tools/check.py</code>（新規）、<code>.claude/skills/tool-manual/scripts/build_manual.py</code>（書き出し先を指定できるようにした）、<code>requirements-whisper.txt</code>・<code>.github/workflows/checks.yml</code>（ruff・vulture を入れる）、<code>CLAUDE.md</code>「push 前の見直し」</li>
-<li>テスト：T-Q01〜T-Q09（<a href="#tests">テスト指示書</a> 12章）</li>
-</ul>
-<h2>使い方</h2>
-<pre><code class="language-powershell">.venv\Scripts\python tools\check.py                 # 全部
-.venv\Scripts\python tools\check.py --list          # 項目の一覧
-.venv\Scripts\python tools\check.py --only 説明書   # 名前にこの語を含む項目だけ
-</code></pre>
-<p>出力：項目ごとに「合格／不合格／確かめられない」と、その下に理由の行。最後に1行のまとめ。1つでも不合格なら終了コード 1、確かめられない項目だけなら 0。</p>
-<h2>項目と確かめ方</h2>
-<table>
-<thead>
-<tr>
-<th>順</th>
-<th>項目</th>
-<th>確かめ方</th>
-<th>確かめられないとき</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>1</td>
-<td>手元が最新か</td>
-<td><code>git fetch origin main</code> のあと、取り込んだ main の commit が <code>HEAD</code> の祖先か（<code>git merge-base --is-ancestor</code>）</td>
-<td>GitHub につながらない、origin がない</td>
-</tr>
-<tr>
-<td>2</td>
-<td>書き方（ruff）</td>
-<td>変えた py に <code>ruff check --select E4,E7,E9,F</code></td>
-<td>—</td>
-</tr>
-<tr>
-<td>3</td>
-<td>使われていないコード（vulture）</td>
-<td><code>vulture src tools tests --ignore-names do_GET,do_POST,log_message</code> の結果のうち、変えた src・tools の py の行。「unused attribute」は見ない</td>
-<td>—</td>
-</tr>
-<tr>
-<td>4</td>
-<td>テスト（pytest）</td>
-<td><code>python -m pytest -q tests</code>。設定値の直書きの検査（<code>tests/test_settings.py</code>）もここで流れる</td>
-<td>—</td>
-</tr>
-<tr>
-<td>5</td>
-<td>テスト（会議パターン）</td>
-<td><code>python tests/meeting_patterns/run_tests.py</code></td>
-<td>—</td>
-</tr>
-<tr>
-<td>6</td>
-<td>要件とテストの対応</td>
-<td>要件定義書・テスト指示書・<code>tests/**/*.py</code> を読む（下の「対応の見方」）</td>
-<td>—</td>
-</tr>
-<tr>
-<td>7</td>
-<td>実名と公開してよいか</td>
-<td>一時フォルダに <code>export_public.export</code> で書き出し、<code>export_public.check</code> をかける</td>
-<td>置き換え表（<code>private/公開用の置き換え表.tsv</code>）がない</td>
-</tr>
-<tr>
-<td>8</td>
-<td>説明書</td>
-<td><code>build_manual.main(一時フォルダ)</code> で作り直し、<code>&lt;div class="gen"&gt;</code>（作った日時）を除いて docs の2つと比べる</td>
-<td>—</td>
-</tr>
-</tbody>
-</table>
-<p>「変えた py」は、取り込んだ main と今の作業フォルダの差（<code>git diff --name-only --diff-filter=d &lt;main&gt;</code>）と、git にまだ入れていないファイル（<code>git ls-files --others --exclude-standard</code>）のうち、<code>.py</code> で、今あるもの。main を取り込めなかったときは <code>HEAD</code> との差にする。</p>
-<h2>対応の見方（項目6）</h2>
-<ul>
-<li>要件：要件定義書の表の1列目にある <code>REQ-</code> の ID。</li>
-<li>テスト項目：テスト指示書の表で、1列目が <code>T-</code> の行。2列目の REQ-ID は、「REQ-M13〜M16・E09」のような続けた書き方を1つずつに開く。</li>
-<li>テストコード：<code>tests</code> の下の <code>def test_…</code> の名前に入っている <code>T_X00</code>（1つの関数に複数あってもよい）。</li>
-<li>仕様書：要件定義書の <code>## 番号.</code> の章の中に <code>(仕様書/&lt;名前&gt;.md)</code> のリンクがあり、<code>docs/design/仕様書/&lt;名前&gt;.md</code> があること。</li>
-<li>抜けていてよいもの：<code>KNOWN_GAPS</code>（ID と理由）。理由を書いてから足し、直したら消す。今は、未実装の画面（REQ-U09〜U11・U13・U14・U19）と、録音の範囲の中だけの処理（REQ-U28）、決定台帳の書き出し（T-M11〜M15・M18〜M20、GitHub Issue #5）、会議情報の残りの項目（T-M21〜M23）、テストコードがない理由が分からないもの（T-M24・T-M29・T-N03。ISSUE-057）。</li>
-</ul>
-<h2>設定と既定値（コードの中）</h2>
-<table>
-<thead>
-<tr>
-<th>名前</th>
-<th>値</th>
-<th>理由</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>RUFF_SELECT</code></td>
-<td><code>E4,E7,E9,F</code></td>
-<td>文法の誤りと、使っていない import・変数。ruff の昔の既定と同じ</td>
-</tr>
-<tr>
-<td><code>VULTURE_IGNORE</code></td>
-<td><code>do_GET,do_POST,log_message</code></td>
-<td>画面の要求を受ける関数で、外から呼ばれる</td>
-</tr>
-<tr>
-<td><code>KNOWN_GAPS</code></td>
-<td>上のとおり</td>
-<td><code>tests/test_settings.py</code> の固定値の一覧に、理由を書いてある</td>
-</tr>
-</tbody>
-</table></div></details><details id="spec-コードの整理" class="doc"><summary>仕様書：コードの整理</summary><div class="doc-body"><ul>
+</ol></div></details><details id="spec-コードの整理" class="doc"><summary>仕様書：コードの整理</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-Y01〜Y09（<a href="#requirements">要件定義書</a> 14章）</li>
 <li>対象：<code>src/timecode.py</code>（新規）、<code>src/check_coverage.py</code>・<code>src/check_evidence.py</code>（md の読み分け）、<code>src/fill_gaps.py</code>（記録の説明）、<code>src/meeting_info.py</code>（録音の読み取り）、<code>src/errors.py</code>（出力の文字コード）、<code>src/run_pipeline.py</code>（本体の分け方）。時刻の変換を使うほかのファイル（<code>merge_speakers.py</code>・<code>transcribe.py</code>・<code>import_text.py</code>・<code>split_transcript.py</code>・<code>resume.py</code>・<code>speaker_samples.py</code>・<code>voice_review.py</code>・<code>diar_step_eval.py</code>）は、呼ぶ先を変えただけ</li>
 <li>テスト：T-Y01〜T-Y11（<a href="#tests">テスト指示書</a> 14章）。テストコードは <code>tests/test_code_cleanup.py</code></li>
@@ -5297,7 +5191,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.28（2026/12/20。14章に T-Y10（自動）・T-Y11（Agent）を追加し、T-Y08 を変更（GitHub Issue #19））</li>
+<li>版数：Ver1.29（2026/12/20。9章に T-R24 を追加し、T-R23 の結果を記録（GitHub Issue #89・#73））</li>
+<li>前の版：Ver1.28（2026/12/20。14章に T-Y10（自動）・T-Y11（Agent）を追加し、T-Y08 を変更（GitHub Issue #19））</li>
 <li>前の版：Ver1.27（2026/12/20。14章にコードの整理の T-Y01〜T-Y09 を追加（GitHub Issue #19））</li>
 <li>前の版：Ver1.26（2026/12/20。13章に README と設計書の T-K01〜T-K06 を追加（GitHub Issue #20））</li>
 <li>前の版：Ver1.25（2026/12/20。12章に push の前の確認スクリプトの T-Q01〜T-Q09 を追加（GitHub Issue #18））</li>
