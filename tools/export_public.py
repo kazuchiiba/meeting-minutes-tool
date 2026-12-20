@@ -58,6 +58,8 @@ ARCHIVE_DIR = ARCHIVE.name
 ARCHIVE_FRAME = {f"{ARCHIVE_DIR}/{f}" for f in FRAME}
 # 許可リストに当てはまっても上げないもの
 DENY_NAMES = [r"^~\$"]  # Office の一時ファイル
+# 許可リストに当てはまっても上げないファイルと、検査で止めるときの理由
+DENY_FILES = {"docs/ツール説明書.html": "手元用の説明書（GitHub に上げない）"}  # 課題一覧と評価を含む。上げるのは公開用だけ（REQ-J05）
 # 中にあれば必ず止めるフォルダ
 BLOCK_DIRS = {"input", "output_MeetingMinutes", "transcripts", "logs", "private", "publish",
               ".venv", ".venv-diar", ".venv-diar4", "__pycache__"}
@@ -92,7 +94,8 @@ def anonymize(text: str, table) -> str:
 def allowed(rel: Path) -> bool:
     """許可リストに当てはまるか（rel はプロジェクトルートからの相対パス）。"""
     posix = rel.as_posix()
-    if any(p in BLOCK_DIRS for p in rel.parts) or any(re.search(p, rel.name) for p in DENY_NAMES):
+    if (any(p in BLOCK_DIRS for p in rel.parts) or any(re.search(p, rel.name) for p in DENY_NAMES)
+            or posix in DENY_FILES):
         return False
     if rel.parts[0] == ARCHIVE_DIR:
         return posix in ARCHIVE_FRAME
@@ -149,6 +152,8 @@ def check(dest: Path, table) -> list[str]:
         name = rel.as_posix()  # OS によらず「/」区切りで表示する
         if any(p in BLOCK_DIRS for p in rel.parts):
             problems.append(f"{name}：上げないフォルダのファイル")
+        elif name in DENY_FILES:
+            problems.append(f"{name}：{DENY_FILES[name]}")
         elif rel.parts[0] == ARCHIVE_DIR and name not in ARCHIVE_FRAME:
             problems.append(f"{name}：保管場所の中身（外枠以外は GitHub に上げない）")
         elif not allowed(rel):
