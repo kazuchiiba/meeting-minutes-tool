@@ -237,8 +237,7 @@ def write_minutes(path: Path, model: str, transcripts: Path | None = None, logs:
     return log
 
 
-def main() -> None:
-    sys.stdout.reconfigure(encoding="utf-8")
+def main() -> None:  # 出力の文字コードは、入り口の step_main がそろえる
     args = sys.argv[1:]
     if args[:1] == ["list"]:
         for row in inputs():

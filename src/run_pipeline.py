@@ -397,27 +397,10 @@ def run(args: argparse.Namespace, job: Job, status: RunStatus, how: str) -> None
         print("前回は途中で止まっているので、続きから行います（最初からやり直すときは --from 1）", flush=True)
         args.resume = True
     status.close_stopped()
-    timing = {"input": job.src.name, "mode": job.mode, "text": job.text.name if job.text else None,
-              "audio": job.audio.name if job.audio else None, "diarize": job.diarize, "diarize_reason": job.reason,
-              "speakers": args.speakers, "steps": []}
+    timing = new_timing(job, args.speakers)
     steps = build_steps(job, args.speakers, timing)
     values = load()
-    choice("auto_resume", values)  # 処理が終わってから誤りに気づくことがないように、先に確かめる
-    number("auto_resume_limit", values)
-    hotwords, seconds = None, audio_seconds(job.audio) if job.audio else None
-    # Whisper に渡す語（会議情報ファイル ＞ setting.xlsx。docs/issue/issue_md/ISSUE-025）
-    if job.audio:
-        # 書き方の誤りを、時間のかかる①の前に知らせる
-        check_meeting_range(job.info, seconds)
-        suspect_options(values)
-        number("gap_limit_min", values)
-        hotwords, reason = whisper_hotwords(job.info)
-        timing["hotwords"] = {"words": hotwords, "reason": reason}
-        print(f"Whisper に渡す語：{reason}{'：' + hotwords if hotwords else ''}", flush=True)
-        if hotwords:
-            for step_name, cmd in steps:
-                if step_name in (TRANSCRIBE, FILL):
-                    cmd += ["--hotwords", hotwords]
+    hotwords, seconds = prepare_before_start(job, values, timing, steps)
     steps = [(step_name, cmd, partial(settings_of, step_name, cmd, job.text if step_name == IMPORT else job.audio, hotwords))
              for step_name, cmd in steps]
 
@@ -432,15 +415,49 @@ def run(args: argparse.Namespace, job: Job, status: RunStatus, how: str) -> None
         carry_out(steps[begin:], records[begin:], status, stem, timing)
     finally:
         keep_awake(False, values)  # 始めと同じ設定で戻す
-    if job.text:  # テキストの話者名を、会議情報ファイルの参加者欄に入れる
-        rows = json.loads(Path(f"{stem}.text.json").read_text(encoding="utf-8"))
-        names = list(dict.fromkeys(r["speaker"] for r in rows if r["speaker"]))
-        fill_participants(job.info, names)
-        if job.audio:  # 参加者欄が変わると渡す語も変わる。次の「続きから」で、設定が変わったことにしない
-            accept(status.steps()[0], "渡した語", whisper_hotwords(job.info)[0])
+    if job.text:
+        apply_text_speakers(job, stem, status)
     status.finish()
     total = sum(s["elapsed_min"] for s in timing["steps"])
     print(f"完了：合計 {total:.1f}分 → {stem}.speakers.txt")
+
+
+def new_timing(job: Job, speakers: int | None) -> dict:
+    """処理時間の記録（.timing.json）の始めの形。"""
+    return {"input": job.src.name, "mode": job.mode, "text": job.text.name if job.text else None,
+            "audio": job.audio.name if job.audio else None, "diarize": job.diarize, "diarize_reason": job.reason,
+            "speakers": speakers, "steps": []}
+
+
+def prepare_before_start(job: Job, values: dict, timing: dict, steps: list[tuple]) -> tuple[str | None, float | None]:
+    """時間のかかる①の前の準備。処理が終わってから誤りに気づくことがないように、設定と会議情報の書き方を確かめる。
+    音声があれば、Whisper に渡す語（会議情報ファイル ＞ setting.xlsx。docs/issue/issue_md/ISSUE-025）を決め、
+    timing に記録し、①③のコマンド（steps）に足す。(渡す語, 録音の長さ（秒）) を返す。"""
+    choice("auto_resume", values)
+    number("auto_resume_limit", values)
+    if not job.audio:
+        return None, None
+    seconds = audio_seconds(job.audio)
+    check_meeting_range(job.info, seconds)
+    suspect_options(values)
+    number("gap_limit_min", values)
+    hotwords, reason = whisper_hotwords(job.info)
+    timing["hotwords"] = {"words": hotwords, "reason": reason}
+    print(f"Whisper に渡す語：{reason}{'：' + hotwords if hotwords else ''}", flush=True)
+    if hotwords:
+        for step_name, cmd in steps:
+            if step_name in (TRANSCRIBE, FILL):
+                cmd += ["--hotwords", hotwords]
+    return hotwords, seconds
+
+
+def apply_text_speakers(job: Job, stem: Path, status: RunStatus) -> None:
+    """テキストの話者名を、会議情報ファイルの参加者欄に入れる。"""
+    rows = json.loads(Path(f"{stem}.text.json").read_text(encoding="utf-8"))
+    names = list(dict.fromkeys(r["speaker"] for r in rows if r["speaker"]))
+    fill_participants(job.info, names)
+    if job.audio:  # 参加者欄が変わると渡す語も変わる。次の「続きから」で、設定が変わったことにしない
+        accept(status.steps()[0], "渡した語", whisper_hotwords(job.info)[0])
 
 
 def accept(record: dict, key: str, value) -> None:
@@ -450,47 +467,77 @@ def accept(record: dict, key: str, value) -> None:
         record["settings"] = {**record["settings"], key: value}
 
 
+def reuse_transcript(args: argparse.Namespace, job: Job, stem: Path, now_settings, before: dict, again: bool,
+                     seconds: float | None, timing: dict) -> int:
+    """話者分離をしないとき、同じ音声の文字起こしがあれば、やり直さずに再利用する。再利用したら 1（次の工程から始める）。
+    再利用したときは、before の①の記録を今の設定（now_settings()）で作り直し、timing に再利用の行を足す。"""
+    if job.diarize or not job.audio or args.start == 1:
+        return 0
+    source = transcript_stem(job.audio.stem)
+    if not source.with_suffix(".srt").exists() or (again and (args.resume or broken(TRANSCRIBE, stem, seconds) is None)):
+        return 0
+    n = reuse_srt(source, stem)
+    print(f"{TRANSCRIBE}：既存の {source.name}.srt を再利用（{n} セグメント）", flush=True)
+    timing["steps"].append({"step": REUSED, "elapsed_min": 0.0, "returncode": 0})
+    meta = read_or_empty(Path(f"{source}.meta.json"))
+    before[TRANSCRIBE] = {  # 設定が違っても再利用するので、次の「続きから」では今の設定と比べる
+        "step": TRANSCRIBE, "state": DONE, "settings": now_settings(),
+        "made_with": whisper_settings(job.audio, meta.get("settings", {}), meta.get("hotwords"))}
+    return 1
+
+
+def rerun_point(start: int | None, steps: list[tuple], before: dict, stem: Path, seconds: float | None) -> tuple[int, str]:
+    """やり直し・続きからのとき、始める工程と理由を決めて知らせる。(始める番号, 理由) を返す。"""
+    begin, reason = first_step([(step_name, settings()) for step_name, _, settings in steps], before, stem, seconds, start)
+    if begin < len(steps):
+        print(f"{steps[begin][0]} から始めます（{reason}）", flush=True)
+    return begin, reason
+
+
+def note_fresh_start(resume: bool, status: RunStatus, before: dict, begin: int) -> None:
+    """やり直し・続きからでないときに、①から始める理由を知らせる。"""
+    if resume and begin == 0:
+        print("この録音には処理の記録がないので、①から始めます", flush=True)
+    elif before and status.runs[-1].get("error"):
+        print(f"前回：{status.runs[-1]['error']['message']}（{status.runs[-1]['error']['code']}）"
+              "。今回は①から始めます。続きから始めるには、止めてから --resume を付けて実行してください", flush=True)
+
+
+def step_records(before: dict, names: list[str], begin: int) -> list[dict]:
+    """工程ごとの記録の始めの形。飛ばす工程は前の記録の時刻と設定を引き継いで「済」、ほかは「未着手」。"""
+    kept = ("start", "end", "settings", "made_with")
+    return ([{**{k: v for k, v in before.get(n, {}).items() if k in kept}, "step": n, "state": DONE, "reused": True}
+             for n in names[:begin]] + [{"step": n, "state": WAITING} for n in names[begin:]])
+
+
+def clear_for_rerun(stem: Path, names: list[str], begin: int, timing: dict, keep_partial: bool) -> None:
+    """やり直し・続きからのとき：飛ばす工程の処理時間を前の記録から引き継ぎ、やり直す工程の前の結果を片付ける。"""
+    if not timing["steps"]:
+        done = {*names[:begin], *([REUSED] if begin else [])}
+        timing["steps"] = [s for s in read_or_empty(Path(f"{stem}.timing.json")).get("steps", []) if s["step"] in done]
+    if moved := clear(stem, names[begin:], keep_partial=keep_partial):
+        print(f"前の結果を {moved.relative_to(stem.parent).as_posix()}/ に移しました", flush=True)
+    write_timing(stem, timing)
+
+
 def start_point(args: argparse.Namespace, job: Job, stem: Path, steps: list[tuple], status: RunStatus, timing: dict,
                 seconds: float | None, how: str) -> tuple[list[dict], int]:
     """どの工程から始めるかを決め、やり直す工程の前の結果を片付けて、実行の記録を始める。(工程ごとの記録, 始める番号) を返す。"""
     names = [step_name for step_name, _, _ in steps]
     before = {r["step"]: r for r in status.steps()}
     again = bool(args.start or (args.resume and before))
-    begin, reason = 0, ""
-    if not job.diarize and job.audio and args.start != 1:  # 同じ音声の文字起こしがあれば、やり直さずに再利用する
-        source = transcript_stem(job.audio.stem)
-        if source.with_suffix(".srt").exists() and not (again and (args.resume or broken(TRANSCRIBE, stem, seconds) is None)):
-            n = reuse_srt(source, stem)
-            print(f"{TRANSCRIBE}：既存の {source.name}.srt を再利用（{n} セグメント）", flush=True)
-            timing["steps"].append({"step": REUSED, "elapsed_min": 0.0, "returncode": 0})
-            meta = read_or_empty(Path(f"{source}.meta.json"))
-            before[TRANSCRIBE] = {  # 設定が違っても再利用するので、次の「続きから」では今の設定と比べる
-                "step": TRANSCRIBE, "state": DONE, "settings": steps[0][2](),
-                "made_with": whisper_settings(job.audio, meta.get("settings", {}), meta.get("hotwords"))}
-            begin = 1
+    begin, reason = reuse_transcript(args, job, stem, steps[0][2], before, again, seconds, timing), ""
     if again:
-        begin, reason = first_step([(step_name, settings()) for step_name, _, settings in steps], before, stem, seconds, args.start)
-        if begin < len(steps):
-            print(f"{names[begin]} から始めます（{reason}）", flush=True)
-    elif args.resume and begin == 0:
-        print("この録音には処理の記録がないので、①から始めます", flush=True)
-    elif before and status.runs[-1].get("error"):
-        print(f"前回：{status.runs[-1]['error']['message']}（{status.runs[-1]['error']['code']}）"
-              "。今回は①から始めます。続きから始めるには、止めてから --resume を付けて実行してください", flush=True)
-
-    records = [{**{k: v for k, v in before.get(n, {}).items() if k in ("start", "end", "settings", "made_with")}, "step": n, "state": DONE, "reused": True}
-               for n in names[:begin]] + [{"step": n, "state": WAITING} for n in names[begin:]]
+        begin, reason = rerun_point(args.start, steps, before, stem, seconds)
+    else:
+        note_fresh_start(args.resume, status, before, begin)
+    records = step_records(before, names, begin)
     if begin == len(steps):
         return records, begin
     how = f"{'①②③'[args.start - 1]}から" if args.start else how if again else "最初から"
     status.start(how, records, reason, command_of(args))
     if args.start or args.resume:
-        if not timing["steps"]:  # 飛ばす工程の処理時間は、前の記録を引き継ぐ
-            done = {*names[:begin], *([REUSED] if begin else [])}
-            timing["steps"] = [s for s in read_or_empty(Path(f"{stem}.timing.json")).get("steps", []) if s["step"] in done]
-        if moved := clear(stem, names[begin:], keep_partial=args.resume):
-            print(f"前の結果を {moved.relative_to(stem.parent).as_posix()}/ に移しました", flush=True)
-        write_timing(stem, timing)
+        clear_for_rerun(stem, names, begin, timing, keep_partial=args.resume)
     if args.resume and begin == 0 and TRANSCRIBE in names:
         steps[0][1].append("--resume")
     return records, begin
