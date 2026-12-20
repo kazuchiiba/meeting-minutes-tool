@@ -62,12 +62,12 @@ Issue・PR・コメントには、人名・顧客名・社名・会議名など�
 
 GitHub に push する前に毎回（作業ブランチへの push も含む）、次を行う。AI が書いたコードは、不要なコード・重複・使っていない関数や引数・場当たり的な継ぎはぎが溜まりやすいため。
 
-1. **確認スクリプトを流す**：`.venv/Scripts/python tools/check.py` を実行し、全部合格するまで直す。中身は次のとおり。
+1. **確認スクリプトを流す**：`.venv/Scripts/python tools/check.py` を実行し、全部合格するまで直す。「確かめられない」と出た項目（置き換え表がない環境の実名の検査など）は、理由を PR の本文に書く。ruff と vulture は、GitHub の main から変えた py だけを見る。中身は次のとおり（要件定義書 12章）。
    - 手元の main が GitHub の main より古くないか
    - ruff（書き方の誤り、使っていない import・変数）
    - vulture（使われていない関数・変数）
    - テスト（pytest と `tests/meeting_patterns/run_tests.py`）
-   - 設定値の直書き（pytest の `tests/test_settings.py`。`tools/check.py` ができるまでは pytest で流す。数値やモデル名の定数が、`setting/setting.xlsx` に移っているか、理由付きで固定値の一覧にあるか。要件定義書 REQ-V07）
+   - 設定値の直書き（pytest の中の `tests/test_settings.py` で流れる。数値やモデル名の定数が、`setting/setting.xlsx` に移っているか、理由付きで固定値の一覧にあるか。要件定義書 REQ-V07）
    - 要件とテストの対応（テスト項目のない REQ-ID、テストコードのない「自動」の T-ID、仕様書のない機能の章がないか）
    - 実名の検査（置き換え表の語が、文章・ファイル名・Word/Excel/PowerPoint の中身と作成者情報に残っていないか）
    - HTML が md より古くないか
@@ -131,6 +131,6 @@ GitHub に push する前に毎回（作業ブランチへの push も含む）�
 
 ## その他
 
-- 上の「変更の進め方」「push 前の見直し」「開発中の課題の管理」「md と HTML の役割」「GitHub への push」で使う道具（`tools/check.py`、`docs/design/要件定義書.md`・`テスト指示書.md`・`仕様書/`、Issue 一覧の列の追加、HTML の章の追加、公開用コピーの書き出しと検査）は、順に Issue を立てて作る。できるまでは、できる範囲で同じことを手で確かめ、確かめられなかったことを PR に書く。スキル（`dev-cycle`・`tool-manual` など）の記述とこのファイルが食い違うときは、このファイルに従う。
+- 上の「変更の進め方」「push 前の見直し」「開発中の課題の管理」「md と HTML の役割」「GitHub への push」で使う道具（`docs/design/要件定義書.md`・`テスト指示書.md`・`仕様書/`、Issue 一覧の列の追加、HTML の章の追加、公開用コピーの書き出しと検査）は、順に Issue を立てて作る。できるまでは、できる範囲で同じことを手で確かめ、確かめられなかったことを PR に書く。スキル（`dev-cycle`・`tool-manual` など）の記述とこのファイルが食い違うときは、このファイルに従う。
 - 開発の進め方は `.claude/skills/dev-cycle/`、議事録の作成は `.claude/skills/minutes/`、Issue の運用は `.claude/skills/issue/` を参照。
 - 会議の音声をクラウドサービス・外部 API に送らない（ISSUE-012）。

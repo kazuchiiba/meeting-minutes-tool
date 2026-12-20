@@ -26,6 +26,7 @@ DOCS = ROOT / "docs"
 OUT_NAME = "ツール説明書.html"  # 手元用（GitHub に上げない。REQ-J05）
 OUT_PUBLIC_NAME = "ツール説明書_公開用.html"  # 公開用
 PRIVATE_SECTIONS = {"verification", "issue"}  # 公開用に入れない章（REQ-J03）
+GENERATED = re.compile(r'<div class="gen">[^<]*</div>')  # page() が書く、作った日時
 PAGE_LINK = re.compile(r'<a href="#([^"]*)"[^>]*>(.*?)</a>', re.S)
 STATUS_ORDER = ["未着手", "検討中", "決定", "済", "保留"]
 STATUS_LEGEND = {
@@ -66,14 +67,19 @@ def details(anchor: str, summary: str, inner: str, extra: str = "") -> str:
             f'<div class="doc-body">{inner}</div></details>')
 
 
+def table_field(text: str, key: str) -> str:
+    """md の「| 項目 | 内容 |」の表から、key の行の内容を返す（なければ空）。"""
+    m = re.search(rf"^\|\s*{key}\s*\|\s*(.*?)\s*\|\s*$", text, re.M)
+    return m[1] if m else ""
+
+
 def issues_section() -> tuple[str, Counter]:
     rows, docs = [], []
     files = sorted((DOCS / "issue" / "issue_md").glob("ISSUE-*.md"), key=lambda p: int(re.search(r"\d+", p.name).group()))
     for p in files:
         text = read(p)
         m = re.match(r"# (ISSUE-(\d+))\s+(.+)", text)
-        field = lambda k: (re.search(rf"^\|\s*{k}\s*\|\s*(.*?)\s*\|\s*$", text, re.M) or [None, ""])[1]
-        num, title, kind, status = m.group(2), m.group(3), field("区分"), field("状態")
+        num, title, kind, status = m.group(2), m.group(3), table_field(text, "区分"), table_field(text, "状態")
         rows.append(f'<tr data-status="{status}"><td><a href="#issue-{num}">{m.group(1)}</a></td>'
                     f'<td>{html.escape(title)}</td><td>{kind}</td><td><span class="st st-{status}">{status}</span></td></tr>')
         docs.append(details(f"issue-{num}", f"{m.group(1)}　{title}（{status}）", md_to_html(strip_h1(text))))
@@ -85,6 +91,11 @@ def issues_section() -> tuple[str, Counter]:
             f'<table class="issues"><thead><tr><th>ID</th><th>題名</th><th>区分</th><th>状態</th></tr></thead>'
             f'<tbody>{"".join(rows)}</tbody></table><h3>Issue の内容</h3>{"".join(docs)}')
     return body, counts
+
+
+def fmt(v) -> str:
+    """評価の一覧の1つの値。ないものは「—」、小数点以下のない数は整数で出す。"""
+    return "—" if v is None else (str(int(v)) if isinstance(v, float) and v.is_integer() else html.escape(str(v)))
 
 
 def verification_section() -> str:
@@ -99,7 +110,6 @@ def verification_section() -> str:
             ("無断推定", lambda r: r.get("人手版との比較", {}).get("無断推定")),
             ("話者誤り", lambda r: r.get("人手版との比較", {}).get("話者誤り")),
             ("人手版文字数", lambda r: r.get("人手版との比較", {}).get("人手版文字数"))]
-    fmt = lambda v: "—" if v is None else (str(int(v)) if isinstance(v, float) and v.is_integer() else html.escape(str(v)))
     head = "".join(f"<th>{c}</th>" for c, _ in cols)
     body = "".join("<tr>" + "".join(f"<td>{fmt(f(r))}</td>" for _, f in cols) + "</tr>" for r in results)
     reports = "".join(details(f"report-{i}", r["run_id"], md_to_html(strip_h1(read(DOCS / "verification" / "reports" / f"{r['run_id']}.md"))))
@@ -176,12 +186,12 @@ def unlink_missing(text: str) -> str:
     return PAGE_LINK.sub(lambda m: m.group(0) if m.group(1) in ids else m.group(2), text)
 
 
-def main() -> None:
+def build(generated: str) -> dict[str, str]:
+    """説明書を2つ作り、{ファイル名: HTML} を返す（書き出さない）。確認スクリプトも、今の説明書が最新かを比べるのに使う。"""
     design = read(DOCS / "design" / "議事録作成ツール設計書.md")
     issues_html, counts = issues_section()
     results = list((DOCS / "verification" / "results").glob("*.json"))
     details_count = len(list((DOCS / "design" / "design_detail").glob("*.md")))
-    generated = f"{datetime.now():%Y/%m/%d %H:%M} 生成"
     body = [
         ("requirements", "要件定義書", md_to_html(strip_h1(read(DOCS / "design" / "要件定義書.md")))),
         ("spec", "仕様書", docs_section("仕様書", "spec", "仕様書はまだありません")),
@@ -198,10 +208,19 @@ def main() -> None:
                       ("テスト結果", len(results)), ("詳細設計書", details_count)], "")] + body
     public = [overview([("詳細設計書", details_count)], "これは公開用で、評価（テスト結果）と Issue の章は入れていません。")]
     public += [s for s in body if s[0] not in PRIVATE_SECTIONS]
-    out, out_public = DOCS / OUT_NAME, DOCS / OUT_PUBLIC_NAME
-    out.write_text(page("議事録作成ツール 説明書", generated, full), encoding="utf-8")
-    out_public.write_text(unlink_missing(page("議事録作成ツール 説明書（公開用）", generated, public)), encoding="utf-8")
-    for out in (out, out_public):
+    return {OUT_NAME: page("議事録作成ツール 説明書", generated, full),
+            OUT_PUBLIC_NAME: unlink_missing(page("議事録作成ツール 説明書（公開用）", generated, public))}
+
+
+def without_generated(text: str) -> str:
+    """作った日時の行を除いた中身（作り直しても変わらない部分）。"""
+    return GENERATED.sub("", text)
+
+
+def main() -> None:
+    for name, text in build(f"{datetime.now():%Y/%m/%d %H:%M} 生成").items():
+        out = DOCS / name
+        out.write_text(text, encoding="utf-8")
         print(f"{out.relative_to(ROOT)}（{out.stat().st_size // 1024} KB）")
 
 
