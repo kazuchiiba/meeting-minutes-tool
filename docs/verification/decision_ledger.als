@@ -1,4 +1,4 @@
--- 決定台帳の約束のモデル（要件定義書 2.2・2.9、REQ-M13〜M16・M18〜M20・M24〜M26。GitHub Issue #29）
+-- 決定台帳の約束のモデル（要件定義書 2.2・2.9、REQ-M13〜M16・M18〜M20・M24〜M26。GitHub Issue #29・#76）
 -- 要件に書いてあることだけを決まりにする（REQ-M26）。要件を変えたら、このモデルも直す。
 -- check は「反例なし」、run は「例あり」が合格。tools/run_alloy.py で全部を実行する（REQ-M27）。
 open util/ordering[Day]
@@ -143,20 +143,22 @@ fact transitions {
 }
 
 ------------------------------------------------------------------ 確かめること（REQ-M25）
--- P1 置き換えがぐるぐる回らない
+-- 検査の名前と P・R の番号・REQ-ID は、要件定義書の表 M-7 と対応する（REQ-M81。tests/test_promise_table.py が確かめる）
+
+-- P1 置き換えがぐるぐる回らない（REQ-M15・M24）
 assert NoCycle { always no r: Ledger | r in r.^replacedBy }
 
--- P2 置き換え済みの行には置き換え先があり、置き換え先は台帳の行
+-- P2 置き換え済みの行にだけ置き換え先があり、置き換え先は台帳の行（REQ-M15）
 assert ReplacedHasTarget {
   always all r: Ledger | (r.status = Replaced iff some r.replacedBy) and r.replacedBy in Ledger
 }
 
--- P3 置き換えをたどると、置き換え済みでない行（その話の今の状態）に行き着く
+-- P3 置き換えをたどると、置き換え済みでない行（その話の今の状態）に行き着く（REQ-M15・M24）
 assert ChainEnds {
   always all r: Ledger | r.status = Replaced implies some e: r.^replacedBy | e.status != Replaced
 }
 
--- P4 置き換え先は、古い行と同じ日か後に決まった、同じ種類の行
+-- P4 置き換え先は、古い行と同じ日か後に決まった、同じ種類の行（REQ-M24）
 assert ReplaceForwardSameKind {
   always all r: Ledger | some r.replacedBy implies
     (r.decidedOn in r.replacedBy.decidedOn.prevs + r.replacedBy.decidedOn and r.replacedBy.kind = r.kind)
@@ -170,7 +172,7 @@ assert ReplacedIsFinal {
 -- P6 行は台帳から消えない（REQ-M15・M24）
 assert RowsNeverDeleted { always all r: Ledger | after r in Ledger }
 
--- P7 決定事項は完了にならない（REQ-M14）
+-- P7 決定事項は完了にならない（REQ-M14・M24）
 assert DecisionNeverDone { always no r: Ledger | r.kind = Decision and r.status = Done }
 
 -- P8 候補は、同じ種類で、有効か保留の行どうしにだけある（REQ-M19）
@@ -188,17 +190,25 @@ assert RejectedNotProposed {
   always all c: Candidate | c.newer not in c.older.rejected and c.older not in c.newer.rejected
 }
 
+-- P12 置き換えられるのは有効か保留の行で、置き換え先はその時に有効な行（REQ-M19・M20・M24）
+assert OpenReplacedByActive {
+  always all r: Ledger | (r.status != Replaced and after r.status = Replaced) implies
+    (r.status in open_ and (r.replacedBy').status' = Active)
+}
+
 -- R1〜R6 起こせるべきこと（決まりがきつすぎて、起きるべきことが起きなくなっていないか）
--- R1・R2 TODO と残論点は終われる（REQ-M14）
+
+-- R1 TODO は終われる（REQ-M14）
 pred TodoCanFinish { eventually some t: Ledger | t.kind = Todo and t.status = Done }
+-- R2 残論点は終われる（REQ-M14）
 pred OpenIssueCanFinish { eventually some t: Ledger | t.kind = OpenIssue and t.status = Done }
--- R3 候補を確定して置き換えられる
+-- R3 候補を確定して置き換えられる（REQ-M20）
 pred ReplaceCanHappen { eventually some r: Ledger | r.status = Replaced }
--- R4 候補を「違う」とできる
+-- R4 候補を「違う」とできる（REQ-M20）
 pred RejectCanHappen { eventually some r: Ledger | some r.rejected }
--- R5 完了・取り下げを有効に戻せる（REQ-M24）。戻したあとも P1〜P10 は上の check で確かめている
+-- R5 完了・取り下げを有効に戻せる（REQ-M24）。戻したあとの約束は上の check で確かめている
 pred ReopenCanHappen { eventually some r: Ledger | r.status in Done + Withdrawn and after r.status = Active }
--- R6 置き換え先を取り下げてから戻しても、置き換えのつながりは残る
+-- R6 置き換え先を取り下げてから戻しても、置き換えのつながりは残る（REQ-M15・M24）
 pred ReopenTargetKeepsChain {
   eventually some r: Ledger | r.status = Replaced and r.replacedBy.status = Withdrawn
     and eventually r.replacedBy.status = Active
@@ -214,6 +224,7 @@ check DecisionNeverDone for 4 but 8 steps
 check CandidatesOnlyOpen for 4 but 8 steps
 check AiNeverChangesStatus for 4 but 8 steps
 check RejectedNotProposed for 4 but 8 steps
+check OpenReplacedByActive for 4 but 8 steps
 run TodoCanFinish for 4 but 8 steps
 run OpenIssueCanFinish for 4 but 8 steps
 run ReplaceCanHappen for 4 but 8 steps

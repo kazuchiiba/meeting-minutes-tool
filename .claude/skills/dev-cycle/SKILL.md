@@ -18,9 +18,9 @@ description: 議事録作成ツールの開発サイクル（要件定義→実�
 | 3. 評価 | テスト結果（JSON → Excel・md） | `docs/verification/` | `minutes`（議事録を作る）、`verification` |
 | 4. Issue 起票 | Issue 一覧（Excel）と Issue 内容（md） | `docs/issue/` | `issue` |
 | 5. 詳細設計書 | コードごとの詳細設計書（md） | `docs/design/design_detail/` | `design-detail` |
-| 6. ツール説明書 | 人が読む HTML | `docs/ツール説明書.html` | `tool-manual` |
+| 6. ツール説明書 | 人が読む HTML（手元用と公開用） | `docs/ツール説明書.html`・`docs/ツール説明書_公開用.html` | `tool-manual` |
 
-**md は AI が読むもの、HTML は人が読むもの。** 5・6 はサイクルを締めるときに1回だけ行い、1〜4 の途中では行わない（コンテキストと時間の節約）。
+**md は AI が読むもの、HTML は人が読むもの。** 5 はサイクルを締めるときに1回だけ行う。6 のツール説明書は、md を1つでも変えたら、その作業の中で作り直す（CLAUDE.md「md と HTML の役割」が優先。要件定義書 REQ-J06）。
 
 ## 進め方
 
@@ -57,7 +57,7 @@ description: 議事録作成ツールの開発サイクル（要件定義→実�
 
 1. `design-detail` スキル：変わったコードの詳細設計書だけを書き直す。
 2. `verification` スキルの `build_report.py`、`issue` スキルの `build_issue_list.py` で一覧を作り直す。
-3. `tool-manual` スキル：`docs/ツール説明書.html` を作り直す。
+3. `tool-manual` スキル：手元用 `docs/ツール説明書.html` と公開用 `docs/ツール説明書_公開用.html` を作り直す。
 4. 記録の「締め」欄に日付を書き、HTML のパスを記録者に伝える。
 
 ## 記録の書き方（`docs/design/開発サイクル記録.md`）
