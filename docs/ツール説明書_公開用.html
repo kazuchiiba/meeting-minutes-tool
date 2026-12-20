@@ -24,7 +24,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 08:45 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 08:49 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
 <li>版数：Ver1.34（2026/12/20。17章 会議のたびに確認して育てる仕組み（REQ-G01〜G11）を追加し、10章の REQ-U09・U10・表 U-1 と 9章の表 R-2（U306）を変更（GitHub Issue #36・#34・#101））</li>
 <li>前の版：Ver1.33（2026/12/20。9章の REQ-R01 を変更し、前の文字起こしを再利用する最初の実行でも記録を作ることを明記（GitHub Issue #89））</li>
 <li>前の版：Ver1.32（2026/12/20。16章 閉じ忘れの Issue の確認（REQ-X01〜X07）を追加（GitHub Issue #106））</li>
@@ -8094,7 +8094,7 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>REQ-G10・U02</td>
 <td>自動</td>
 <td>コマンドの <code>glossary_book.py list</code>・<code>candidates</code> と <code>people_ledger.py list</code>・<code>pending</code> を流し、画面と比べる</td>
-<td>見出しが画面の一覧と同じで、出た行の値が画面にも出る</td>
+<td>一覧（list・pending）の見出しが画面の表の見出しと同じで、出た行の値が画面にも出る。候補（candidates）は、出た値が画面の確定の部品にも出る</td>
 </tr>
 <tr>
 <td>T-G10</td>

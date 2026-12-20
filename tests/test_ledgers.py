@@ -134,8 +134,10 @@ def test_T_G01_common_review_keeps_undecided_and_needs_all_when_required():
     assert "<option value=''>未確認のまま</option>" in box.replace(" selected", "")
     assert "<b>語" not in box and "&lt;b&gt;語" in box and "&lt;i&gt;行" in box
     assert "name='c:C1'" in box and "name='正式表記:C1'" in box and "data-advice='用語'" in box and "name=by" in box
+    assert "AI のおすすめを選ぶ" in box and "<option value='用語' selected>" not in box  # おすすめは押すまで選ばない
     required = app.review_box(view, items, "voices", [("use", "この人の声")], required=True)
     assert "未確認のまま" not in required and "全部の候補を決めてから" in required
+    assert "<option value='' selected>選んでください</option>" in required
 
 
 def test_T_G02_history_is_appended_and_read_newest_first(tmp_path):
@@ -209,7 +211,9 @@ def test_T_G04_glossary_candidates_grouped_and_only_decided_applied(served, plac
     assert len(names) == 1 and names[0][3] == "やまだ"  # 誤変換例にもうあるので、行も誤変換例も増やさない
     cand = sheet_rows(places.glossary, "候補")
     assert [r[10] for r in cand] == ["確認済", "確認済", "確認済", "確認済", "未確認"]  # 同じ語の2行とも確定。決めなかった語は残る
-    assert [r[7] for r in cand[:4]] == ["用語", "用語", "人名", "不要"] and "記録者B" in cand[0][11]
+    assert [r[7] for r in cand[:4]] == ["用語", "用語", "人名", "不要"] and all("記録者B" in r[11] for r in cand[:4])
+    with pytest.raises(glossary_book.ToolError, match="U306"):  # 確定した後に、開き直す前の画面から同じ候補をもう一度送ったとき
+        glossary_book.confirm({ids["クラウドワン"]: {"choice": "用語", "正式表記": "CloudOne"}}, path=places.glossary, private=places.private)
     assert [g["文字起こしでの表記"] for g in glossary_book.pending(places.glossary)] == ["あとで"]
     assert {h["操作"] for h in history(places)} == {"候補から足す", "誤変換例を足す", "不要にする"}
 
@@ -278,6 +282,8 @@ def test_T_G07_voice_candidates_listed_heard_and_confirmed(served, places):
     voices_part = body.split("の声</h3>")[1].split("人の一覧")[0]
     assert "この会議の声を確定" in body and "未確認のまま" not in voices_part and "選んでください" in voices_part
     assert "&lt;b&gt;発言" in body and "&lt;i&gt;よく似ています" in body and "別の人の声に近い区間" in body
+    assert "山田さん？（V1・迷う）" in voices_part and "名前の分からない声（V2・新しい）" in voices_part
+    assert voices_part.count("<audio ") == 3 and "value='山田'" in voices_part
     clip = f"{url.partition('?')[0]}clip?{urllib.parse.urlencode({'t': token, 'm': MEETING, 'f': 'a1.wav'})}"
     with urllib.request.urlopen(clip) as r:
         assert r.status == 200 and r.read() == b"RIFFa1.wav"
@@ -349,6 +355,8 @@ def test_T_G09_commands_print_same_rows_as_screens(served, places, monkeypatch, 
         module.main()
         lines = capsys.readouterr().out.splitlines()
         assert lines[0].split("\t") == columns
+        if command != "candidates":  # 候補は表ではなく確定の部品に並ぶので、値だけを比べる
+            assert all(f"<th>{c}</th>" in page(url, screen, all="1") for c in columns)
         shown = page(url, screen, all="1")
         values = [line.split("\t")[columns.index(key)] for line in lines[1:]]
         assert values and all(v in shown for v in values)
