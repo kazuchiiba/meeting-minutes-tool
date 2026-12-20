@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 08:19 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.32（2026/12/20。15章に、評価の資料にも同じ決まりを当てる REQ-L05・L06 を追加し、15.1 を変更（GitHub Issue #103））</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 08:20 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.33（2026/12/20。15章に、評価の資料にも同じ決まりを当てる REQ-L05・L06 を追加し、15.1 を変更（GitHub Issue #103））</li>
+<li>前の版：Ver1.32（2026/12/20。16章 閉じ忘れの Issue の確認（REQ-X01〜X07）を追加（GitHub Issue #106））</li>
 <li>前の版：Ver1.31（2026/12/20。15章 課題の書き方と共有（REQ-L01〜L04）を追加（GitHub Issue #93・#18））</li>
 <li>前の版：Ver1.30（2026/12/20。10章の REQ-U14 を、議事録の作成はスキルで行う決定に変更（GitHub Issue #97））</li>
 <li>前の版：Ver1.29（2026/12/20。14章に、一括実行の本体を分ける REQ-Y09 を追加し、REQ-Y07 を変更。14.1 から済んだ項目を除いた（GitHub Issue #19））</li>
@@ -57,7 +58,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>前の版：Ver1.3（2026/12/14。2章に 2.8 会議体の候補を出す仕組み（REQ-M61〜M70、表 M-5）を追加（GitHub Issue #35・#36））</li>
 <li>前の版：Ver1.2（2026/12/14。2章に 2.6 会議の種類と置き方の決まりを追加し、表 M-1・REQ-M04・M05 を変更。REQ-M45 で会議体を決める人を定め、未決事項 9・10 を決定（GitHub Issue #35））</li>
 <li>位置づけ：ツール全体の要件を1本にまとめる正本（AI が読み書きする。人は HTML で読む）。機能ごとに章を分け、要件には REQ-ID を振る。</li>
-<li>移行中：既存の要件（<code>議事録作成ツール設計書.md</code>、<code>会議パターン対応_要件定義書.md</code>）は、GitHub Issue #18 でこのファイルに移す。それまでは、1章〜14章以外の要件は元のファイルを正とする。</li>
+<li>移行中：既存の要件（<code>議事録作成ツール設計書.md</code>、<code>会議パターン対応_要件定義書.md</code>）は、GitHub Issue #18 でこのファイルに移す。それまでは、1章〜16章以外の要件は元のファイルを正とする。</li>
 <li>対応する文書：機能ごとの仕様書 <code>仕様書/&lt;機能&gt;.md</code>、テスト指示書 <code>テスト指示書.md</code></li>
 </ul>
 <hr />
@@ -2779,6 +2780,76 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>課題の書き直しが済んだ後に、記録者が決める</td>
 </tr>
 </tbody>
+</table>
+<hr />
+<h2>16. 閉じ忘れの Issue の確認（GitHub Issue #106）</h2>
+<p>状態：2026/12/20 に実装した（REQ-X01〜X07。記録者の指示「終わったものはちゃんと一周クローズするようにしてほしい」「PR をマージしたときに軽くチェックする」「メールではなく、このチャットの中で知らせる」）。仕様書：<a href="#spec-閉じ忘れのIssueの確認">閉じ忘れの Issue の確認</a></p>
+<p>対応が終わったはずの Issue が開いたまま残り、時間が空いた後に、まだ対応が要るのかが分かりにくかった。PR を「Refs」で一部だけ対応したときや、中身を別の Issue に移したときに閉じ忘れやすい。<strong>マージのたびに候補を出して知らせるだけで、Issue は自動では閉じない。</strong></p>
+<p>表 X-1 要件</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>要件</th>
+<th>変更日</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>REQ-X01</td>
+<td>PR を main にマージした後に、マージした AI が、閉じ忘れの Issue の候補を出す確認（<code>tools/check_open_issues.py</code>）を1回流す。決まった日時に定期的に流す仕組みは作らない（開発は毎日続くわけではないため）</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-X02</td>
+<td>開いている Issue のうち、同じリポジトリでその Issue に触れた PR が1つ以上マージ済みで、開いたままの PR が1つもないものを候補にする。マージせずに閉じた PR は数えない</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-X03</td>
+<td>本文にチェック項目（<code>- [ ]</code>・<code>- [x]</code>）が1つ以上あり、全部に印が付いている Issue を候補にする</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-X04</td>
+<td>最後のコメントが、別の Issue の番号（<code>#36</code> など）と「で扱う」「に移す」「に引き継ぐ」「にまとめる」などの言い方を含む Issue を、別の Issue に移したものとして候補にする</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-X05</td>
+<td>候補ごとに、Issue の番号・題名と、候補にした理由（どの PR がマージ済みか、どの Issue に移したかなど）を出す。候補がなければ「候補はありません」と出す</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-X06</td>
+<td>確認は GitHub を読むだけにする。Issue を閉じない、コメントを書かない、ラベルを変えない（通知メールを増やさない）。候補は、マージを報告するチャットの返事の中で短く知らせ、閉じるかは記録者が決める。候補がなければ、返事で触れなくてよい</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-X07</td>
+<td>GitHub から読めなかったとき（gh がない、つながらないなど）は、「確かめられない」と理由を出して終了コードを 1 にする。マージの報告に、確かめられなかったことを書く</td>
+<td>2026/12/20</td>
+</tr>
+</tbody>
+</table>
+<h3>16.1 この章で扱わないこと</h3>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>マージの操作を見て、確認を自動で流す仕組み（Claude Code のフック）</td>
+<td>マージはクラウドの作業でも手元でも、GitHub の画面でも行うため、1つのフックでは拾いきれない。まずは CLAUDE.md の手順で流し、流し忘れが続くようなら検討する</td>
+</tr>
+<tr>
+<td>作業フォルダの課題一覧（ISSUE の md）の状態と、GitHub の Issue の開閉が食い違っていないかの確認</td>
+<td>課題一覧の書き方を 15章で決めたばかりのため、その運用を見てから検討する</td>
+</tr>
+</tbody>
 </table></section><section id="spec"><h2>仕様書</h2><details id="spec-READMEと設計書" class="doc"><summary>仕様書：README と設計書</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-K01〜K06（<a href="#requirements">要件定義書</a> 13章）</li>
 <li>対象：<code>README.md</code>、<code>docs/design/議事録作成ツール設計書.md</code>、確かめるテスト <code>tests/test_readme.py</code>。ツールの処理のコードは変えない</li>
@@ -5365,8 +5436,79 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>約3,100字。今のレビューの資料（文字起こし約1.8万字・議事録約2.1万字・自己点検ほか）に対して1割未満の増加</td>
 </tr>
 </tbody>
+</table></div></details><details id="spec-閉じ忘れのIssueの確認" class="doc"><summary>仕様書：閉じ忘れの Issue の確認</summary><div class="doc-body"><ul>
+<li>満たす要件：REQ-X01〜X07（<a href="#requirements">要件定義書</a> 16章）</li>
+<li>対象：<code>tools/check_open_issues.py</code>（新規）、<code>CLAUDE.md</code>「変更の進め方」10</li>
+<li>テスト：T-X01〜T-X07（<a href="#tests">テスト指示書</a> 16章）</li>
+</ul>
+<h2>使い方</h2>
+<p>PR を main にマージした AI が、マージの後に1回流す。</p>
+<pre><code class="language-powershell">python tools\check_open_issues.py                    # 今のフォルダのリポジトリ（origin）
+python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを指定
+</code></pre>
+<p>GitHub への読み取りは <code>gh api</code>（REST）で行う。gh が GitHub に入れる状態であること。</p>
+<h2>出力</h2>
+<p>候補があるとき：</p>
+<pre><code>閉じ忘れの候補が 2 件あります（閉じるかは記録者が決める）。
+- Issue 73（止まった処理を途中から再開できるようにする方法の検討）：ひも付く PR 77・78 がマージ済みで、開いたままの PR がない
+- Issue 34（…）：最後のコメントで Issue 36 に移したと書いている
+</code></pre>
+<p>候補がないときは「閉じ忘れの候補はありません。」。読めなかったときは、標準エラーに「確かめられない：…」と出して終了コード 1。</p>
+<p>AI は、この出力をもとに、マージを報告するチャットの返事の中で「閉じ忘れの候補：Issue 73（途中からの再開）、PR 77・78 がマージ済み」のように短く書く。候補がなければ触れなくてよい。</p>
+<h2>処理の流れ</h2>
+<ol>
+<li><code>repos/&lt;リポジトリ&gt;/issues?state=open</code> を全ページ読む（<code>per_page=100&amp;page=N</code>。<code>--paginate</code> は途中で止まることがあるため使わない）。一覧に入る PR（<code>pull_request</code> があるもの）は除く。</li>
+<li>Issue ごとに、動き（<code>issues/&lt;番号&gt;/timeline</code>）を1回読む。動きには、PR からの言及（<code>cross-referenced</code>）とコメント（<code>commented</code>）の両方が入っている。</li>
+<li>次のどれかに当たれば候補にし、当たった理由をすべて付ける。</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>条件</th>
+<th>見るもの</th>
+<th>候補にする</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ひも付く PR（REQ-X02）</td>
+<td>動きのうち <code>cross-referenced</code> で、元が同じリポジトリの PR のもの</td>
+<td><code>merged_at</code> のある PR が1つ以上あり、<code>state</code> が <code>open</code> の PR がない。マージせずに閉じた PR は数えない</td>
+</tr>
+<tr>
+<td>チェック項目（REQ-X03）</td>
+<td>本文の行頭の <code>- [ ]</code>・<code>- [x]</code>（<code>*</code>・<code>+</code>、大文字の <code>X</code> も）</td>
+<td>1つ以上あり、全部に印がある</td>
+</tr>
+<tr>
+<td>別の Issue に移した（REQ-X04）</td>
+<td>動きの中の最後の <code>commented</code> の本文</td>
+<td>下の言い方のどれかと、自分以外の <code>#番号</code> を含む</td>
+</tr>
+</tbody>
+</table>
+<p>「移した」とみなす言い方（<code>MOVED_WORDS</code>）：で扱う・で扱います・に移・へ移・で引き継・に引き継・へ引き継・にまとめ・に統合・で続け。</p>
+<h2>書き込まないこと（REQ-X06）</h2>
+<p>gh は <code>gh api &lt;パス&gt;</code>（GET）だけで呼ぶ。Issue を閉じる・コメントを書く・ラベルを変える呼び出しはしない。GitHub Actions にも足さない（PR へのコメントや通知メールを増やさないため）。</p>
+<h2>設定と既定値（コードの中）</h2>
+<table>
+<thead>
+<tr>
+<th>名前</th>
+<th>値</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MOVED_WORDS</code></td>
+<td>上のとおり</td>
+<td>「移した」の言い方。運用で調整する値ではなく、言い方が増えたら足す</td>
+</tr>
+</tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.31（2026/12/20。15章に評価の資料の T-L05・T-L06 を追加（GitHub Issue #103））</li>
+<li>版数：Ver1.32（2026/12/20。15章に評価の資料の T-L05・T-L06 を追加（GitHub Issue #103））</li>
+<li>前の版：Ver1.31（2026/12/20。16章に閉じ忘れの Issue の確認の T-X01〜T-X07 を追加（GitHub Issue #106））</li>
 <li>前の版：Ver1.30（2026/12/20。15章に課題の書き方と共有の T-L01〜T-L04 を追加（GitHub Issue #93・#18））</li>
 <li>前の版：Ver1.29（2026/12/20。10章の T-U31 で REQ-U14（議事録の作成はスキルで行う）も確かめるように変更（GitHub Issue #97））</li>
 <li>前の版：Ver1.28（2026/12/20。14章に T-Y10（自動）・T-Y11（Agent）を追加し、T-Y08 を変更（GitHub Issue #19））</li>
@@ -7483,6 +7625,71 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>ファイル名と会議の名前に「年月日_名前(」「年月日_名前（」の形がない。手順に「会議の中身」を書かない決まりがある</td>
 </tr>
 </tbody>
+</table>
+<hr />
+<h2>16. 閉じ忘れの Issue の確認（GitHub Issue #106）</h2>
+<p>テストコード：<code>tests/test_check_open_issues.py</code>（T-X02〜T-X05・T-X07）。GitHub には問い合わせず、Issue・動き・コメントの架空のデータと、gh の代わりの関数で確かめる。</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>要件</th>
+<th>種類</th>
+<th>確かめ方</th>
+<th>合格の条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T-X01</td>
+<td>REQ-X01・X06</td>
+<td>Agent</td>
+<td><code>CLAUDE.md</code> の「変更の進め方」10 と、<code>.github/workflows/</code> を読む</td>
+<td>マージの後に確認を1回流し、候補をチャットの返事で短く知らせ、閉じるかは記録者が決める、と書いてある。定期的に流す仕組みや、GitHub にコメントを書く仕組みが足されていない</td>
+</tr>
+<tr>
+<td>T-X02</td>
+<td>REQ-X02</td>
+<td>自動</td>
+<td>マージ済みの PR だけ、マージ済みと開いたままの PR（リポジトリの名前の大文字・小文字が違うものも）、マージせずに閉じた PR だけ、ほかのリポジトリの PR だけ、Issue からの言及だけ、の動きで判定する</td>
+<td>マージ済みの PR だけのときだけ候補になり、理由にその PR の番号が出る。ほかは候補にならない</td>
+</tr>
+<tr>
+<td>T-X03</td>
+<td>REQ-X03</td>
+<td>自動</td>
+<td>チェック項目が全部済、1つ未済、チェック項目なし、<code>*</code> や大文字の <code>X</code> を使った本文で判定する</td>
+<td>全部済（<code>*</code>・<code>X</code> も）のときだけ候補になる</td>
+</tr>
+<tr>
+<td>T-X04</td>
+<td>REQ-X04</td>
+<td>自動</td>
+<td>「#36 で扱います」「Issue #12 に移しました」、番号のない「別で扱う」、言い方のない「#36 を参照」、自分の番号だけの「#7 にまとめる」を最後のコメントにして判定する</td>
+<td>前の2つだけが候補になり、理由に移した先の番号が出る</td>
+</tr>
+<tr>
+<td>T-X05</td>
+<td>REQ-X05</td>
+<td>自動</td>
+<td>候補が2件の一覧と、0件の一覧を文にする。開いている一覧に PR が混ざっている、100件を超えるページがある gh の代わりで候補を集める</td>
+<td>候補ごとに番号・題名・理由が1行で出る。0件なら「候補はありません」。PR は除かれ、101件目以降のページも読まれる</td>
+</tr>
+<tr>
+<td>T-X06</td>
+<td>REQ-X06</td>
+<td>自動</td>
+<td><code>tools/check_open_issues.py</code> の中で gh を呼ぶ所を探す</td>
+<td>gh は <code>api</code> の読み取り（GET）だけで呼び、<code>-X</code>・<code>--method</code>・<code>-f</code>・<code>-F</code> などの書き込みの指定がない</td>
+</tr>
+<tr>
+<td>T-X07</td>
+<td>REQ-X07</td>
+<td>自動</td>
+<td>gh が失敗する・gh がない・答えが JSON でない・答えが一覧でない状態で動かす</td>
+<td>「確かめられない」と理由が出て、終了コードが 1</td>
+</tr>
+</tbody>
 </table></section><section id="patterns"><h2>要件定義書（会議パターン）</h2><ul>
 <li>版数：Ver0.2（2026/12/13。推測の言い方を残す要件 7.5 を追加）</li>
 <li>ブランチ：<code>feature/meeting-patterns</code></li>
@@ -9180,6 +9387,12 @@ MeetingMinutesFiles/&lt;会議体&gt;/&lt;会議&gt;/ ＋ 決定台帳（決定�
 <td>要件定義書 15章</td>
 <td><a href="#spec-課題の書き方と共有">課題の書き方と共有</a></td>
 <td><code>.claude/skills/issue/</code>（<code>tests/test_issue_rules.py</code>）</td>
+</tr>
+<tr>
+<td>閉じ忘れの Issue の確認</td>
+<td>要件定義書 16章</td>
+<td><a href="#spec-閉じ忘れのIssueの確認">閉じ忘れの Issue の確認</a></td>
+<td><code>tools/check_open_issues.py</code>（<code>tests/test_check_open_issues.py</code>）</td>
 </tr>
 </tbody>
 </table>
