@@ -652,7 +652,7 @@ def test_T_U31_minutes_button_runs_claude_code_with_chosen_model(inbox_server, i
     page = post(url, base)[1]
     assert "④を始めました" in page and len(started) == 1
     cmd = started[0]
-    assert cmd[0] == "/usr/local/bin/claude" and cmd[cmd.index("--model") + 1] == "sonnet" and "20261210_定例 の議事録を作って" in cmd[2]
+    assert cmd[0] == "/usr/local/bin/claude" and cmd[cmd.index("--model") + 1] == "sonnet" and "20261210_定例 の議事録を作って（議事録作成スキル）" in cmd[2]  # REQ-U14：スキルで作る
     assert "--allowedTools" in cmd and "--permission-mode" in cmd
     job = new_meeting.minutes_job(inbox / "20261210_定例.m4a", places.transcripts)
     assert job["model"] == "sonnet" and job["process"]["pid"] == 4321
