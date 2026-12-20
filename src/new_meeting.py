@@ -4,6 +4,7 @@
 重い処理を同時に動かさないよう、ほかの録音を処理している間は始めない（REQ-U12 の順番待ちの列ができるまで）。
 ④議事録の作成は、画面で選んだモデルで、この PC の Claude Code を裏で起動し、議事録作成スキルで行う（REQ-U25・U14。
 API で呼ぶ形にはしない）。裏で動くので、議事録作成に要る操作だけを許可して起動する。
+Claude Code は④の入口（run-minutes）から起動し、入口が終わるまで待って、④の始め・終わり・失敗を処理の記録に残す（REQ-R22）。
 
 使い方（プロジェクトルートで）:
     .venv/Scripts/python src/new_meeting.py list                 # input/ の録音・テキストの一覧
@@ -11,6 +12,7 @@ API で呼ぶ形にはしない）。裏で動くので、議事録作成に要�
     .venv/Scripts/python src/new_meeting.py range <ファイル名> 4:40 1:02:30   # 会議の開始・終了の位置を会議情報に書く（"" で空欄）
     .venv/Scripts/python src/new_meeting.py start <ファイル名>     # ①〜③を始める（終わるのを待たない）
     .venv/Scripts/python src/new_meeting.py minutes <ファイル名> sonnet   # ④〜Word を、選んだモデルで始める（終わるのを待たない）
+    （run-minutes <ファイル名> <モデル> は、minutes が裏で動かす④の入口。人は打たない）
 """
 
 import os
@@ -22,16 +24,22 @@ import threading
 import time
 from pathlib import Path
 
-from errors import ToolError
+from errors import ToolError, code_of_exit, failure
 from meeting_info import FIELDS, audio_seconds, info_path, parse, position, template
-from paths import AUDIO_EXT, INPUT, LOGS, ROOT, TEXT_EXT, TRANSCRIPTS
+from paths import AUDIO_EXT, INPUT, LOGS, MINUTES, ROOT, TEXT_EXT, TRANSCRIPTS
 from run_status import (
     DONE,
+    FAILED,
+    MINUTES_RUN,
+    MINUTES_STEP,
     RUNNING,
+    RunStatus,
     alive,
+    newest_word,
     now,
     overview,
     read_or_empty,
+    ready_for_minutes,
     started_at,
     write_json,
 )
@@ -59,12 +67,12 @@ def find(name: str, input_dir: Path | None = None) -> Path:
     return path
 
 
-def inputs(input_dir: Path | None = None, transcripts: Path | None = None) -> list[dict]:
+def inputs(input_dir: Path | None = None, transcripts: Path | None = None, minutes: Path | None = None) -> list[dict]:
     """input/ の録音・テキストの一覧（名前の順）。処理の状態は録音ステータス確認と同じ（REQ-U22）。"""
-    input_dir, transcripts = input_dir or INPUT, transcripts or TRANSCRIPTS
+    input_dir = input_dir or INPUT
     if not input_dir.is_dir():
         return []
-    states = states_of(transcripts)
+    states = {r["録音"]: r["状態"] for r in overview(transcripts or TRANSCRIPTS, minutes or MINUTES)}
     rows = []
     for path in sorted(p for p in input_dir.iterdir() if is_input(p)):
         info = read_info(path)
@@ -142,14 +150,9 @@ def estimate_of(path: Path) -> tuple[bool, str, list[tuple[str, float]]]:
     return diarize, reason, estimate(seconds, diarize) if seconds else []
 
 
-def states_of(transcripts: Path | None = None) -> dict[str, str]:
-    """録音ごとの処理の状態（録音ステータス確認と同じ判断）。"""
-    return {r["録音"]: r["状態"] for r in overview(transcripts or TRANSCRIPTS)}
-
-
-def busy(states: dict[str, str]) -> list[str]:
-    """今、処理中の録音。"""
-    return [stem for stem, state in states.items() if state == RUNNING]
+def busy(transcripts: Path | None = None) -> list[str]:
+    """今、①〜③を処理中の録音（④は PC の中の重い処理ではないので数えない）。"""
+    return [r["録音"] for r in overview(transcripts or TRANSCRIPTS) if r["状態"] == RUNNING and r["工程"] != MINUTES_STEP]
 
 
 LAUNCH = threading.Lock()
@@ -176,7 +179,7 @@ def spawn(command: list[str], log: Path) -> subprocess.Popen:
 
 def start(path: Path, transcripts: Path | None = None, logs: Path | None = None) -> Path:
     """①〜③の一括実行を始める。終わるのは待たない。ほかの録音を処理中なら始めない（REQ-U22・U12）。返すのはログ。"""
-    running = busy(states_of(transcripts))
+    running = busy(transcripts)
     if running:
         raise ToolError("R103", f"ほかの録音（{'、'.join(running)}）を処理中です。PC の負荷を抑えるため、終わってから始めてください")
     if not info_path(path).exists():
@@ -210,31 +213,88 @@ def claude_models() -> list[tuple[str, str]]:
     return [(name, call) for name, (provider, call, usable) in model_list().items() if provider == "Claude" and usable and call]
 
 
+def record_stem(path: Path, transcripts: Path | None = None) -> Path:
+    """その録音の処理の記録の置き場所（transcripts/<名前>/<名前>。拡張子は RunStatus が付ける）。"""
+    return (transcripts or TRANSCRIPTS) / path.stem / path.stem
+
+
+def status_of(path: Path, transcripts: Path | None = None) -> RunStatus | None:
+    """その録音の処理の記録（読むだけ）。"""
+    return RunStatus.peek(record_stem(path, transcripts))
+
+
 def write_minutes(path: Path, model: str, transcripts: Path | None = None, logs: Path | None = None) -> Path:
     """④議事録の作成〜Word の出力を、選んだモデルの Claude Code で始める。終わるのは待たない（REQ-U25）。返すのはログ。
 
     ①〜③が済んでいない・何かを処理中・選べないモデル・Claude Code がないときは始めない。
+    Claude Code は④の入口（run_minutes）が起動し、終わり・失敗を処理の記録に残す（REQ-R22）。
     """
-    states = states_of(transcripts)
-    if kind_of(path) == "録音" and states.get(path.stem) != DONE:
-        raise ToolError("A102", "①〜③がまだ済んでいません。録音ステータス確認で「済」になってから始めてください")
-    running = busy(states)
+    if kind_of(path) == "録音":
+        status = status_of(path, transcripts)
+        if status is None:
+            raise ToolError("A102", "処理の記録を読めません。録音ステータス確認で「記録を読めない」になっていれば、①〜③を始め直してください")
+        if not ready_for_minutes(status):
+            raise ToolError("A102", "①〜③がまだ済んでいません。録音ステータス確認で「④待ち」になってから始めてください")
+    running = busy(transcripts)
     if running or alive(minutes_job(path, transcripts).get("process")):
         raise ToolError("R103", f"処理中のものがあります（{'、'.join(running) or path.stem + ' の④'}）。終わってから始めてください")
     calls = dict(claude_models())
     if model not in calls:
         raise ToolError("S103", f"モデル「{model}」は選べません（{' / '.join(calls) or 'なし'}）。設定の「モデル一覧」を確かめてください")
-    claude = shutil.which("claude")
-    if not claude:
-        raise ToolError("S103", "この PC で Claude Code（claude コマンド）が見つかりません。Claude Code を入れてから始めてください")
+    claude_command(path, calls[model])  # Claude Code がなければ、ここで止める
     log = (logs or LOGS) / f"{path.stem}.minutes.log"
-    command = [claude, "-p", MINUTES_PROMPT.format(name=path.stem, file=path.name), "--model", calls[model],
-               "--permission-mode", "acceptEdits", "--allowedTools", *MINUTES_TOOLS]
-    proc = spawn(command, log)
+    proc = spawn([sys.executable, str(ROOT / "src" / "new_meeting.py"), "run-minutes", path.name, model], log)
     job = job_path(path, transcripts)
     job.parent.mkdir(parents=True, exist_ok=True)
     write_json(job, {"model": model, "start": now(), "log": log.name, "process": {"pid": proc.pid, "started": started_at(proc.pid)}})
     return log
+
+
+def claude_command(path: Path, call: str) -> list[str]:
+    """④を行う Claude Code のコマンド。Claude Code がなければ止める。"""
+    claude = shutil.which("claude")
+    if not claude:
+        raise ToolError("S103", "この PC で Claude Code（claude コマンド）が見つかりません。Claude Code を入れてから始めてください")
+    return [claude, "-p", MINUTES_PROMPT.format(name=path.stem, file=path.name), "--model", call,
+            "--permission-mode", "acceptEdits", "--allowedTools", *MINUTES_TOOLS]
+
+
+def run_minutes(path: Path, model: str, transcripts: Path | None = None, minutes: Path | None = None) -> dict | None:
+    """④の入口：処理の記録に④の工程を足し、Claude Code を起動して終わるまで待ち、終わり・失敗を記録する（REQ-R22）。
+
+    済んでいる①〜③は、前の記録を写して「前の結果を使う」にする。Word ができて 0 で終われば済。返すのは失敗の理由（済なら None）。
+    """
+    status = RunStatus(record_stem(path, transcripts))
+    if status.running():
+        raise ToolError("R103")
+    status.path.parent.mkdir(parents=True, exist_ok=True)
+    status.close_stopped()
+    record = {"step": MINUTES_STEP, "state": RUNNING, "start": now(), "settings": {"モデル": model}}
+    before = [{**s, "reused": True} for s in status.steps() if s["step"] != MINUTES_STEP]
+    status.start(MINUTES_RUN, [*before, record])
+    folder = (minutes or MINUTES) / path.stem
+    since = time.time()
+    try:
+        call = dict(claude_models()).get(model)
+        if not call:
+            raise ToolError("S103", f"モデル「{model}」は選べません。設定の「モデル一覧」を確かめてください")
+        claude = subprocess.Popen(claude_command(path, call), cwd=ROOT, stdin=subprocess.DEVNULL)
+        status.runs[-1]["child"] = {"pid": claude.pid, "started": started_at(claude.pid)}  # 入口が止まっても、動いている間は処理中
+        status.save()
+        returncode = claude.wait()
+        error = (failure(code_of_exit(returncode), f"④の Claude Code が終了コード {returncode} で終わりました。"
+                         f"ログ（logs/{path.stem}.minutes.log）を見てください") if returncode
+                 else failure("A101", f"④の Claude Code は終わりましたが、{folder.parent.name}/{path.stem}/ に Word ができていません。"
+                              "ログを見てください") if newest_word(folder) <= since else None)
+    except ToolError as e:
+        error = failure(e.error_code, e.message)
+    except KeyboardInterrupt:
+        error = failure("R102", "記録者が④を止めました。もう一度④を始めると、④からやり直します")
+    except OSError as e:
+        error = failure("A101", f"④の Claude Code を起動できませんでした：{e}")
+    record.update(state=FAILED if error else DONE, end=now(), **(error or {}))
+    status.finish(error)
+    return error
 
 
 def main() -> None:  # 出力の文字コードは、入り口の step_main がそろえる
@@ -251,6 +311,10 @@ def main() -> None:  # 出力の文字コードは、入り口の step_main が�
         print(f"書きました：{set_range(find(args[1]), args[2], args[3]).name}")
     elif args[:1] == ["minutes"] and len(args) == 3:
         print(f"④を始めました（ログ：logs/{write_minutes(find(args[1]), args[2]).name}）")
+    elif args[:1] == ["run-minutes"] and len(args) == 3:
+        if error := run_minutes(find(args[1]), args[2]):
+            raise ToolError(error["code"], error["message"])
+        print("④が済みました", flush=True)
     elif args[:1] == ["start"] and len(args) == 2:
         print(f"始めました（ログ：logs/{start(find(args[1])).name}）。状態は run_status.py --all で見られます")
     else:

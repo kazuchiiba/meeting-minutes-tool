@@ -145,7 +145,7 @@ th{background:#f9fafb;color:var(--sub);font-size:12px;font-weight:600}tr:last-ch
 .wipcard .t{font-weight:700;font-size:16px;margin-bottom:8px}.wipcard dl{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;margin:14px 0 0;font-size:14px}
 .wipcard dt{color:var(--sub)}.wipcard dd{margin:0}.st{font-size:12px;padding:2px 9px;border-radius:999px;background:#eef2f7;white-space:nowrap}
 .st-処理中{background:#dbeafe;color:#1d4ed8}.st-止まった{background:#fef3c7;color:#92400e}.st-エラー{background:#fee2e2;color:#b91c1c}
-.st-済{background:#d1fae5;color:#065f46}.lead{color:var(--sub);font-size:13px;margin:-8px 0 14px}
+.st-済{background:#d1fae5;color:#065f46}.st-④待ち{background:#ede9fe;color:#5b21b6}.lead{color:var(--sub);font-size:13px;margin:-8px 0 14px}
 h2{font-size:16px;margin:22px 0 8px}input,select{font:inherit;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;min-width:150px}
 input.wide{width:100%;max-width:560px}button{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 22px;cursor:pointer}
 .panel.pad{padding:16px 18px;overflow:visible}.about p,.about li{font-size:14px}.about h2{margin-top:0}
@@ -188,7 +188,7 @@ ABOUT = """<div class='panel pad about'><h2>このツールについて</h2>
 <p><b>使い方</b>（議事録の叩きを作るまで）</p><ol>
 <li>「録音の範囲の編集」で録音を置き、前後に別の話や雑談があれば、会議の開始と終了の位置を決める</li>
 <li>「新しい会議」でその録音を選び、会議情報（会議名・参加者・会議の種類など）を入れて保存する</li>
-<li>「新しい会議」で ①〜③ を始め、「録音ステータス確認」で終わるのを待つ（重い処理なので1本ずつ）</li>
+<li>「新しい会議」で ①〜③ を始め、「録音ステータス確認」で「④待ち」になるのを待つ（重い処理なので1本ずつ）</li>
 <li>終わったら、「新しい会議」でモデルを選んで「④議事録を作る」を押す（Claude Code が議事録作成スキルで、叩きを Word まで作る）</li>
 <li>「議事録の確認」で、できた叩きを根拠の発言の音声と見比べて直し、Word を出し直す。保管して、「会議体と保管」「決定・課題・TODO」で見る</li></ol></div>"""
 
@@ -212,7 +212,7 @@ NO_RECORDS = "処理の記録がある録音はありません。"
 
 def run_status_page(places: Places, view: View) -> str:
     """録音ステータス確認（REQ-U15）。記録は読むだけ。"""
-    rows = overview(places.transcripts)
+    rows = overview(places.transcripts, places.minutes)
     if not rows:
         return empty(NO_RECORDS)
 
@@ -375,7 +375,7 @@ def kind_help() -> str:
 
 def new_meeting_page(places: Places, view: View) -> str:
     """新しい会議（REQ-U22）。録音・テキストを置き、会議情報を入れ、見込みを見て ①〜③ を始める。"""
-    rows, picked = inputs(places.input, places.transcripts), view.query.get("f", "")
+    rows, picked = inputs(places.input, places.transcripts, places.minutes), view.query.get("f", "")
     upload = "<h2>1. 録音・テキストを置く</h2>" + upload_box(view)
     listing = "<h2>2. 録音・テキストを選ぶ</h2>" + (table(rows, INPUT_COLUMNS, file_cell(view)) if rows else empty("input フォルダに録音・テキストがありません。"))
     page = view.message() + upload + listing
@@ -423,7 +423,7 @@ def new_meeting_page(places: Places, view: View) -> str:
     page += ("<h2>5. 議事録を作る（④〜Word）</h2>" + (f"<p class=lead>{state} {done}</p>" if state or done else "") + view.form(
         f"<div class='panel pad'><label>使うモデル {select('model', [(n, f'{n}（{c}）') for n, c in models])}</label>"
         "<p class=lead>この PC の Claude Code を裏で起動し、議事録作成スキルで④議事録の作成〜⑥Word の出力まで行います。"
-        "①〜③が「済」になってから始められます。裏で動くので、確認が要ることは推定で進め【推定】を付けます。"
+        "録音ステータス確認で「④待ち」になってから始められます（④が済んだものも、④だけ作り直せます）。裏で動くので、確認が要ることは推定で進め【推定】を付けます。"
         "使う量は、Claude Code で頼むときと同じです。</p></div>", "④議事録を作る", op="minutes", f=picked))
     return page
 
@@ -461,7 +461,7 @@ peaks=Array.from({length:n},(_,i)=>{let m=0;for(let j=i*step;j<(i+1)*step;j+=64)
 
 def audio_range_page(places: Places, view: View) -> str:
     """録音の範囲の編集（REQ-U23・U27）。録音を置き、聞きながら波形を見て、会議の開始と終了の位置を決め、会議情報に書く。"""
-    rows = [r for r in inputs(places.input, places.transcripts) if r["種類"] == "録音"]
+    rows = [r for r in inputs(places.input, places.transcripts, places.minutes) if r["種類"] == "録音"]
     picked = view.query.get("f", "")
     page = (view.message() + "<h2>録音を置く・選ぶ</h2>" + upload_box(view)
             + (table(rows, ["ファイル", "長さ（分）", "会議の開始位置", "会議の終了位置", "処理の状態"], file_cell(view)) if rows else empty("input フォルダに録音がありません。")))

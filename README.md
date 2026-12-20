@@ -219,7 +219,7 @@ SPEAKER_00: 氏名
 .venv\Scripts\python src\new_meeting.py list   # 新しい会議と同じ、input\ の録音・テキストの一覧
 .venv\Scripts\python src\new_meeting.py range <ファイル名> 4:40 1:02:30  # 会議の開始・終了の位置を会議情報に書く
 .venv\Scripts\python src\new_meeting.py start <ファイル名>     # ①〜③を始める（終わるのを待たない）
-.venv\Scripts\python src\new_meeting.py minutes <ファイル名> sonnet  # ④〜Word を、選んだモデルの Claude Code で始める
+.venv\Scripts\python src\new_meeting.py minutes <ファイル名> sonnet  # ④〜Word を、選んだモデルの Claude Code で始める（終わり・失敗は録音ステータス確認に出る。④まで終わると「済」）
 .venv\Scripts\python src\minutes_check.py list    # 議事録の確認と同じ、叩きのある会議の一覧
 .venv\Scripts\python src\minutes_check.py docx <名前>  # 叩きから Word を出し直す
 ```
