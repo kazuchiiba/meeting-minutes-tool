@@ -41,7 +41,7 @@
 ## 決定内容
 
 2026/11/23 Aさん：議事録作成スキルを作ってレビューする。
-- 対応：案 C の形で `.claude/skills/minutes/`（SKILL.md＋references/writing-rules.md）を作成。補助スクリプト `src/speaker_samples.py`（話者対応表用）、`src/glossary_tool.py`（用語集の読み出し・追加候補）、`src/timing.py`（作業時間の記録）を追加。Cさん（一括受電）の録音で、このスキルに沿って作成して確かめる。Aさんのレビュー待ち。
+- 対応：案 C の形で `.claude/skills/minutes/`（SKILL.md＋references/writing-rules.md）を作成。補助スクリプト `src/speaker_samples.py`（話者対応表用）、`src/glossary_tool.py`（用語集の読み出し・追加候補）、`src/timing.py`（作業時間の記録）を追加。Cさんとの打ち合わせの録音で、このスキルに沿って作成して確かめる。Aさんのレビュー待ち。
 
 2026/11/23 Aさん：案 C（ハイブリッド）でよい。必要なところで Claude を使う方が分かりやすい。今後、議事録作成を Claude 以外で代替できないかも試していきたい → ISSUE-020。
 - 対応：議事録作成スキル `.claude/skills/minutes/` で運用開始。重い処理・機械的な処理は `src/` のスクリプト、文章を書く・判断する工程（④、⑤の判断、話者の推定）だけ Claude が行う。

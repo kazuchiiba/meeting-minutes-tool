@@ -353,6 +353,7 @@ docs/                          要件定義書・仕様書・テスト指示書�
 | `tests/test_manual.py` | 人が読む説明書（手元用と公開用に入る章） |
 | `tests/test_readme.py` | README のファイルの一覧と、設計書の対応表が古くなっていないか |
 | `tests/test_code_cleanup.py` | コードの整理（時刻の変換、議事録 md の読み分け、テキストの取り込み、録音の読み取り、出力の文字コード） |
+| `tests/test_issue_rules.py` | 課題の書き方と共有（課題を書き出すこと、会議の中身を書かない決まり） |
 | `tests/meeting_patterns/run_tests.py` | 会議パターン対応の自動テスト |
 | `tests/meeting_patterns/fixtures/` | 会議パターン対応のテストの入力 |
 
@@ -407,6 +408,7 @@ docs/                          要件定義書・仕様書・テスト指示書�
 | `docs/design/仕様書/pushの前の確認スクリプト.md` | 仕様書：GitHub に上げる前の確認スクリプト |
 | `docs/design/仕様書/READMEと設計書.md` | 仕様書：README と設計書の書き分けと、古くならないための確かめ |
 | `docs/design/仕様書/コードの整理.md` | 仕様書：時刻の変換・議事録 md の読み分けなど、共通にまとめた処理 |
+| `docs/design/仕様書/課題の書き方と共有.md` | 仕様書：課題の置き場所と共有、会議の中身を書かない書き方 |
 | `docs/design/仕様書/閉じ忘れのIssueの確認.md` | 仕様書：マージの後に閉じ忘れの Issue の候補を出す確認 |
 | `docs/issue/Issue一覧.xlsx` | 課題の一覧（課題の md から作る） |
 | `docs/issue/issue_md/` | 課題の md（1件1ファイル。正本） |
