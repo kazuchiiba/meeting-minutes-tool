@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 05:44 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.26（2026/12/20。12章 push の前の確認スクリプト（REQ-Q01〜Q09）を追加（GitHub Issue #18））</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 05:48 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.27（2026/12/20。13章 README と設計書（REQ-K01〜K06）を追加（GitHub Issue #20））</li>
+<li>前の版：Ver1.26（2026/12/20。12章 push の前の確認スクリプト（REQ-Q01〜Q09）を追加（GitHub Issue #18））</li>
 <li>前の版：Ver1.25（2026/12/20。10章に、議事録の確認の画面（REQ-U26）と、録音の範囲の編集を新しい会議の前にする変更（REQ-U27）と、①〜③を範囲の中だけで処理する要件（REQ-U28。未実装）を追加し、REQ-U08・U23 と表 U-1 を変更（GitHub Issue #71））</li>
 <li>前の版：Ver1.24（2026/12/20。1章の REQ-E08 に、ブランチ保護で「すべてのチェック」の合格と、main の最新の取り込みを必須にしたことを書いた（GitHub Issue #49））</li>
 <li>前の版：Ver1.23（2026/12/20。11章 人が読む説明書（REQ-J01〜J07）を追加し、説明書を手元用と公開用の2つに分けた（GitHub Issue #18））</li>
@@ -51,7 +52,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>前の版：Ver1.3（2026/12/14。2章に 2.8 会議体の候補を出す仕組み（REQ-M61〜M70、表 M-5）を追加（GitHub Issue #35・#36））</li>
 <li>前の版：Ver1.2（2026/12/14。2章に 2.6 会議の種類と置き方の決まりを追加し、表 M-1・REQ-M04・M05 を変更。REQ-M45 で会議体を決める人を定め、未決事項 9・10 を決定（GitHub Issue #35））</li>
 <li>位置づけ：ツール全体の要件を1本にまとめる正本（AI が読み書きする。人は HTML で読む）。機能ごとに章を分け、要件には REQ-ID を振る。</li>
-<li>移行中：既存の要件（<code>議事録作成ツール設計書.md</code>、<code>会議パターン対応_要件定義書.md</code>）は、GitHub Issue #18 でこのファイルに移す。それまでは、1章〜10章以外の要件は元のファイルを正とする。</li>
+<li>移行中：既存の要件（<code>議事録作成ツール設計書.md</code>、<code>会議パターン対応_要件定義書.md</code>）は、GitHub Issue #18 でこのファイルに移す。それまでは、1章〜13章以外の要件は元のファイルを正とする。</li>
 <li>対応する文書：機能ごとの仕様書 <code>仕様書/&lt;機能&gt;.md</code>、テスト指示書 <code>テスト指示書.md</code></li>
 </ul>
 <hr />
@@ -2580,7 +2581,165 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>2026/12/20</td>
 </tr>
 </tbody>
-</table></section><section id="spec"><h2>仕様書</h2><details id="spec-pushの前の確認スクリプト" class="doc"><summary>仕様書：push の前の確認スクリプト</summary><div class="doc-body"><ul>
+</table>
+<h2>13. README と設計書（GitHub Issue #20）</h2>
+<p>状態：REQ-K01〜K06 は決定・実装済み（2026/12/20 記録者の指示）。仕様書：<a href="#spec-READMEと設計書">仕様書/READMEと設計書.md</a></p>
+<p>README と設計書が古いまま残り、README には <code>src/</code> のファイルの半分ほどの説明がなく、設計書は 2026/11/24 の版から変わっていなかった。push の前に README を直す決まりも、直したかを確かめる仕組みもなかったため。<strong>ツールの動作は変えない。資料の書き分けと、古くならないための確かめの決まり。</strong></p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>要件</th>
+<th>変更日</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>REQ-K01</td>
+<td>README は GitHub で初めて見る人に向けて、目的、処理の流れ、環境の作り方、設定、実行のしかた、テストのしかた、守ること、リポジトリのファイルの一覧を書く。機能の詳しい動きは書かず、仕様書とツール説明書（HTML）を指す</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-K02</td>
+<td>README のファイルの一覧には、次のファイルを1つ1行で、役割の一言を付けて載せる：<code>src/</code>・<code>tools/</code> の <code>.py</code>、<code>tests/</code> の <code>test_*.py</code> と <code>conftest.py</code>、<code>.claude/skills/&lt;スキル&gt;/</code> の <code>SKILL.md</code> と <code>scripts/</code> の <code>.py</code>（<code>skill-creator</code> はフォルダで1行）、<code>.claude/agents/</code> の <code>.md</code>、<code>docs/design/</code> の <code>.md</code>（<code>仕様書/</code> の下も）。同じ種類の多いもの（Issue の md、評価の結果、テストの入力）はフォルダで1行にまとめてよい</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-K03</td>
+<td>README のファイルの一覧に載せたパスは、すべて実在する。消したファイルや名前を変えたファイルを、一覧に残さない</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-K04</td>
+<td>設計書（<code>docs/design/議事録作成ツール設計書.md</code>）には、ツール全体のこと（目的、動作環境、フォルダ構成、処理の全体像と工程のつながり、外に送るデータ、使い方の流れ、機能と資料の対応）を書く。仕様書がある機能は、設計書に動きを書き写さず、仕様書を指す。仕様書がまだない工程（文字起こし・話者分離・抜けの補完・議事録の作成・自己点検・Word 出力・用語集）の動きは、仕様書ができるまで設計書に残す</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-K05</td>
+<td>設計書の「機能と資料の対応」の表には、<code>src/</code> の <code>.py</code> と <code>docs/design/仕様書/</code> の <code>.md</code> をすべて載せる。載せたパスは実在する</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-K06</td>
+<td>ファイルを足す・消す・名前を変える変更では、同じ PR で README のファイルの一覧と設計書の対応表を直す。直していなければ、自動のテスト（CI を含む）で不合格になる</td>
+<td>2026/12/20</td>
+</tr>
+</tbody>
+</table></section><section id="spec"><h2>仕様書</h2><details id="spec-READMEと設計書" class="doc"><summary>仕様書：README と設計書</summary><div class="doc-body"><ul>
+<li>満たす要件：REQ-K01〜K06（<a href="#requirements">要件定義書</a> 13章）</li>
+<li>対象：<code>README.md</code>、<code>docs/design/議事録作成ツール設計書.md</code>、確かめるテスト <code>tests/test_readme.py</code>。ツールの処理のコードは変えない</li>
+<li>テスト：T-K01〜T-K06（<a href="#tests">テスト指示書</a> 13章）</li>
+</ul>
+<h2>資料の書き分け</h2>
+<table>
+<thead>
+<tr>
+<th>資料</th>
+<th>読む人</th>
+<th>書くこと</th>
+<th>書かないこと</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>README.md</code></td>
+<td>GitHub で初めて見る人</td>
+<td>目的、処理の流れ、環境の作り方、設定、実行のしかた、テストのしかた、守ること、ファイルの一覧</td>
+<td>機能の詳しい動き（仕様書とツール説明書を指す）</td>
+</tr>
+<tr>
+<td>設計書</td>
+<td>記録者（HTML で読む）と AI</td>
+<td>ツール全体のこと：目的、動作環境、フォルダ構成、処理の全体像、外に送るデータ、使い方の流れ、機能と資料の対応。仕様書がまだない工程の動き</td>
+<td>仕様書がある機能の動き（仕様書を指す）</td>
+</tr>
+<tr>
+<td>仕様書 <code>仕様書/&lt;機能&gt;.md</code></td>
+<td>AI（人は HTML で読む）</td>
+<td>機能ごとの入力・出力・処理の流れ・設定と既定値・対象のコード</td>
+<td>要件定義書と同じこと</td>
+</tr>
+</tbody>
+</table>
+<p>設計書の「仕様書がまだない工程」の章は、その工程の仕様書を作ったときに仕様書へ移し、設計書には仕様書へのリンクだけを残す。</p>
+<h2>README のファイルの一覧</h2>
+<p><code>README.md</code> の見出し「ファイルの一覧」の下に、表で書く。下の表の「1ファイル1行」の対象は、テストの <code>LISTED</code> と <code>FOLDED</code> に同じものを書いている（表を変えたら、テストも直す）。1列目はバッククォートで囲んだパス、2列目は役割の一言。</p>
+<table>
+<thead>
+<tr>
+<th>載せるもの</th>
+<th>書き方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/*.py</code>、<code>tools/*.py</code></td>
+<td>1ファイル1行</td>
+</tr>
+<tr>
+<td><code>tests/test_*.py</code>、<code>tests/conftest.py</code>、<code>tests/meeting_patterns/run_tests.py</code></td>
+<td>1ファイル1行</td>
+</tr>
+<tr>
+<td><code>.claude/skills/&lt;スキル&gt;/SKILL.md</code>、<code>.claude/skills/&lt;スキル&gt;/scripts/*.py</code></td>
+<td>1ファイル1行（<code>skill-creator</code> は <code>.claude/skills/skill-creator/</code> の1行）</td>
+</tr>
+<tr>
+<td><code>.claude/agents/*.md</code></td>
+<td>1ファイル1行</td>
+</tr>
+<tr>
+<td><code>docs/design/*.md</code>、<code>docs/design/仕様書/*.md</code></td>
+<td>1ファイル1行</td>
+</tr>
+<tr>
+<td>それ以外（Issue の md、評価の結果、テストの入力、保管場所のひな形など）</td>
+<td>フォルダで1行にまとめてよい（パスを <code>/</code> で終える）</td>
+</tr>
+</tbody>
+</table>
+<h2>テストの中身（<code>tests/test_readme.py</code>）</h2>
+<table>
+<thead>
+<tr>
+<th>T-ID</th>
+<th>集めるもの</th>
+<th>比べ方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T-K02</td>
+<td>上の表の「1ファイル1行」の対象。<code>git ls-files</code> で git の管理下のものを集める（git がなければフォルダを見る）</td>
+<td>README の一覧のパス（<code>.claude/skills/skill-creator/</code> の下は、その1行で載っているとみなす）にすべてあるか</td>
+</tr>
+<tr>
+<td>T-K03</td>
+<td>README の一覧のパス</td>
+<td>すべて実在するか。<code>/</code> で終わる行はフォルダが実在するか</td>
+</tr>
+<tr>
+<td>T-K04</td>
+<td>設計書の見出し「機能と資料の対応」の節の中の <code>src/….py</code> と <code>仕様書/….md</code></td>
+<td><code>src/*.py</code> と <code>docs/design/仕様書/*.md</code> が全部あるか、書かれたものが実在するか</td>
+</tr>
+<tr>
+<td>T-K05</td>
+<td>設計書の中の <code>仕様書/….md</code> へのリンク</td>
+<td>すべて実在するか</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>見出しが見つからないときも不合格にする（見出しの名前を変えて確かめを逃さないため）。</li>
+<li>足りないパスと、実在しないパスを、失敗の知らせに全部出す。</li>
+</ul>
+<h2>ファイルを足す・消すとき</h2>
+<ol>
+<li>README のファイルの一覧に1行足す（消したときは行を消す）。</li>
+<li><code>src/</code> のファイルなら、設計書の「機能と資料の対応」の表と、「フォルダ構成」の図も直す。</li>
+<li><code>pytest tests/test_readme.py</code> で確かめる。CI でも毎回動く。</li>
+</ol></div></details><details id="spec-pushの前の確認スクリプト" class="doc"><summary>仕様書：push の前の確認スクリプト</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-Q01〜Q09（<a href="#requirements">要件定義書</a> 12章）</li>
 <li>対象：<code>tools/check.py</code>（新規）、<code>.claude/skills/tool-manual/scripts/build_manual.py</code>（書き出し先を指定できるようにした）、<code>requirements-whisper.txt</code>・<code>.github/workflows/checks.yml</code>（ruff・vulture を入れる）、<code>CLAUDE.md</code>「push 前の見直し」</li>
 <li>テスト：T-Q01〜T-Q09（<a href="#tests">テスト指示書</a> 12章）</li>
@@ -4773,7 +4932,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.25（2026/12/20。12章に push の前の確認スクリプトの T-Q01〜T-Q09 を追加（GitHub Issue #18））</li>
+<li>版数：Ver1.26（2026/12/20。13章に README と設計書の T-K01〜T-K06 を追加（GitHub Issue #20））</li>
+<li>前の版：Ver1.25（2026/12/20。12章に push の前の確認スクリプトの T-Q01〜T-Q09 を追加（GitHub Issue #18））</li>
 <li>前の版：Ver1.24（2026/12/20。10章に T-U32〜T-U36 を追加し、T-U09 を変更（GitHub Issue #71））</li>
 <li>前の版：Ver1.23（2026/12/20。1章の T-E12 の合格の条件に、必須のチェックとブランチを最新にすることを足した（GitHub Issue #49））</li>
 <li>前の版：Ver1.22（2026/12/20。11章に人が読む説明書の T-J01〜T-J07 を追加（GitHub Issue #18）。Ver1.18〜1.21 は、レビュー待ちの統合アプリの PR が使っているため飛ばした）</li>
@@ -6676,6 +6836,63 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>ruff と vulture が両方に入っている。CLAUDE.md の「push 前の見直し」1 が、確認スクリプトがある前提の書き方になっている（「できるまでは」が残っていない）</td>
 </tr>
 </tbody>
+</table>
+<h2>13. README と設計書（GitHub Issue #20）</h2>
+<p>テストコード：<code>tests/test_readme.py</code>（T-K02〜T-K05）。CI の「テスト」で毎回動くので、ファイルを足したのに README や設計書を直していない PR は不合格になる。</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>要件</th>
+<th>種類</th>
+<th>確かめ方</th>
+<th>合格の条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T-K01</td>
+<td>REQ-K01</td>
+<td>Agent</td>
+<td><code>README.md</code> を読む</td>
+<td>目的、処理の流れ、環境の作り方、設定、実行のしかた、テストのしかた、守ること、ファイルの一覧の見出しがある。機能の詳しい動きは仕様書かツール説明書を指していて、仕様書と食い違う記述がない</td>
+</tr>
+<tr>
+<td>T-K02</td>
+<td>REQ-K02・K06</td>
+<td>自動</td>
+<td>REQ-K02 の対象のファイルを git の管理下（なければフォルダ）から集め、README のファイルの一覧の表のパスと比べる</td>
+<td>対象のファイルがすべて一覧に載っている。載っていなければ、足りないパスが出る</td>
+</tr>
+<tr>
+<td>T-K03</td>
+<td>REQ-K03・K06</td>
+<td>自動</td>
+<td>README のファイルの一覧の表のパスが実在するかを調べる</td>
+<td>すべて実在する（フォルダで1行にまとめた行は、フォルダが実在する）</td>
+</tr>
+<tr>
+<td>T-K04</td>
+<td>REQ-K05・K06</td>
+<td>自動</td>
+<td>設計書の「機能と資料の対応」の表のパスを、<code>src/*.py</code> と <code>docs/design/仕様書/*.md</code> と比べる</td>
+<td>両方とも全部載っていて、載っているパスはすべて実在する</td>
+</tr>
+<tr>
+<td>T-K05</td>
+<td>REQ-K04</td>
+<td>自動</td>
+<td>設計書の中の、仕様書へのリンクを調べる</td>
+<td>リンク先の仕様書がすべて実在する</td>
+</tr>
+<tr>
+<td>T-K06</td>
+<td>REQ-K04</td>
+<td>Agent</td>
+<td>設計書と仕様書を読み比べる</td>
+<td>仕様書がある機能は、設計書に動きの詳しい説明（設定の表、処理の条件など）を書き写さず、仕様書を指している。仕様書がまだない工程の説明が残っている</td>
+</tr>
+</tbody>
 </table></section><section id="patterns"><h2>要件定義書（会議パターン）</h2><ul>
 <li>版数：Ver0.2（2026/12/13。推測の言い方を残す要件 7.5 を追加）</li>
 <li>ブランチ：<code>feature/meeting-patterns</code></li>
@@ -7859,9 +8076,9 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></section><section id="design"><h2>設計書</h2><ul>
-<li>版数：Ver0.11（2026/11/24）</li>
-<li>対象：<code>20261122_Voice_Translate_2</code></li>
-<li>位置づけ：検証段階の構成をそのまま記録したもの。今後の決定（docs/issue/issue_md/ISSUE-017 など）で変わる。</li>
+<li>版数：Ver1.0（2026/12/20。ツール全体のことに絞り直し、今のファイルと工程に合わせた。機能と資料の対応（5章）を追加し、仕様書がある機能は仕様書を指すようにした（GitHub Issue #20。要件定義書 13章 REQ-K04・K05））</li>
+<li>前の版：Ver0.11（2026/11/24）</li>
+<li>位置づけ：ツール全体の構成と工程のつながりを書く（AI が読み書きする。人は HTML で読む）。要件は<a href="#requirements">要件定義書</a>、機能ごとの動きは <code>仕様書/</code> の各ファイル、テスト項目は<a href="#tests">テスト指示書</a>が正本。仕様書がまだない工程の動き（6章）は、その仕様書ができたら移す。</li>
 </ul>
 <hr />
 <h2>1. ツールの目的</h2>
@@ -7883,16 +8100,16 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td><strong>正しい事実としての議事録</strong>。発言にないことを書かない。拾える発言は漏らさない<br />（具体例・経緯を本文で省かない）</td>
 </tr>
 <tr>
-<td>後回し</td>
-<td>処理速度（漏れのない議事録ができてから検討。docs/issue/issue_md/ISSUE-018）</td>
-</tr>
-<tr>
 <td>守ること</td>
-<td><strong>会議の音声はクラウドサービスに送らない</strong>（文字起こし・話者分離はローカルで行う）</td>
+<td><strong>会議の音声はクラウドサービスに送らない</strong>（文字起こし・話者分離・声の照合はローカルで行う）</td>
 </tr>
 <tr>
 <td>出力</td>
-<td>人手版と同じ書式の Word（冒頭に会議情報の表、【決定事項】【TODO】【会議内容】）。<br />確認が必要な箇所は黄色の蛍光ペン</td>
+<td>人手版と同じ書式の Word（冒頭に会議情報の表、1ページ目に【会議要旨】【決定事項】【TODO】【残論点】【参考】、続けて【会議内容】）。<br />確認が必要な箇所は黄色の蛍光ペン</td>
+</tr>
+<tr>
+<td>保管</td>
+<td>記録者が確認した議事録は、会議体ごとの保管場所（<code>MeetingMinutesFiles/</code>）に置き、決定を決定台帳で追う（<a href="#spec-会議データの保管と決定台帳">仕様書「会議データの保管と決定台帳」</a>）</td>
 </tr>
 </tbody>
 </table>
@@ -7929,7 +8146,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 <tr>
 <td>ディスク</td>
-<td>モデル約1.7GB ＋ venv 2つで約3GB</td>
+<td>モデル約1.7GB ＋ venv で約3GB</td>
 </tr>
 <tr>
 <td>ネットワーク</td>
@@ -7937,8 +8154,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table>
-<h3>2.2 Python 環境（venv を2つに分ける理由）</h3>
-<p>faster-whisper と pyannote は依存ライブラリ（numpy、huggingface_hub、torch）のバージョンが衝突するため、venv を分けている。</p>
+<h3>2.2 Python 環境（venv を分ける理由）</h3>
+<p>faster-whisper と pyannote は依存ライブラリ（numpy、huggingface_hub、torch）のバージョンが衝突するため、venv を分けている。話者分離はモデル（4.x と 3.1）ごとに環境が要る。</p>
 <table>
 <thead>
 <tr>
@@ -8027,7 +8244,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </table>
 <h3>2.4 導入手順（新しい環境）</h3>
 <pre><code class="language-powershell"># 0. フォルダ一式をコピー（.venv / .venv-diar / .venv-diar4 はコピーせず作り直す）
-cd 20261122_Voice_Translate_2
+cd &lt;作業フォルダ&gt;
 
 # 1. 文字起こし用 venv
 py -3.12 -m venv .venv
@@ -8061,235 +8278,134 @@ py -3.12 -m venv .venv-diar4
 <li><code>test_code/.claude/hooks/block-audio-upload.ps1</code>（Claude Code の PreToolUse フック）が、次の操作を拒否する。</li>
 <li>Bash / PowerShell：音声・動画ファイル（.m4a、.mp3、.wav、.mp4 など）と、通信のコマンド（curl、Invoke-WebRequest、scp、aws s3、azcopy、requests.post、git push、https:// など）が同じコマンドに含まれる場合</li>
 <li>WebFetch / WebSearch / MCP ツール：入力に音声・動画ファイル名が含まれる場合</li>
-<li>登録先：<code>test_code/.claude/settings.json</code>（test_code を開いた場合）と <code>20261122_Voice_Translate_2/.claude/settings.json</code>（プロジェクトを直接開いた場合）。Claude Code の再起動後に有効。</li>
+<li>登録先：<code>test_code/.claude/settings.json</code>（test_code を開いた場合）と、作業フォルダの <code>.claude/settings.json</code>（プロジェクトを直接開いた場合）。Claude Code の再起動後に有効。</li>
 <li>限界：ソフトウェア上のガードレールで、OS レベルの遮断ではない。人が手で実行するコマンドは止められない。ツールのコードは音声を外部に送る処理を持たない。</li>
-<li>議事録作成（4章の④）では、<strong>文字起こしのテキスト</strong>を Anthropic（Claude）に送る。音声は送らない。</li>
+<li>議事録作成（4章の④）と、レビューを OpenAI で行う設定のときの⑤-2では、<strong>文字起こしのテキスト</strong>を Anthropic（Claude）または OpenAI に送る。音声は送らない。</li>
 </ul>
-<h3>2.6 利用しているスキル（Claude Code）</h3>
-<p>スキルは <code>20261122_Voice_Translate_2/.claude/skills/</code> に置いている。プロジェクトのフォルダを開いて Claude Code を起動すると読み込まれ、依頼の内容に合うスキルが使われる（<code>/スキル名</code> で直接呼び出すこともできる）。</p>
-<p><strong>ツールとして使うスキル</strong></p>
+<h3>2.6 利用しているスキルと Agent（Claude Code）</h3>
+<p>スキルは作業フォルダの <code>.claude/skills/</code>、Agent は <code>.claude/agents/</code> に置いている。作業フォルダを開いて Claude Code を起動すると読み込まれる（<code>/スキル名</code> で直接呼び出すこともできる）。どのファイルが何をするかの一覧は README の「ファイルの一覧」。</p>
 <table>
 <thead>
 <tr>
-<th>スキル</th>
+<th>スキル・Agent</th>
 <th>用途</th>
-<th>使う工程</th>
-<th>依頼の例</th>
-<th>主な中身</th>
+<th>使う場面</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>minutes</code></td>
-<td>録音から Word 議事録を作る（文字起こし〜自己点検〜Word 出力〜用語集の追加候補）</td>
-<td>4章 ①〜⑦</td>
-<td>「この音声から議事録を作って」</td>
-<td>SKILL.md（手順）、references/writing-rules.md（書き方の正本）、references/format-spec.md（書式の固定仕様）、assets/template_*.docx（固定テンプレート）</td>
+<td>録音から Word 議事録を作る（①〜⑦）。書き方の正本は <code>references/writing-rules.md</code>、書式の固定仕様は <code>references/format-spec.md</code></td>
+<td>「この音声から議事録を作って。Dの会議種類で」</td>
 </tr>
-</tbody>
-</table>
-<p><strong>開発に使うスキル</strong>（開発サイクル：要件定義→実装→評価→Issue 起票、締めに詳細設計書とツール説明書）</p>
-<table>
-<thead>
 <tr>
-<th>スキル</th>
-<th>用途</th>
-<th>使う工程</th>
-<th>依頼の例</th>
-<th>出力</th>
+<td><code>minutes-reviewer</code>（Agent）</td>
+<td>議事録を書き手とは別の目で点検し、報告書を書く（議事録は直さない）</td>
+<td>⑤-2（<code>setting.xlsx</code> の「レビュー Agent を使う」）</td>
 </tr>
-</thead>
-<tbody>
+<tr>
+<td><code>minutes-test-checker</code>（Agent）</td>
+<td>テスト項目の合否を判定する（コードは直さない）</td>
+<td>開発の手順7</td>
+</tr>
 <tr>
 <td><code>dev-cycle</code></td>
-<td>開発サイクルの進行管理。今どの工程かを確かめ、次の工程に進める</td>
-<td>全体</td>
-<td>「次のサイクルを回して」「今どの工程？」「サイクルを締めて」</td>
-<td><code>docs/design/開発サイクル記録.md</code></td>
-</tr>
-<tr>
-<td><code>verification</code></td>
-<td>評価（テスト）結果を JSON に記録し、Excel 一覧と回ごとの md 報告を作る</td>
-<td>評価</td>
-<td>「テスト結果を記録して」「前回と比べて改善した？」</td>
-<td><code>docs/verification/results/*.json</code>、<code>テスト結果一覧.xlsx</code>、<code>reports/*.md</code></td>
+<td>開発サイクルの進行管理</td>
+<td>「次のサイクルを回して」</td>
 </tr>
 <tr>
 <td><code>issue</code></td>
-<td>論点・不明点を1件1ファイルで起票・更新し、Excel 一覧を作り直す</td>
-<td>Issue 起票</td>
-<td>「Issue にして」「Issue 一覧を見せて」</td>
-<td><code>docs/issue/issue_md/ISSUE-*.md</code>、<code>docs/issue/Issue一覧.xlsx</code></td>
+<td>課題の md の起票・更新と、Issue 一覧（Excel）の作り直し</td>
+<td>「Issue にして」</td>
 </tr>
 <tr>
-<td><code>design-detail</code></td>
-<td>コードごとの詳細設計書を作る。コードが変わったファイルだけを書き直す</td>
-<td>締め</td>
-<td>「詳細設計書を更新して」</td>
-<td><code>docs/design/design_detail/*.md</code></td>
+<td><code>verification</code></td>
+<td>評価の結果の記録と、テスト結果一覧の作り直し</td>
+<td>「テスト結果を記録して」</td>
 </tr>
 <tr>
 <td><code>tool-manual</code></td>
-<td>設計書・詳細設計書・テスト結果・Issue を1つにまとめた、人が読む HTML を作る（スクリプトで生成し、Claude は中身を読まない）</td>
-<td>締め</td>
-<td>「ツール説明書を作って」</td>
-<td><code>docs/ツール説明書.html</code></td>
+<td>人が読むツール説明書（手元用と公開用の HTML）を md から作る</td>
+<td>md を変えたとき（毎回）</td>
+</tr>
+<tr>
+<td><code>design-detail</code></td>
+<td>コードごとの詳細設計書を作る（まだ作っていない）</td>
+<td>「詳細設計書を作って」</td>
 </tr>
 <tr>
 <td><code>skill-creator</code></td>
-<td>スキルを作る・改善するためのスキル（Anthropic 公式。test_code/.claude/skills から複製）</td>
+<td>スキルを作る・直す（Anthropic 公式の複製）</td>
 <td>スキルの追加・改善</td>
-<td>「〇〇するスキルを作って」</td>
-<td>各スキルのフォルダ</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Agent（サブエージェント）</strong></p>
-<p><code>20261122_Voice_Translate_2/.claude/agents/</code> に置いている。</p>
-<table>
-<thead>
-<tr>
-<th>Agent</th>
-<th>用途</th>
-<th>呼ぶ工程</th>
-<th>設定</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>minutes-reviewer</code></td>
-<td>議事録を書いていない独立した目で、文字起こし・議事録・書き方のルール・用語集を照らし合わせ、付け足し・印のない言い換え・確度の格上げ・抜け・発言者・用語・決定事項・書式を点検し、報告書（<code>evidence_log/&lt;名前&gt;_議事録.review.md</code>）を書く。議事録は直さない</td>
-<td>⑤ 自己点検の後（議事録作成スキル 手順5-2）</td>
-<td><code>setting.xlsx</code>「議事録作成」シートの <code>review_agent</code>（使う / 使わない）・<code>review_model</code>（既定 sonnet）</td>
-</tr>
-</tbody>
-</table>
-<p><strong>スキルが使う補助スクリプト</strong></p>
-<table>
-<thead>
-<tr>
-<th>スキル</th>
-<th>スクリプト</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>minutes</code></td>
-<td><code>src/</code> の各スクリプト（4章・5章）</td>
-</tr>
-<tr>
-<td><code>verification</code></td>
-<td><code>.claude/skills/verification/scripts/record_result.py</code>、<code>build_report.py</code></td>
-</tr>
-<tr>
-<td><code>issue</code></td>
-<td><code>.claude/skills/issue/scripts/build_issue_list.py</code></td>
-</tr>
-<tr>
-<td><code>design-detail</code></td>
-<td><code>.claude/skills/design-detail/scripts/stale.py</code></td>
-</tr>
-<tr>
-<td><code>tool-manual</code></td>
-<td><code>.claude/skills/tool-manual/scripts/build_manual.py</code></td>
-</tr>
-</tbody>
-</table>
+<p>開発の進め方（Issue → ブランチ → 要件定義書・仕様書・テスト指示書 → 実装 → テスト → 見直し → PR）は <code>CLAUDE.md</code> に書いている。</p>
 <hr />
 <h2>3. フォルダ構成</h2>
-<p>&lt;名前&gt; は音声ファイル名（拡張子なし。例：<code>20261120_CI</code>）。会議ごとにフォルダを分ける。</p>
-<pre><code>20261122_Voice_Translate_2/
-├─ INPUT/                          入力
+<p>&lt;名前&gt; は音声ファイル名（拡張子なし）。会議ごとにフォルダを分ける。GitHub に上げるのは、許可リスト（<a href="#spec-公開用コピーへの書き出し">仕様書「公開用コピーへの書き出し」</a>）に当てはまるファイルだけ。</p>
+<pre><code>&lt;作業フォルダ&gt;/
+├─ input/                          入力（GitHub に上げない）
 │   ├─ &lt;名前&gt;.m4a                    録音
-│   ├─ &lt;名前&gt;.会議情報.txt           会議情報ファイル（記録者が記入：会議名・種類・参加者・話者対応表）
-│   └─ *.docx                       人手版の議事録（検証用）
-├─ transcripts/&lt;名前&gt;/              ①〜③の出力（中間ファイル）
-│   └─ &lt;名前&gt;.txt / .json / .srt / .speakers.txt / .diarization.json / .meta.json / .timing.json / .whisper.json / .status.json
-├─ output_MeetingMinutes/&lt;名前&gt;/                  ④〜⑥の出力（成果物）。直下には最新の Word だけを置く
+│   ├─ &lt;名前&gt;.vtt / .docx / .txt / .md  Teams・Notion などの文字起こし（あれば）
+│   └─ &lt;名前&gt;.会議情報.txt           会議情報ファイル（記録者が記入）
+├─ transcripts/&lt;名前&gt;/              ①〜③の出力（中間ファイル。GitHub に上げない）
+│   └─ &lt;名前&gt;.txt / .json / .srt / .speakers.txt / .diarization.json / .speech.json / .meta.json / .timing.json / .status.json / .text.json
+├─ output_MeetingMinutes/&lt;名前&gt;/    ④〜⑥の出力。直下には最新の Word だけを置く（GitHub に上げない）
 │   ├─ &lt;名前&gt;_議事録[_VerN.0].docx    最新の議事録（Word）
 │   ├─ old/                           古い Word（⑥で新しい版を作ると自動で移す。消さない）
-│   └─ evidence_log/                  Word 以外の根拠・記録
-│       ├─ &lt;名前&gt;_議事録.md           議事録の原稿（⑥の入力）
-│       ├─ &lt;名前&gt;_議事録.check.md / .json 自己点検の結果
-│       ├─ &lt;名前&gt;_議事録_基本試行.* / &lt;名前&gt;_自動版.md  検証用の版
-│       └─ &lt;名前&gt;_話者記号なし/ など   比較実験の議事録（ISSUE-024）
-├─ logs/                            実行ログ（*.log）
+│   └─ evidence_log/                  議事録の md、自己点検・採点・レビューの結果、比較実験
+├─ MeetingMinutesFiles/             議事録の保管場所（会議体ごとのフォルダ、決定台帳、管理台帳）。GitHub には外枠（説明・ひな形・サンプル）だけを上げる
+├─ private/                         声の台帳（voices/）、公開用の置き換え表、確認用ファイル（GitHub に上げない）
+├─ logs/                            実行ログ（*.log。GitHub に上げない）
 ├─ setting/setting.xlsx             処理のパラメータ（記録者が変えられる）
-├─ src/                             ツールのコード
-│   ├─ paths.py            出力先のパス（会議ごとのフォルダ）
-│   ├─ meeting_info.py     会議情報ファイルのひな形作成・読み込み
-│   ├─ run_pipeline.py     ①〜③の一括実行・処理時間の記録・スリープ抑止
-│   ├─ run_status.py       処理の状態の記録と表示
-│   ├─ resume.py           続きからの再開・やり直しの片付け
-│   ├─ errors.py           エラーコードの一覧
-│   ├─ audio_io.py         音声の読み込み（共通）
-│   ├─ transcribe.py       ① 文字起こし
-│   ├─ diarize.py          ② 話者分離
-│   ├─ detect_speech.py    ②を行わない場合の区間検出（pyannote の発話区間だけ）
-│   ├─ merge_speakers.py   話者の割り当て（②③で共通）
-│   ├─ fill_gaps.py        ③ 抜けの補完
-│   ├─ suspect.py          ③ の最後：作られた文らしい文に印を付ける
-│   ├─ speaker_samples.py  話者対応表を作るための発言例の表示
-│   ├─ check_coverage.py   ⑤ 自己点検
-│   ├─ check_evidence.py   ⑤ 根拠の結び付けと採点（知らせるだけ）
-│   ├─ import_text.py      テキスト（Teams・Notion）の取り込み・話者の対応付け
-│   ├─ make_docx.py        ⑥ Word 出力
-│   ├─ glossary_tool.py    用語集の読み出し・⑦ 追加候補の抽出
-│   └─ timing.py           ④〜⑦の作業時間の記録
-├─ docs/                            開発の記録（md は AI が読む、HTML は人が読む）
-│   ├─ ツール説明書.html             人が読む説明書（設計書・詳細設計書・テスト結果・Issue をまとめたもの。生成物）
-│   ├─ design/                       要件定義
-│   │   ├─ 議事録作成ツール設計書.md
-│   │   ├─ 開発サイクル記録.md
-│   │   ├─ 議事録作成用の用語集.xlsx（用語・人名・候補。記録者が編集する）
-│   │   └─ design_detail/            コードごとの詳細設計書
-│   ├─ verification/                 評価
-│   │   ├─ 議事録検証計画.md、MinutesVerification.lean、decision_ledger.als、&lt;名前&gt;_比較.md
-│   │   ├─ テスト結果一覧.xlsx       人が見る一覧（生成物）
-│   │   ├─ results/&lt;run_id&gt;.json     1回分の結果（正本）
-│   │   └─ reports/&lt;run_id&gt;.md       1回分の報告（生成物）
-│   └─ issue/                        Issue
-│       ├─ Issue一覧.xlsx            人が見る一覧（生成物）
-│       └─ issue_md/                 ISSUE-*.md（正本）、README.md、_template.md
-├─ .claude/
-│   ├─ settings.json                 音声送信禁止フック
-│   └─ skills/
-│       ├─ output_MeetingMinutes/                  議事録作成（SKILL.md、references/writing-rules.md・format-spec.md、assets/template_*.docx）
-│       ├─ verification/             評価の記録・テスト結果一覧
-│       ├─ issue/                    Issue の起票・一覧
-│       ├─ design-detail/            詳細設計書
-│       ├─ tool-manual/              ツール説明書（HTML）
-│       ├─ dev-cycle/                開発サイクルの進行
-│       └─ skill-creator/            スキルを作るためのスキル
-├─ .gitignore                       GitHub に上げないもの（用語集・音声・Python 環境）
-├─ requirements-whisper.txt / requirements-diar.txt
-└─ .venv/ / .venv-diar/ / .venv-diar4/          Python 環境（環境ごとに作り直す）
+├─ src/                             ツールのコード（5章の表）
+├─ tools/                           開発用の道具（push の前の確認、公開用コピーの書き出しと検査、Alloy の検査）
+├─ tests/                           自動のテスト（pytest と会議パターンのテスト）
+├─ docs/
+│   ├─ ツール説明書.html             人が読む説明書の手元用（課題・評価も入る。GitHub に上げない）
+│   ├─ ツール説明書_公開用.html      人が読む説明書の公開用（GitHub に上げる。md から作る。手で直さない）
+│   ├─ design/                       要件定義書・テスト指示書・この設計書・会議パターン対応の要件とテスト項目・開発サイクル記録
+│   │   ├─ 仕様書/                   機能ごとの仕様書
+│   │   └─ 議事録作成用の用語集.xlsx  用語・人名・候補（社内の情報なので GitHub に上げない）
+│   ├─ verification/                 評価の計画・結果（results/ が正本、reports/ とテスト結果一覧.xlsx は生成物）、Lean・Alloy のモデル、Issue ごとの比較
+│   └─ issue/                        課題の md（issue_md/ が正本）と Issue一覧.xlsx（生成物）
+├─ .claude/                         スキル・Agent・音声送信禁止フックの登録
+├─ .github/                         CI（テスト・Alloy・Lean）と PR のひな形
+├─ requirements-whisper.txt / requirements-diar.txt / requirements-diar4.txt
+└─ .venv/ / .venv-diar/ / .venv-diar4/   Python 環境（環境ごとに作り直す）
 </code></pre>
+<p>GitHub への上げ方：作業フォルダからは push しない。<code>tools/export_public.py</code> で、作業フォルダの1つ上の <code>GitHub_Repositories/meeting-minutes-tool-public/</code> に公開用コピーを作り、検査に合格したものだけを push する（<code>CLAUDE.md</code> の「GitHub への push」）。</p>
 <hr />
 <h2>4. 処理の全体像</h2>
-<pre><code>INPUT/&lt;名前&gt;.m4a（録音）＋ INPUT/&lt;名前&gt;.会議情報.txt（記録者が記入：会議名・種類・参加者・話者対応表）
+<pre><code>input/&lt;名前&gt;.m4a（録音）＋ input/&lt;名前&gt;.会議情報.txt（会議名・会議パターン・参加者・話者対応表）
+   │ ⓪ 会議パターンの確認・見込みの処理時間   meeting_info.py show / run_pipeline.py --estimate
    │ ① 文字起こし        transcribe.py    [.venv]       faster-whisper（ローカル）
-   │ ② 話者分離          diarize.py       [.venv-diar4 / .venv-diar]  pyannote（ローカル）
-   │   （②を行わない場合は 区間検出 detect_speech.py [.venv-diar] で発話区間だけを求める。約2分）
-   │ ③ 抜けの補完        fill_gaps.py     [.venv]       faster-whisper（ローカル）
-   │   ※ ①〜③は run_pipeline.py で一括実行（処理時間を記録）
+   │ ② 話者分離（任意）  diarize.py       [.venv-diar4 / .venv-diar]  pyannote（ローカル）
+   │   （②を行わない場合は 区間検出 detect_speech.py [.venv-diar] で発話区間だけを求める）
+   │ ③ 抜けの補完        fill_gaps.py     [.venv]       faster-whisper（ローカル）。最後に suspect.py が作られた文らしい文に印を付ける
+   │   声の照合（任意）  voice_match.py → voice_review.py の画面で人が確定 → 話者対応表に入る
+   │   ※ ①〜③と声の照合は run_pipeline.py で一括実行（状態・処理時間を記録。止まったら --resume）
    ▼
-transcripts/&lt;名前&gt;/&lt;名前&gt;.speakers.txt（話者記号付きの文字起こし）
-   │ ④ 議事録の作成      Claude（現状は Claude Code で対話的に実施）
-   │     入力：文字起こし＋参加者＋話者対応表（人が作る）＋用語集
+transcripts/&lt;名前&gt;/&lt;名前&gt;.speakers.txt（話者付きの文字起こし）
+   │ ④ 議事録の作成      Claude Code の minutes スキル。長い録音は split_transcript.py で区間に分け、区間ごとに Agent が書く
+   │     入力：文字起こし＋会議情報（会議パターン・参加者・話者対応表）＋用語集
    ▼
 output_MeetingMinutes/&lt;名前&gt;/evidence_log/&lt;名前&gt;_議事録.md
-   │ ⑤ 自己点検          check_coverage.py [.venv]      抜け・根拠のない語の候補を出し、④に戻って直す
-   │                     check_evidence.py [.venv]      議事録の各行を根拠の発言と結び付けて採点する（直さない）
-   │ ⑥ Word 出力         make_docx.py      [.venv]      python-docx
+   │ ⑤ 自己点検          check_coverage.py  抜け・根拠のない語・書式の候補を出し、④に戻って直す
+   │                     check_evidence.py  議事録の各行を根拠の発言と結び付けて採点する（知らせるだけ）
+   │ ⑤-2 レビュー        minutes-reviewer Agent（または openai_review.py）。設定で ON/OFF
+   │ ⑥ Word 出力         make_docx.py       python-docx。固定テンプレート
+   │ ⑦ 用語集の追加候補   glossary_tool.py   候補を用語集の「候補」シートに追記し、記録者に通知
    ▼
-output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 記録者が確認・修正して最終成果物にする（古い版は old/）
-   │ ⑦ 用語集の追加候補   glossary_tool.py  [.venv]      候補を用語集の「候補」シートに追記し、記録者に通知
+output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 記録者が確認・修正して最終版にする（古い版は old/）
+   │ 保管                archive.py store   MeetingMinutesFiles/&lt;会議体&gt;/ に置き、管理台帳を作り直す。body_candidates.py が会議体の候補を出す
    ▼
-記録者が候補を確認 → 「用語」「人名」シートに反映（次の会議から使われる）
-
-④〜⑦の手順は、議事録作成スキル `.claude/skills/minutes/` にまとめている。「議事録を作って」と頼むと、このスキルに沿って進む。
+MeetingMinutesFiles/&lt;会議体&gt;/&lt;会議&gt;/ ＋ 決定台帳（決定の追加・置き換えは decision_ledger.py。台帳への書き出しは作成中）
 </code></pre>
+<ul>
+<li>画面（統合アプリケーション、<code>app.py</code>）：上の機能を1つの画面から使えるようにする作業中。ホーム、録音の範囲の編集、新しい会議（①〜③の開始と④議事録の叩き）、議事録の確認、録音ステータス確認、処理の記録と精度、設定、通知先、会議体と保管、決定・課題・TODO が使える。ほかの画面は「作成中」と表示する。画面の機能は、同じ関数をコマンドでも使える（<a href="#spec-統合アプリケーション">仕様書「統合アプリケーション」</a>）。</li>
+</ul>
 <table>
 <thead>
 <tr>
@@ -8299,25 +8415,183 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 </thead>
 <tbody>
 <tr>
-<td>①②③⑤⑥⑦</td>
+<td>①②③⑤⑥⑦、声の照合、保管、画面</td>
 <td>なし（初回のみ、モデルを Hugging Face からダウンロードする。音声は送らない）</td>
 </tr>
 <tr>
-<td>④</td>
+<td>④、⑤-2（Claude）</td>
 <td>文字起こしのテキストを Anthropic（Claude）に送る。音声は送らない</td>
+</tr>
+<tr>
+<td>⑤-2（OpenAI を選んだとき）</td>
+<td>文字起こしと議事録のテキストを OpenAI に送る。音声は送らない</td>
 </tr>
 </tbody>
 </table>
 <hr />
-<h2>5. 処理の詳細</h2>
-<h3>5.1 ①〜③ 一括実行 <code>src/run_pipeline.py</code></h3>
-<pre><code class="language-powershell">.venv\Scripts\python src\run_pipeline.py INPUT\&lt;名前&gt;.m4a --speakers &lt;参加人数&gt;
+<h2>5. 機能と資料の対応</h2>
+<p>機能ごとに、要件・動き・コードがどこにあるかを示す。仕様書がある機能の動きは、仕様書を正とする。仕様書が「（6章）」の機能は、まだ仕様書がなく、この設計書の6章に動きを書いている。</p>
+<table>
+<thead>
+<tr>
+<th>機能</th>
+<th>要件</th>
+<th>動き（仕様書）</th>
+<th>コード</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>①〜③の一括実行・入力の判定</td>
+<td>会議パターン対応の要件定義書</td>
+<td>（6.1）</td>
+<td><code>src/run_pipeline.py</code>、<code>src/paths.py</code>、<code>src/import_text.py</code></td>
+</tr>
+<tr>
+<td>会議情報ファイル・会議パターン</td>
+<td>会議パターン対応の要件定義書</td>
+<td>（6.10）</td>
+<td><code>src/meeting_info.py</code>、<code>src/patterns.py</code></td>
+</tr>
+<tr>
+<td>① 文字起こし</td>
+<td>会議パターン対応の要件定義書</td>
+<td>（6.2）</td>
+<td><code>src/transcribe.py</code>、<code>src/audio_io.py</code></td>
+</tr>
+<tr>
+<td>② 話者分離</td>
+<td>要件定義書 5章</td>
+<td><a href="#spec-話者分離のモデルの選択">話者分離のモデルの選択</a>、（6.3）</td>
+<td><code>src/diarize.py</code>、<code>src/merge_speakers.py</code>、<code>src/detect_speech.py</code>、<code>src/diar_timing.py</code>、<code>src/diar_step_eval.py</code>（検証用）、<code>src/speaker_samples.py</code></td>
+</tr>
+<tr>
+<td>③ 抜けの補完・作られた文の印</td>
+<td>要件定義書 3章</td>
+<td><a href="#spec-文字起こしの信頼度">文字起こしの信頼度</a>、（6.4）</td>
+<td><code>src/fill_gaps.py</code>、<code>src/suspect.py</code></td>
+</tr>
+<tr>
+<td>声の登録と照合</td>
+<td>要件定義書 4章</td>
+<td><a href="#spec-声の登録と確認画面">声の登録と確認画面</a></td>
+<td><code>src/voice_store.py</code>、<code>src/voice_match.py</code>、<code>src/voice_review.py</code></td>
+</tr>
+<tr>
+<td>④ 議事録の作成</td>
+<td>会議パターン対応の要件定義書</td>
+<td>（6.5）、<code>minutes</code> スキル</td>
+<td><code>src/split_transcript.py</code></td>
+</tr>
+<tr>
+<td>⑤ 自己点検</td>
+<td>会議パターン対応の要件定義書</td>
+<td>（6.6）</td>
+<td><code>src/check_coverage.py</code></td>
+</tr>
+<tr>
+<td>⑤ 根拠の結び付けと採点</td>
+<td>要件定義書 7章</td>
+<td><a href="#spec-議事録の根拠の結び付けと採点">議事録の根拠の結び付けと採点</a></td>
+<td><code>src/check_evidence.py</code></td>
+</tr>
+<tr>
+<td>⑤-2 レビュー</td>
+<td>会議パターン対応の要件定義書</td>
+<td>（6.6）、<code>minutes-reviewer</code> Agent</td>
+<td><code>src/openai_review.py</code></td>
+</tr>
+<tr>
+<td>⑥ Word 出力</td>
+<td>会議パターン対応の要件定義書</td>
+<td>（6.7）、<code>format-spec.md</code></td>
+<td><code>src/make_docx.py</code></td>
+</tr>
+<tr>
+<td>⑦ 用語集の追加候補</td>
+<td>—</td>
+<td>（6.8）</td>
+<td><code>src/glossary_tool.py</code></td>
+</tr>
+<tr>
+<td>作業時間の記録</td>
+<td>—</td>
+<td>（6.9）</td>
+<td><code>src/timing.py</code></td>
+</tr>
+<tr>
+<td>処理の再開とエラーコード</td>
+<td>要件定義書 9章</td>
+<td><a href="#spec-処理の再開とエラーコード">処理の再開とエラーコード</a></td>
+<td><code>src/run_status.py</code>、<code>src/resume.py</code>、<code>src/errors.py</code></td>
+</tr>
+<tr>
+<td>処理の設定</td>
+<td>要件定義書 6章</td>
+<td><a href="#spec-処理の設定">処理の設定</a></td>
+<td><code>src/setting.py</code></td>
+</tr>
+<tr>
+<td>議事録の保管場所と会議体</td>
+<td>要件定義書 2章</td>
+<td><a href="#spec-会議データの保管と決定台帳">会議データの保管と決定台帳</a>、<a href="#spec-会議体の候補">会議体の候補</a></td>
+<td><code>src/archive.py</code>、<code>src/body_candidates.py</code>、<code>src/body_review.py</code></td>
+</tr>
+<tr>
+<td>決定台帳</td>
+<td>要件定義書 2.9・2.10</td>
+<td><a href="#spec-決定台帳">決定台帳</a></td>
+<td><code>src/decision_ledger.py</code>、<code>tools/run_alloy.py</code></td>
+</tr>
+<tr>
+<td>統合アプリケーション</td>
+<td>要件定義書 10章</td>
+<td><a href="#spec-統合アプリケーション">統合アプリケーション</a></td>
+<td><code>src/app.py</code>、<code>src/app_screens.py</code>、<code>src/new_meeting.py</code>、<code>src/minutes_check.py</code>、<code>src/records.py</code></td>
+</tr>
+<tr>
+<td>公開用コピーへの書き出しと検査</td>
+<td>要件定義書 1章</td>
+<td><a href="#spec-公開用コピーへの書き出し">公開用コピーへの書き出し</a></td>
+<td><code>tools/export_public.py</code></td>
+</tr>
+<tr>
+<td>確認用ファイルの名前</td>
+<td>要件定義書 8章</td>
+<td><a href="#spec-確認用ファイルの名前">確認用ファイルの名前</a></td>
+<td>（開発の決まり。<code>tests/test_file_names.py</code>）</td>
+</tr>
+<tr>
+<td>人が読む説明書（HTML）</td>
+<td>要件定義書 11章</td>
+<td><a href="#spec-人が読む説明書">人が読む説明書</a></td>
+<td>（<code>tool-manual</code> スキルの <code>build_manual.py</code>。<code>tests/test_manual.py</code>）</td>
+</tr>
+<tr>
+<td>push の前の確認スクリプト</td>
+<td>要件定義書 12章</td>
+<td><a href="#spec-pushの前の確認スクリプト">push の前の確認スクリプト</a></td>
+<td><code>tools/check.py</code>（<code>tests/test_check.py</code>）</td>
+</tr>
+<tr>
+<td>README と設計書</td>
+<td>要件定義書 13章</td>
+<td><a href="#spec-READMEと設計書">README と設計書</a></td>
+<td>（開発の決まり。<code>tests/test_readme.py</code>）</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>6. 仕様書がまだない工程の動き</h2>
+<p>この章の工程は、仕様書を作ったときに仕様書へ移す（要件定義書 REQ-K04）。</p>
+<h3>6.1 ①〜③ 一括実行 <code>src/run_pipeline.py</code></h3>
+<pre><code class="language-powershell">.venv\Scripts\python src\run_pipeline.py input\&lt;名前&gt;.m4a --speakers &lt;参加人数&gt;
 </code></pre>
 <ul>
 <li>①②③を順に実行し、工程ごとの開始・終了時刻と処理時間を <code>transcripts/&lt;名前&gt;/&lt;名前&gt;.timing.json</code> に記録する。</li>
-<li>途中で止まったら <code>--resume</code> で続きから、<code>--from 1</code>（2・3）で指定した工程から後をやり直せる（GitHub Issue #73。仕様書「処理の再開とエラーコード」）。</li>
+<li>途中で止まったら <code>--resume</code> で続きから、<code>--from 1</code>（2・3）で指定した工程から後をやり直せる（GitHub Issue #73。<a href="#spec-処理の再開とエラーコード">仕様書「処理の再開とエラーコード」</a>）。</li>
 <li>実行中は Windows のアイドル時スリープを抑止する。</li>
-<li>工程を個別に実行する場合は 5.2〜5.4 のコマンドを使う。</li>
+<li>工程を個別に実行する場合は 6.2〜6.4 のコマンドを使う。</li>
 <li><strong>入力は3通り</strong>（docs/issue/issue_md/ISSUE-002）。音声とテキストは同じ名前（拡張子だけ違う）で <code>input/</code> に置くと自動で組み合わせる。<code>--text</code> で明示もできる。</li>
 <li><strong>入力の種類は、ファイル名から自動で判定する</strong>（<code>run_pipeline.py</code> の <code>main</code> / <code>find_pair</code>）。<code>input/</code> フォルダ全体を見回すのではなく、コマンドに渡した1つのファイルを起点に、次の手順で決める。
   1. 渡したファイルの拡張子で、音声かテキストかを決める。<ul>
@@ -8346,7 +8620,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 </tr>
 <tr>
 <td>音声のみ（話者分離しない）</td>
-<td>① → ③（VAD あり）</td>
+<td>① → 区間検出 → ③</td>
 <td>議事録作成（④）で Claude が内容から推定</td>
 </tr>
 <tr>
@@ -8356,7 +8630,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 </tr>
 <tr>
 <td>テキスト＋音声</td>
-<td>①（既存の <code>.srt</code> があれば再利用）→ ③（VAD あり）→ テキストの取り込み → 話者の対応付け（<code>src/import_text.py align</code>：時刻の重なりでテキストの話者名を付ける）</td>
+<td>①（既存の <code>.srt</code> があれば再利用）→ 区間検出 → ③ → テキストの取り込み → 話者の対応付け（<code>src/import_text.py align</code>：時刻の重なりでテキストの話者名を付ける）</td>
 <td>テキストの話者名（②は不要）</td>
 </tr>
 </tbody>
@@ -8373,7 +8647,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 </ol>
 </li>
 <li>決まった結果と理由は、実行時に表示し、<code>.timing.json</code> の <code>diarize</code>・<code>diarize_reason</code> に記録する。</li>
-<li>「しない」の場合は ①→③ だけを行い、③は区間全体を VAD ありで再文字起こしする。出力先は次のとおり。<ul>
+<li>「しない」の場合は ①→③ だけを行い、③は区間検出（なければ Silero VAD）の発話区間の部分だけを、VAD なしで文字起こしし直す（6.4）。出力先は次のとおり。<ul>
 <li><code>--no-diarize</code> を付けた場合、または話者分離済みの結果（<code>.diarization.json</code>）が既にある会議：<code>transcripts/&lt;名前&gt;_話者分離なし/</code> に分け、通常の結果を上書きしない。</li>
 <li>それ以外：通常の <code>transcripts/&lt;名前&gt;/</code>。</li>
 </ul>
@@ -8383,17 +8657,17 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <li>①文字起こしと③抜けの補完で、参加者名と用語集の語を Whisper のヒント（<code>hotwords</code>）として渡す。社内用語・人名の誤変換を減らすため。</li>
 <li>次の順で決まる（<code>src/setting.py</code> の <code>whisper_hotwords</code>）。<ol>
 <li>会議情報ファイルの <code>Whisperに用語集を渡す:</code> 欄（渡す / 渡さない）</li>
-<li><code>setting/setting.xlsx</code> の「文字起こし」シートの「Whisper に用語集を渡す」（既定は <strong>渡す</strong>）</li>
+<li><code>setting/setting.xlsx</code> の「文字起こし」シートの「Whisper に用語集を渡す」（既定は <strong>渡さない</strong>。会議パターン対応 REQ-G02）</li>
 </ol>
 </li>
 <li>渡す語は、参加者名 → 会議情報ファイルの <code>Whisperに渡す追加の語:</code> → 用語集の「確認済」の語（誤変換例の多い順）の順に、「渡す語の上限（文字数）」（既定120字。Whisper の上限はおよそ100〜150字）まで入れる。</li>
 <li>渡した語と理由は、実行時に表示し、<code>.timing.json</code> の <code>hotwords</code> と <code>.meta.json</code> の <code>hotwords</code> に記録する（処理時間への影響を比べるため）。</li>
-<li>懸念：処理が遅くなる可能性、話していない語を作り出すおそれ。CI で効果と副作用を確かめてから既定値を見直す。</li>
+<li>既定で渡さないのは、話していない語を作り出すおそれがあるため。用語集は④で全部使う。</li>
 </ul>
-<h3>5.2 ① 文字起こし <code>src/transcribe.py</code></h3>
-<pre><code class="language-powershell">$env:PYTHONUTF8=1; .venv\Scripts\python src\transcribe.py INPUT\&lt;名前&gt;.m4a
+<h3>6.2 ① 文字起こし <code>src/transcribe.py</code></h3>
+<pre><code class="language-powershell">$env:PYTHONUTF8=1; .venv\Scripts\python src\transcribe.py input\&lt;名前&gt;.m4a
 </code></pre>
-<p>どれも既定値。<code>setting.xlsx</code> の「文字起こし」シートで変えられる（<code>whisper_model</code> など。GitHub Issue #37・#48）。</p>
+<p>どれも既定値。<code>setting.xlsx</code> の「文字起こし」シートで変えられる（<code>whisper_model</code> など。GitHub Issue #37・#48。<a href="#spec-処理の設定">仕様書「処理の設定」</a>）。</p>
 <table>
 <thead>
 <tr>
@@ -8439,20 +8713,20 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <li>音声は <code>src/audio_io.py</code> で 16kHz モノラル float32 に変換してから渡す。</li>
 <li>出力：<code>.txt</code>（[時刻] テキスト）、<code>.json</code>（セグメント）、<code>.srt</code>、<code>.meta.json</code>（設定・処理時間）。</li>
 </ul>
-<h3>5.3 ② 話者分離 <code>src/diarize.py</code></h3>
-<pre><code class="language-powershell">$env:PYTHONUTF8=1; .venv-diar4\Scripts\python src\diarize.py INPUT\&lt;名前&gt;.m4a --model 4.x --pipeline pyannote/speaker-diarization-community-1 --pyannote 4 --speakers &lt;参加人数&gt;
+<h3>6.3 ② 話者分離 <code>src/diarize.py</code></h3>
+<pre><code class="language-powershell">$env:PYTHONUTF8=1; .venv-diar4\Scripts\python src\diarize.py input\&lt;名前&gt;.m4a --model 4.x --pipeline pyannote/speaker-diarization-community-1 --pyannote 4 --speakers &lt;参加人数&gt;
 </code></pre>
 <ul>
 <li>
 <p>通常は <code>run_pipeline.py</code> が <code>setting.xlsx</code> の「話者分離モデル一覧」から <code>--pipeline</code>（呼び出し名）と <code>--pyannote</code>（版）を渡すので、手で打つ必要はない（GitHub Issue #48）。</p>
 </li>
 <li>
-<p>pyannote（CPU）で話者区間を求め、<code>.diarization.json</code> に保存する。モデルは <code>setting.xlsx</code> で 4.x（既定）と 3.1 から選ぶ（<a href="#spec-話者分離のモデルの選択">仕様書</a>）。</p>
+<p>pyannote（CPU）で話者区間を求め、<code>.diarization.json</code> に保存する。モデルは <code>setting.xlsx</code> で 4.x（既定）と 3.1 から選ぶ（<a href="#spec-話者分離のモデルの選択">仕様書「話者分離のモデルの選択」</a>）。</p>
 </li>
 <li><code>--speakers</code> に参加人数を指定する（指定しないと自動推定）。</li>
 <li>Whisper の各セグメントに、時間の重なりが最も大きい話者を割り当てる（<code>src/merge_speakers.py</code>）。同じ話者が続く行はまとめて <code>.speakers.txt</code> に出力する。</li>
 <li>出力の話者は <code>SPEAKER_00</code> などの記号。<strong>氏名との対応表は人が作る</strong>（ヒアリング形式では AI の推定が誤った。docs/issue/issue_md/ISSUE-001）。</li>
-<li>既知の限界：声の近い2人を1人と判定することがある（CI でGさん・Eさんが同じ記号になった）。</li>
+<li>既知の限界：声の近い2人を1人と判定することがある。混ざった話者を発言ごとに分ける処理と、声の照合は<a href="#spec-声の登録と確認画面">仕様書「声の登録と確認画面」</a>。</li>
 <li><strong>pyannote が議事録の精度に効く会議・効かない会議</strong>（2026/11/23 の検証。docs/issue/issue_md/ISSUE-024）</li>
 <li>同じ文字起こしから議事録を作り、人手版と発言者を照合した。</li>
 </ul>
@@ -8486,14 +8760,14 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <li>pyannote の発話区間は③抜けの補完にも使っている。CI では、pyannote なしだと補完で戻る文字が 1/10 になった（+388字 → +38字）。</li>
 <li>そのため②を行わない場合も、③の前に pyannote の<strong>区間検出だけ</strong>（<code>src/detect_speech.py</code>。既定は segmentation-3.0 の VoiceActivityDetection。声の特徴量は計算しない）を行う（ISSUE-026）。子会社X定例会（36分）では、約2分で、文字起こしが 6,781字（Silero VAD）→ 8,473字になり、話者分離あり（8,442字・②に46分）とほぼ同じになった。</li>
 </ul>
-<pre><code class="language-powershell">$env:PYTHONUTF8=1; .venv-diar\Scripts\python src\detect_speech.py INPUT\&lt;名前&gt;.m4a --model pyannote/segmentation-3.0 --min-on 0 --min-off 0 [--name &lt;名前&gt;]
+<pre><code class="language-powershell">$env:PYTHONUTF8=1; .venv-diar\Scripts\python src\detect_speech.py input\&lt;名前&gt;.m4a --model pyannote/segmentation-3.0 --min-on 0 --min-off 0 [--name &lt;名前&gt;]
 </code></pre>
 <ul>
 <li>出力は <code>transcripts/&lt;名前&gt;/&lt;名前&gt;.speech.json</code>（発話区間の一覧）。<code>.meta.json</code> の <code>speech_detection</code> に区間数・発話の長さ・処理時間を記録する。</li>
 <li><code>setting.xlsx</code> の <code>gap_fill_vad</code> を <code>Silero</code> にすると、区間検出を行わず、Whisper 付属の Silero VAD で発話区間を求める。<code>.venv-diar</code> がない、または区間検出が失敗した場合も、自動で Silero になる（<code>timing.json</code> の <code>gap_fill_vad</code> に記録）。</li>
 </ul>
-<h3>5.4 ③ 抜けの補完 <code>src/fill_gaps.py</code></h3>
-<pre><code class="language-powershell">$env:PYTHONUTF8=1; .venv\Scripts\python src\fill_gaps.py INPUT\&lt;名前&gt;.m4a
+<h3>6.4 ③ 抜けの補完 <code>src/fill_gaps.py</code></h3>
+<pre><code class="language-powershell">$env:PYTHONUTF8=1; .venv\Scripts\python src\fill_gaps.py input\&lt;名前&gt;.m4a
 </code></pre>
 <p>Whisper が長い発言を数文字に潰す不具合への対策（docs/issue/issue_md/ISSUE-011）。CI では約70秒の報告が「承知です。」の5文字になっていた。</p>
 <table>
@@ -8515,164 +8789,30 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 </tbody>
 </table>
 <p>検出の条件の「pyannote が検出した発話」は、②を行わない場合は区間検出（<code>.speech.json</code>）の発話区間、<code>gap_fill_vad</code> が Silero の場合は Silero VAD の発話区間になる（<code>fill_gaps.py --no-diarize</code>。<code>--vad silero</code> で Silero を指定）。長い区間は、発話区間を25秒以内の区切りにまとめて1つずつ文字起こしする（<code>CHUNK_SEC</code>。ISSUE-026）。</p>
-<p>補完した後、作られた文らしい文に印を付ける（<code>src/suspect.py</code>。仕様書「文字起こしの信頼度」）。補完した区間は <code>.meta.json</code> の <code>gap_fill</code>、印の基準と数は <code>suspect</code> に記録し、話者を割り当て直して <code>.speakers.txt</code> を作り直す。</p>
-<h3>5.5 ④ 議事録の作成（Claude）</h3>
-<p><strong>現状</strong>：議事録作成スキル（<code>.claude/skills/minutes/SKILL.md</code>）の手順に沿って、Claude Code の中で Claude が <code>.speakers.txt</code> を読んで md を書く。<strong>作成ルールの正本はスキルの <code>references/writing-rules.md</code></strong>。以下はその要約。</p>
-<p>話者対応表は <code>src/speaker_samples.py</code> で話者ごとの発言例を出し、記録者が決める。用語集は <code>src/glossary_tool.py dump</code> で読み出して参照する。</p>
+<p>補完した後、作られた文らしい文に印を付ける（<code>src/suspect.py</code>。<a href="#spec-文字起こしの信頼度">仕様書「文字起こしの信頼度」</a>）。補完した区間は <code>.meta.json</code> の <code>gap_fill</code>、印の基準と数は <code>suspect</code> に記録し、話者を割り当て直して <code>.speakers.txt</code> を作り直す。</p>
+<h3>6.5 ④ 議事録の作成（Claude）</h3>
+<p>議事録作成スキル（<code>.claude/skills/minutes/SKILL.md</code>）の手順に沿って、Claude Code の中で Claude が <code>.speakers.txt</code> を読んで md を書く。<strong>書き方のルールの正本はスキルの <code>references/writing-rules.md</code>、書式の固定仕様は <code>references/format-spec.md</code>、会議パターンごとの区切り方は <code>会議パターン対応_要件定義書.md</code> と <code>src/patterns.py</code>。</strong> ここには入力と、ルールの要点だけを書く。</p>
 <p><strong>入力</strong></p>
 <ol>
-<li><code>transcripts/&lt;名前&gt;/&lt;名前&gt;.speakers.txt</code></li>
-<li>会議情報ファイル <code>INPUT/&lt;名前&gt;.会議情報.txt</code>（記録者が議事録作成の前に記入。<code>src/meeting_info.py init</code> でひな形を作る）
-   - 会議名（記録者が決める。ルールなし。既定値は入力ファイル名＝音声ファイル名、テキスト入力ならテキストファイル名）、日時、場所、会議の種類（チェックイン / ヒアリング / その他）、記録者、参加者、資料
-   - <code>[話者対応表]</code>：<code>SPEAKER_00: 氏名</code>。空欄なら Claude が発言例から推定して「（AI推定）」付きで書き込み、該当の発言に【推定】を付ける
-   - 予定表とは連携しない</li>
-<li>参加者・関係者の所属と名簿（用語集の「人名」シート）。名簿にない・表記が確かでない人名は <code>氏名【要確認：人名】</code> として残し、記録者が最後に直す</li>
-<li>用語集（「用語」シート：正式表記・誤変換例）</li>
+<li><code>transcripts/&lt;名前&gt;/&lt;名前&gt;.speakers.txt</code>（テキストを併用した場合は <code>.text.txt</code> も）</li>
+<li>会議情報ファイル <code>input/&lt;名前&gt;.会議情報.txt</code>（会議名・日時・会議の種類（会議パターン）・記録者・参加者・会議の開始位置と終了位置・話者対応表。6.10）
+   - 会議パターンは記録者が決める（AI は判定しない）。Claude Code への指示と会議情報ファイルの両方にあれば指示が優先。どちらもなければ汎用
+   - 話者対応表が空欄なら、Claude が <code>src/speaker_samples.py</code> の発言例から推定し、該当の発言に【推定】を付ける</li>
+<li>用語集（<code>docs/design/議事録作成用の用語集.xlsx</code>。<code>src/glossary_tool.py dump</code> で読み出す）。名簿にない・表記が確かでない人名は <code>氏名【要確認：人名】</code> として残す</li>
+<li>長い録音（「区間に分ける文字数」を超えるもの）は <code>src/split_transcript.py</code> で区間に分け、区間ごとに Agent が並行で書いてからまとめる</li>
 </ol>
-<p><strong>作成ルール</strong>（検証計画 3.3 と Issue の決定事項）</p>
-<table>
-<thead>
-<tr>
-<th>No.</th>
-<th>ルール</th>
-<th>根拠</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>1</td>
-<td>発言にないことは書かない</td>
-<td>検証計画 3.3</td>
-</tr>
-<tr>
-<td>2</td>
-<td>確度は語尾で書き分け、発言より強く書かない。推測・意見の言い方（かもしれない・と思う・多分 など）は言い切りに変えず残す（writing-rules 1.1）</td>
-<td>検証計画 3.3、REQ-W21〜24</td>
-</tr>
-<tr>
-<td>3</td>
-<td>文字起こしにない語に直した箇所は【推定：元の語】、聞き取れない箇所は【聞き取り不明：元の語】、確認が必要な箇所は【要確認：内容】。<strong>印を付けずに言い換えない</strong>。崩れた箇所も飛ばさずに印を付けて残す</td>
-<td>ISSUE-014・015</td>
-</tr>
-<tr>
-<td>4</td>
-<td><strong>拾えるものはすべて拾う</strong>。省略の判断は記録者が行う</td>
-<td>ISSUE-004・011</td>
-</tr>
-<tr>
-<td>5</td>
-<td><strong>質問と回答は対で残す</strong>。質問を回答側の説明に盛り込んでもよいが、情報を落とさない</td>
-<td>ISSUE-015</td>
-</tr>
-<tr>
-<td>6</td>
-<td><strong>本文では具体例・経緯を省かない</strong>（決定事項・TODO では要約してよい）</td>
-<td>ISSUE-015</td>
-</tr>
-<tr>
-<td>7</td>
-<td>話し言葉の崩れた語順は、意味を変えずに書き言葉に整える（主語を前、述語を後）</td>
-<td>ISSUE-003・010</td>
-</tr>
-<tr>
-<td>8</td>
-<td>用語・人名は用語集の正式表記で書く</td>
-<td>ISSUE-005</td>
-</tr>
-<tr>
-<td>9</td>
-<td>画面共有された資料の位置に <code>[(画像内容名)]</code> の枠を置く</td>
-<td>ISSUE-013</td>
-</tr>
-<tr>
-<td>10</td>
-<td>冒頭に【決定事項】【TODO】（担当・期限）をまとめる</td>
-<td>ISSUE-009</td>
-</tr>
-</tbody>
-</table>
-<p><strong>見出しの付け方</strong>（人手版の2会議から読み取った規則。会議の種類は Claude が冒頭のやり取りから判断する）</p>
-<table>
-<thead>
-<tr>
-<th>会議の種類</th>
-<th>見分け方</th>
-<th>見出しの形</th>
-<th>区切り方</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>チェックイン形式（CI など）</td>
-<td>司会が「〇〇さんお願いします」と順に指名する</td>
-<td><code>〇〇さんの会議/議題名</code></td>
-<td>指名された人ごとに区切り、その人の報告の中で話題（予定・タスク・相談事項）が変わるところでさらに区切る。質疑はその話題の見出しの下に入れる。全員向けの連絡は <code>全体/…</code></td>
-</tr>
-<tr>
-<td>ヒアリング形式</td>
-<td>聞き手が質問し、相手が業務を説明する</td>
-<td><code>取引先・対象/区分：内容</code></td>
-<td>聞き手の新しい質問、「最後に取引先Q…」などの話題の切り替え、画面共有の開始で区切る。取引先・対象（取引先P、取引先R、取引先Qなど）が変わったら見出しの前半を変える</td>
-</tr>
-</tbody>
-</table>
-<p>ヒアリング形式の区分は、その見出しの中のやり取りの性質で決める。</p>
-<table>
-<thead>
-<tr>
-<th>区分</th>
-<th>使う場面</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>確認</td>
-<td>業務の内容・流れ・仕組みを質問して確かめるやり取り</td>
-</tr>
-<tr>
-<td>課題</td>
-<td>話し手が困っていること、手間・不具合が起きていること</td>
-</tr>
-<tr>
-<td>懸念</td>
-<td>まだ起きていない、または起きているか分からないが、問題になりうること</td>
-</tr>
-<tr>
-<td>活動</td>
-<td>話し手が行った取り組み（提案など）</td>
-</tr>
-<tr>
-<td>コメント</td>
-<td>聞き手側の意見・所感・今後の方針</td>
-</tr>
-</tbody>
-</table>
+<p><strong>ルールの要点</strong></p>
 <ul>
-<li>見出しの「議題名・内容」は、その区切りの中の発言から作る。発言にない言葉で見出しを作らない。</li>
-<li>見出しの付け方は Claude の判断によるため、同じ会議でも作るたびに区切りが変わる可能性がある（ISSUE-003）。</li>
+<li>発言にないことは書かない。確度は語尾で書き分け、発言より強く書かない（推測の言い方は言い切りに変えない）。</li>
+<li>文字起こしにない語に直した箇所は【推定：元の語】、聞き取れない箇所は【聞き取り不明：元の語】、確認が必要な箇所は【要確認：内容】。印を付けずに言い換えない。</li>
+<li>拾えるものはすべて拾う（省略の判断は記録者が行う）。質問と回答は対で残し、本文では具体例・経緯を省かない。</li>
+<li>本文の区切り方と見出しの形（<code>話題名/区分：内容</code>）は会議パターンで決まる。1ページ目に【会議要旨】【決定事項】【TODO】【残論点】【参考】をまとめる。</li>
+<li>作られた文の印（6.4）が付いた文は、本文に入れずに注記する。</li>
 </ul>
-<p><strong>md の書式</strong>（⑥の入力）</p>
-<pre><code class="language-markdown"># 会議名
-| 日時 | 2026/11/20(金) |
-| 場所 | |
-| 参加者 | 部署：氏名、氏名(記) / 部署：氏名 |
-| 資料 | |
-
-【決定事項】
-- 決定事項。(発言者)
-【TODO】
-- 内容（担当：氏名、期限：…）
-【会議内容】
-## Cさんの会議/議題名            ← チェックイン形式
-## 取引先P/確認：内容               ← ヒアリング形式（区分：確認・課題・懸念・活動・コメント）
-発言内容。(発言者・敬称略)
-[(画像内容名)]
-&gt; 末尾の【AI作成メモ】に入る注記
-</code></pre>
-<h3>5.6 ⑤ 自己点検 <code>src/check_coverage.py</code></h3>
+<h3>6.6 ⑤ 自己点検 <code>src/check_coverage.py</code></h3>
 <pre><code class="language-powershell">$env:PYTHONUTF8=1; .venv\Scripts\python src\check_coverage.py transcripts\&lt;名前&gt;\&lt;名前&gt;.json output_MeetingMinutes\&lt;名前&gt;\evidence_log\&lt;名前&gt;_議事録.md
 </code></pre>
-<p>議事録の md を作った後に実行し、結果（<code>output_MeetingMinutes/&lt;名前&gt;/evidence_log/&lt;名前&gt;_議事録.check.md</code>）を見て④に戻って直す（docs/issue/issue_md/ISSUE-014・015）。</p>
+<p>議事録の md を作った後に実行し（書式だけを点検するときは <code>--format-only</code>）、結果（<code>output_MeetingMinutes/&lt;名前&gt;/evidence_log/&lt;名前&gt;_議事録.check.md</code>）を見て④に戻って直す（docs/issue/issue_md/ISSUE-014・015）。</p>
 <table>
 <thead>
 <tr>
@@ -8695,18 +8835,19 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 </tbody>
 </table>
 <p>一覧は機械的な候補。最後は Claude または記録者が、文字起こしと議事録を見て判断する。</p>
-<p>続けて <code>src/check_evidence.py</code> で、議事録の各行を根拠の発言（発言番号）と結び付け、拾えている割合と根拠の見つからない行を出す。結果は知らせるだけで、議事録は直さない。要件は要件定義書 7章、動きは仕様書「議事録の根拠の結び付けと採点」。</p>
-<h3>5.7 ⑥ Word 出力 <code>src/make_docx.py</code></h3>
-<pre><code class="language-powershell">$env:PYTHONUTF8=1; .venv\Scripts\python src\make_docx.py output_MeetingMinutes\&lt;名前&gt;\evidence_log\&lt;名前&gt;_議事録.md --type &lt;チェックイン|ヒアリング|その他&gt;
+<p>続けて <code>src/check_evidence.py</code> で、議事録の各行を根拠の発言（発言番号）と結び付け、拾えている割合と根拠の見つからない行を出す。結果は知らせるだけで、議事録は直さない。要件は要件定義書 7章、動きは<a href="#spec-議事録の根拠の結び付けと採点">仕様書「議事録の根拠の結び付けと採点」</a>。</p>
+<h3>6.7 ⑥ Word 出力 <code>src/make_docx.py</code></h3>
+<pre><code class="language-powershell">$env:PYTHONUTF8=1; .venv\Scripts\python src\make_docx.py output_MeetingMinutes\&lt;名前&gt;\evidence_log\&lt;名前&gt;_議事録.md --type &lt;会議パターン&gt;
 </code></pre>
 <ul>
-<li>記録者が参考に示した人手版の書式を<strong>固定仕様</strong>とする（docs/issue/issue_md/ISSUE-003。詳細は <code>.claude/skills/minutes/references/format-spec.md</code>）。会議の種類に応じて固定テンプレート（<code>.claude/skills/minutes/assets/template_checkin.docx</code> / <code>template_hearing.docx</code>、人手版の複製）を選び、用紙（レター）、フォント（Meiryo UI）、冒頭の2列の表、見出し（太字・下線、番号付きリスト1段目）、本文（リスト2段目）の書式を引き継ぐ。</li>
-<li>構成：冒頭の表 →【決定事項】→【TODO】→【会議内容】→【AI作成メモ】。</li>
+<li>記録者が参考に示した人手版の書式を<strong>固定仕様</strong>とする（docs/issue/issue_md/ISSUE-003。詳細は <code>.claude/skills/minutes/references/format-spec.md</code>）。テンプレートは全パターン共通の <code>.claude/skills/minutes/assets/template_hearing.docx</code>（人手版の複製。会議パターン対応 REQ-F07）で、用紙（レター）、フォント（Meiryo UI）、冒頭の2列の表、見出し（太字・下線、番号付きリスト1段目）、本文（リスト2段目）の書式を引き継ぐ。</li>
+<li>構成：冒頭の表 → 1ページ目の【会議要旨】【決定事項】【TODO】【残論点】【参考】→ 改ページ →【会議内容】→【AI作成メモ】。1本の録音に会議が複数あれば、会議ごとに表〜本文を作り、間で改ページする。</li>
+<li><code>--type</code> は会議パターン（A〜G・汎用。複数の会議なら「F、A」）。</li>
 <li>【推定】【聞き取り不明】【要確認】は黄色の蛍光ペンで示す（ISSUE-007）。</li>
 <li><strong>既存の Word は消さず、上書きもしない。</strong> 同じ名前があれば <code>_Ver2.0</code>、<code>_Ver3.0</code> … と、既存の版の最大＋1で保存する（<code>--out</code> で名前を指定した場合も同じ）。</li>
 <li>Word は会議フォルダ <code>output_MeetingMinutes/&lt;名前&gt;/</code> の直下に保存し、それ以外の Word は <code>old/</code> へ<strong>移動</strong>する（削除しない。<code>old/</code> に同じ名前があれば日時を付ける。<code>src/paths.py</code> の <code>archive_old_docx</code>）。版番号は <code>old/</code> の中も見て決めるので、戻らない（2026/11/23 Aさんの指示）。</li>
 </ul>
-<h3>5.8 ⑦ 用語集の追加候補 <code>src/glossary_tool.py</code></h3>
+<h3>6.8 ⑦ 用語集の追加候補 <code>src/glossary_tool.py</code></h3>
 <pre><code class="language-powershell">$env:PYTHONUTF8=1; .venv\Scripts\python src\glossary_tool.py candidates transcripts\&lt;名前&gt;\&lt;名前&gt;.json output_MeetingMinutes\&lt;名前&gt;\evidence_log\&lt;名前&gt;_議事録.md
 </code></pre>
 <table>
@@ -8736,242 +8877,10 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <li>記録者が「登録先（用語 / 人名 / 不要）」「正式表記（確認後）」「意味」を記入し、「確認済」にする。Claude は記録者の指示を受けて「用語」「人名」シートに反映する。</li>
 <li>用語集の Excel を開いていると保存に失敗する。</li>
 </ul>
-<h3>5.9 作業時間の記録 <code>src/timing.py</code></h3>
+<h3>6.9 作業時間の記録 <code>src/timing.py</code></h3>
 <p>①〜③は <code>run_pipeline.py</code> が、④〜⑦は Claude が <code>timing.py &lt;名前&gt; start/end "&lt;工程名&gt;"</code> で <code>transcripts/&lt;名前&gt;/&lt;名前&gt;.timing.json</code> に記録する。<code>timing.py &lt;名前&gt; show</code> で一覧を表示する。</p>
-<h3>5.10 設定条件の一覧</h3>
-<p>処理の設定は4か所にある。<strong>同じ項目が複数の場所にある場合は、上ほど優先される。</strong></p>
-<table>
-<thead>
-<tr>
-<th>優先</th>
-<th>場所</th>
-<th>誰が変えるか</th>
-<th>範囲</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>1</td>
-<td>コマンドの引数（例：<code>--no-diarize</code>）</td>
-<td>検証・個別の実行</td>
-<td>その実行だけ</td>
-</tr>
-<tr>
-<td>2</td>
-<td>会議情報ファイル <code>input/&lt;名前&gt;.会議情報.txt</code></td>
-<td>記録者</td>
-<td>その会議だけ</td>
-</tr>
-<tr>
-<td>3</td>
-<td><code>setting/setting.xlsx</code></td>
-<td>記録者</td>
-<td>すべての会議の既定値</td>
-</tr>
-<tr>
-<td>4</td>
-<td>コードの中の既定値（<code>src/*.py</code>）</td>
-<td>開発者（コードの修正が必要）</td>
-<td>すべての会議</td>
-</tr>
-</tbody>
-</table>
-<p><code>setting.xlsx</code> は「設定値」の列だけを変える（「キー」の列はプログラムが項目を見分けるのに使う）。空欄、またはファイルがない場合はコードの既定値で動く。保存してから処理を始める（<code>src/setting.py</code> が読み込む）。</p>
-<h4>(1) <code>setting/setting.xlsx</code>（すべての会議の既定値）</h4>
-<table>
-<thead>
-<tr>
-<th>シート</th>
-<th>キー</th>
-<th>項目</th>
-<th>既定値</th>
-<th>入力できる値</th>
-<th>会議ごとの上書き</th>
-<th>関連</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>文字起こし</td>
-<td><code>whisper_glossary</code></td>
-<td>Whisper に用語集を渡す</td>
-<td>渡す</td>
-<td>渡す / 渡さない</td>
-<td>会議情報ファイル <code>Whisperに用語集を渡す:</code></td>
-<td>ISSUE-025、5.1</td>
-</tr>
-<tr>
-<td>文字起こし</td>
-<td><code>whisper_glossary_max_chars</code></td>
-<td>渡す語の上限（文字数）</td>
-<td>120</td>
-<td>20〜200</td>
-<td>なし</td>
-<td>ISSUE-025</td>
-</tr>
-<tr>
-<td>文字起こし</td>
-<td><code>gap_fill_vad</code></td>
-<td>抜けの補完の発話区間の検出</td>
-<td>pyannote</td>
-<td>pyannote / Silero</td>
-<td>なし</td>
-<td>ISSUE-026、5.3（②を行わない場合だけ使う）</td>
-</tr>
-<tr>
-<td>議事録作成</td>
-<td><code>review_agent</code></td>
-<td>レビュー Agent を使う</td>
-<td>使う</td>
-<td>使う / 使わない</td>
-<td>なし</td>
-<td>ISSUE-027、5.6</td>
-</tr>
-<tr>
-<td>議事録作成</td>
-<td><code>review_model</code></td>
-<td>レビュー Agent のモデル</td>
-<td>sonnet</td>
-<td>「モデル一覧」シートの名前（sonnet / opus / haiku / fable / 書き手と同じ / openai）</td>
-<td>なし</td>
-<td>ISSUE-027</td>
-</tr>
-<tr>
-<td>話者分離</td>
-<td><code>diar_enabled</code></td>
-<td>話者分離（pyannote）を行う</td>
-<td>しない</td>
-<td>する / しない</td>
-<td>会議情報ファイル <code>話者分離:</code>、コマンド <code>--no-diarize</code></td>
-<td>ISSUE-024、5.1</td>
-</tr>
-<tr>
-<td>話者分離</td>
-<td><code>diar_model</code></td>
-<td>話者分離のモデル</td>
-<td>4.x</td>
-<td>4.x / 3.1</td>
-<td>なし</td>
-<td>GitHub Issue #31、REQ-D01</td>
-</tr>
-<tr>
-<td>話者分離</td>
-<td><code>diar_shift_sec</code></td>
-<td>窓のずらし幅（秒）</td>
-<td>2.0</td>
-<td>0.5〜5.0</td>
-<td>なし</td>
-<td>ISSUE-018（1.0 比で約2倍速・一致率98.1%。3.0以上は精度が大きく落ちる）</td>
-</tr>
-<tr>
-<td>話者分離</td>
-<td><code>diar_min_cluster_size</code></td>
-<td>1話者あたりの最低特徴量数</td>
-<td>自動</td>
-<td>「自動」または2以上の整数</td>
-<td>なし</td>
-<td>ISSUE-018。3.1 だけで使う</td>
-</tr>
-<tr>
-<td>文字起こし</td>
-<td><code>whisper_model</code>・<code>whisper_device</code>・<code>whisper_compute_type</code>・<code>whisper_beam_size</code></td>
-<td>Whisper のモデル・装置・計算の精度・探索の幅</td>
-<td>large-v3-turbo・cpu・int8・5</td>
-<td>要件定義書 6章 表 V-1</td>
-<td>なし</td>
-<td>GitHub Issue #37、5.2</td>
-</tr>
-<tr>
-<td>抜けの補完</td>
-<td><code>gap_merge_sec</code> ほか6つ</td>
-<td>③で「抜け」とみなす基準</td>
-<td>要件定義書 6章 表 V-1</td>
-<td>同左</td>
-<td>なし</td>
-<td>GitHub Issue #37、5.4</td>
-</tr>
-<tr>
-<td>抜けの補完</td>
-<td><code>gap_limit_min</code></td>
-<td>③で文字起こしし直す合計時間の上限（分。0 は上限なし）</td>
-<td>0</td>
-<td>0〜180</td>
-<td>なし</td>
-<td>GitHub Issue #1、仕様書「文字起こしの信頼度」</td>
-</tr>
-<tr>
-<td>作られた文の見分け</td>
-<td><code>suspect_mark</code> ほか7つ</td>
-<td>作られた文らしい文に印を付ける基準</td>
-<td>仕様書「文字起こしの信頼度」</td>
-<td>同左</td>
-<td>なし</td>
-<td>GitHub Issue #1、5.4</td>
-</tr>
-<tr>
-<td>議事録作成</td>
-<td><code>section_writer_model</code>・<code>split_overlap_sec</code>・<code>split_window</code></td>
-<td>区間に分けて書くときのモデル・重なり・切る位置を探す幅</td>
-<td>opus・60・0.15</td>
-<td>「モデル一覧」の Claude のモデル・10〜300・0.05〜0.5</td>
-<td>なし</td>
-<td>GitHub Issue #37、5.5、REQ-L01</td>
-</tr>
-<tr>
-<td>議事録作成</td>
-<td><code>glossary_frequent_min</code></td>
-<td>用語集の候補にする回数</td>
-<td>3</td>
-<td>2〜20</td>
-<td>なし</td>
-<td>GitHub Issue #37、5.8</td>
-</tr>
-<tr>
-<td>自己点検</td>
-<td><code>coverage_threshold</code>・<code>coverage_min_tokens</code></td>
-<td>抜けの候補とみなす割合・点検する最低の内容語の数</td>
-<td>0.5・2</td>
-<td>0.1〜0.9・1〜10</td>
-<td>なし</td>
-<td>GitHub Issue #37、5.6</td>
-</tr>
-<tr>
-<td>文字起こし・抜けの補完・自己点検・処理時間の見込み・共通・話者分離モデル一覧</td>
-<td>要件定義書 6章 表 V-2</td>
-<td>Whisper の言語など、区間検出、書式の目安、見込みの初期値、時差・スリープ・公開前の検査の上限、話者分離のモデル</td>
-<td>表 V-2</td>
-<td>仕様書「処理の設定」</td>
-<td>なし</td>
-<td>GitHub Issue #48</td>
-</tr>
-</tbody>
-</table>
-<p>キー・既定値・入力できる値の正本は <code>src/setting.py</code>（<code>DEFAULTS</code>・<code>RANGES</code>・<code>CHOICES</code>）。Excel の列がこれと一致しているかは <code>tests/test_settings.py</code> が確かめる。新しく数値やモデル名の定数をコードに書くと、同じテストが不合格になる（設定に移すか、理由を付けて固定値の一覧に載せる）。詳しくは仕様書「処理の設定」。</p>
-<p><strong>「モデル一覧」シート（レビュー Agent で選べるモデル）</strong>：列は「名前 / 提供元 / 呼び出し名 / 使える / 説明」。<code>review_model</code> にはこのシートの「名前」を選ぶ（入力規則で一覧から選べる）。新しいモデルが出たら行を足すだけでよく、コードの修正は要らない。</p>
-<table>
-<thead>
-<tr>
-<th>提供元</th>
-<th>呼び出し名</th>
-<th>動き</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Claude</td>
-<td>Agent ツールの <code>model</code>（sonnet / opus / haiku など。空欄＝書き手と同じ）</td>
-<td>議事録作成スキルの手順5-2で <code>minutes-reviewer</code> を Agent として呼ぶ</td>
-</tr>
-<tr>
-<td>OpenAI</td>
-<td>API のモデル名（記録者が記入）</td>
-<td><code>src/openai_review.py &lt;名前&gt;</code> が同じ指示・同じ資料を OpenAI の API に送り、同じ形式の報告書を書く。API キーはプロジェクト直下の <code>.env</code>（<code>OPENAI_API_KEY=…</code>、.gitignore 済み）。送るのはテキストだけで音声は送らない。使う前に社内ルールを確認する</td>
-</tr>
-</tbody>
-</table>
-<p>「使える」が「使えない」の行、OpenAI で呼び出し名が未記入の行を選ぶと、理由を表示して止まる。</p>
-<h4>(2) 会議情報ファイル <code>input/&lt;名前&gt;.会議情報.txt</code>（その会議だけ）</h4>
-<p>記入の仕方は 6.3。処理の設定に関わる欄は次のとおり。</p>
+<h3>6.10 会議情報ファイル <code>input/&lt;名前&gt;.会議情報.txt</code>（その会議だけ）</h3>
+<p>記入の仕方は 7.3。処理の設定に関わる欄は次のとおり。</p>
 <table>
 <thead>
 <tr>
@@ -8987,9 +8896,9 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <td>入力ファイル名</td>
 </tr>
 <tr>
-<td>会議の種類（チェックイン / ヒアリング / その他）</td>
-<td>④ 見出しの付け方、⑥ テンプレートの選択</td>
-<td>Claude が冒頭のやり取りから判断</td>
+<td>会議の種類（会議パターン A〜G・汎用。複数なら「F、A」）</td>
+<td>④ 本文の区切り方、②の既定（B・D は「する」）</td>
+<td>汎用（AI は判定しない）</td>
 </tr>
 <tr>
 <td>参加者</td>
@@ -9023,7 +8932,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 </tr>
 </tbody>
 </table>
-<h4>(3) コマンドの引数</h4>
+<h3>6.11 コマンドの引数</h3>
 <table>
 <thead>
 <tr>
@@ -9071,10 +8980,16 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <td>①から行う</td>
 </tr>
 <tr>
+<td><code>run_pipeline.py</code></td>
+<td><code>--estimate</code></td>
+<td>見込みの処理時間だけを表示する（処理はしない）</td>
+<td>処理する</td>
+</tr>
+<tr>
 <td><code>make_docx.py</code></td>
-<td><code>--type &lt;種類&gt;</code></td>
-<td>テンプレートを選ぶ（チェックイン / ヒアリング / その他）</td>
-<td>ヒアリング</td>
+<td><code>--type &lt;パターン&gt;</code></td>
+<td>会議パターン（A〜G・汎用。複数なら「F、A」）</td>
+<td>汎用</td>
 </tr>
 <tr>
 <td><code>make_docx.py</code></td>
@@ -9086,37 +9001,11 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <td><code>make_docx.py</code></td>
 <td><code>--template &lt;Word&gt;</code></td>
 <td>テンプレートを直接指定する</td>
-<td><code>--type</code> で選ぶ</td>
+<td>全パターン共通のテンプレート</td>
 </tr>
 </tbody>
 </table>
-<h4>(4) コードの中の既定値（変えるにはコードの修正が必要）</h4>
-<p>Whisper のモデルなど、抜けの補完・自己点検の基準、用語集の候補にする回数は GitHub Issue #37 で、Whisper の言語など・書式の目安・処理時間の見込みの初期値・区間検出と話者分離のモデル・時差・スリープの切り替え・公開前の検査の上限は #48 で、(1) の <code>setting.xlsx</code> に移した（方針：設定値は基本的に外に出す）。コードに残す値と理由は、仕様書「処理の設定」の固定値の一覧にある。</p>
-<table>
-<thead>
-<tr>
-<th>ファイル</th>
-<th>設定</th>
-<th>値</th>
-<th>理由・関連</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>src/make_docx.py</code></td>
-<td>版の付け方</td>
-<td>既存の最大版＋1</td>
-<td>既存の Word を消さない・上書きしない（5.7）</td>
-</tr>
-<tr>
-<td><code>src/paths.py</code></td>
-<td>出力先</td>
-<td><code>transcripts/&lt;名前&gt;/</code>、<code>output_MeetingMinutes/&lt;名前&gt;/</code></td>
-<td>3章</td>
-</tr>
-</tbody>
-</table>
-<h4>使った設定の記録</h4>
+<h3>6.12 使った設定の記録</h3>
 <table>
 <thead>
 <tr>
@@ -9140,9 +9029,9 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 </tbody>
 </table>
 <hr />
-<h2>6. ツール実行手順</h2>
+<h2>7. 使い方の流れ</h2>
 <p>会議1件ごとの手順。初めて使う PC では、先に 2.4 の導入手順を済ませておく。</p>
-<h3>6.1 全体の流れ</h3>
+<h3>7.1 全体の流れ</h3>
 <table>
 <thead>
 <tr>
@@ -9162,19 +9051,19 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <tr>
 <td>2</td>
 <td>記録者</td>
-<td>会議情報ファイルを記入する</td>
+<td>会議情報ファイルを記入する（会議パターンを決める）</td>
 <td><code>input/&lt;名前&gt;.会議情報.txt</code></td>
 </tr>
 <tr>
 <td>3</td>
 <td>記録者 または Claude</td>
-<td>①〜③ 文字起こし・話者分離・抜けの補完を実行する</td>
+<td>①〜③ 文字起こし・話者分離・抜けの補完を実行する。話者分離をした会議は、声の確認画面で話者を確定する</td>
 <td><code>transcripts/&lt;名前&gt;/</code></td>
 </tr>
 <tr>
 <td>4</td>
 <td>Claude</td>
-<td>④〜⑦ 議事録の作成・自己点検・Word 出力・用語集の候補</td>
+<td>④〜⑦ 議事録の作成・自己点検・レビュー・Word 出力・用語集の候補</td>
 <td><code>output_MeetingMinutes/&lt;名前&gt;/</code></td>
 </tr>
 <tr>
@@ -9183,127 +9072,48 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <td>Word を確認・修正し、用語集の候補を確認する</td>
 <td>完成した議事録、用語集</td>
 </tr>
-</tbody>
-</table>
-<h3>6.2 手順1：入力ファイルを置く</h3>
-<ul>
-<li><code>input/</code> に会議の録音・文字起こしテキストを置く。<strong>音声とテキストを組み合わせる場合は、同じ名前（拡張子だけ違う）にする</strong>（5.1 の自動判定）。</li>
-</ul>
-<table>
-<thead>
 <tr>
-<th>入力</th>
-<th>置くもの（例）</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>音声のみ</td>
-<td><code>input/20261201_定例.m4a</code></td>
-</tr>
-<tr>
-<td>テキストのみ</td>
-<td><code>input/20261201_定例.vtt</code>（Teams）、<code>.docx</code>（Teams）、<code>.txt</code> / <code>.md</code>（Notion など）</td>
-</tr>
-<tr>
-<td>テキスト＋音声</td>
-<td><code>input/20261201_定例.m4a</code> と <code>input/20261201_定例.vtt</code></td>
+<td>6</td>
+<td>記録者 または Claude</td>
+<td>確認した議事録を保管場所に置く</td>
+<td><code>MeetingMinutesFiles/&lt;会議体&gt;/</code></td>
 </tr>
 </tbody>
 </table>
+<h3>7.2 手順1：入力ファイルを置く</h3>
 <ul>
+<li><code>input/</code> に会議の録音・文字起こしテキストを置く。<strong>音声とテキストを組み合わせる場合は、同じ名前（拡張子だけ違う）にする</strong>（6.1 の自動判定）。</li>
 <li>ファイル名の先頭に日付（<code>YYYYMMDD</code>）を付けると、会議情報ファイルの日付・曜日が自動で入る。</li>
 <li>音声ファイルは GitHub やクラウドに上げない（2.5、<code>.gitignore</code>）。</li>
 </ul>
-<h3>6.3 手順2：会議情報ファイルを記入する</h3>
-<p>ひな形を作る（Claude に頼んだ場合は Claude が作る）。</p>
-<pre><code class="language-powershell">.venv\Scripts\python src\meeting_info.py init input\&lt;名前&gt;.m4a --participants 氏名,氏名
+<h3>7.3 手順2：会議情報ファイルを記入する</h3>
+<pre><code class="language-powershell">.venv\Scripts\python src\meeting_info.py init input\&lt;名前&gt;.m4a --participants 氏名,氏名 --recorder 氏名
+.venv\Scripts\python src\meeting_info.py show input\&lt;名前&gt;.m4a     # 内容と、話者分離を行うかの判定を表示
 </code></pre>
-<table>
-<thead>
-<tr>
-<th>欄</th>
-<th>記入すること</th>
-<th>空欄の場合</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>会議名</td>
-<td>議事録の題名</td>
-<td>入力ファイル名</td>
-</tr>
-<tr>
-<td>日時・場所・資料</td>
-<td>分かる範囲で</td>
-<td>議事録でも空欄</td>
-</tr>
-<tr>
-<td>会議の種類</td>
-<td>チェックイン / ヒアリング / その他（Word の書式が変わる）</td>
-<td>Claude が冒頭のやり取りから判断</td>
-</tr>
-<tr>
-<td>記録者・参加者</td>
-<td>氏名（所属は用語集の「人名」シートから付く）</td>
-<td>テキスト入力なら話者名が自動で入る</td>
-</tr>
-<tr>
-<td>会議の開始位置・会議の終了位置</td>
-<td>録音を再生したときの時間（例：4:40）。前後の雑音から作られた文を議事録に渡さない</td>
-<td>録音全体を会議中とみなす</td>
-</tr>
-<tr>
-<td>話者分離</td>
-<td>この会議だけ変えるときに する / しない</td>
-<td><code>setting/setting.xlsx</code> の設定</td>
-</tr>
-<tr>
-<td>Whisperに用語集を渡す</td>
-<td>この会議だけ変えるときに 渡す / 渡さない</td>
-<td><code>setting/setting.xlsx</code> の設定</td>
-</tr>
-<tr>
-<td>Whisperに渡す追加の語</td>
-<td>この会議で出そうな固有名詞（「、」区切り）</td>
-<td>渡さない</td>
-</tr>
-<tr>
-<td><code>[話者対応表]</code></td>
-<td><code>SPEAKER_00: 氏名</code>（話者分離の後に分かれば）</td>
-<td>Claude が推定し【推定】を付ける</td>
-</tr>
-</tbody>
-</table>
-<ul>
-<li>処理の既定値（話者分離の有無、Whisper に用語集を渡すか、話者分離の設定など）は <code>setting/setting.xlsx</code> で変える。保存してから処理を始める。設定の全体と優先順位は 5.10。</li>
-</ul>
-<h3>6.4 手順3〜4：実行する</h3>
-<p>実行のしかたは2通り。<strong>④議事録の本文を書く工程は Claude が行う</strong>ので、どちらの場合も最後は Claude Code に頼む。</p>
+<p>欄と空欄のときの動きは 6.10。処理の既定値は <code>setting/setting.xlsx</code> で変える（<a href="#spec-処理の設定">仕様書「処理の設定」</a>）。</p>
+<h3>7.4 手順3〜4：実行する</h3>
 <p><strong>方法A：Claude Code にすべて頼む（通常）</strong></p>
 <ol>
-<li><code>20261122_Voice_Translate_2</code> のフォルダを開いて Claude Code を起動する（議事録作成スキルと音声送信禁止フックが有効になる）。</li>
-<li>「<code>input/&lt;名前&gt;.m4a</code> から議事録を作って」と頼む。</li>
-<li>Claude が議事録作成スキル（<code>.claude/skills/minutes/SKILL.md</code>）の手順で ①〜⑦ を進める。途中で、会議情報ファイルの記入や話者の確認を頼まれたら答える。</li>
+<li>作業フォルダを開いて Claude Code を起動する（議事録作成スキルと音声送信禁止フックが有効になる）。</li>
+<li>「<code>input/&lt;名前&gt;.m4a</code> から議事録を作って。Dの会議種類で」のように頼む。</li>
+<li>Claude が議事録作成スキルの手順で ①〜⑦ を進める。途中で、会議情報ファイルの記入や話者の確認を頼まれたら答える。</li>
 </ol>
 <p><strong>方法B：時間のかかる①〜③を自分で実行し、④以降を Claude に頼む</strong></p>
-<p>夜間にまとめて処理しておきたい場合など。</p>
-<pre><code class="language-powershell">cd &lt;20261122_Voice_Translate_2 のフォルダ&gt;
-.venv\Scripts\python src\run_pipeline.py input\&lt;名前&gt;.m4a     # 音声（同名のテキストがあれば テキスト＋音声）
-.venv\Scripts\python src\run_pipeline.py input\&lt;名前&gt;.vtt     # テキストのみ
+<pre><code class="language-powershell">.venv\Scripts\python src\run_pipeline.py input\&lt;名前&gt;.m4a --estimate   # 見込みの処理時間
+.venv\Scripts\python src\run_pipeline.py input\&lt;名前&gt;.m4a               # 音声（同名のテキストがあれば テキスト＋音声）
 </code></pre>
 <ul>
-<li>処理時間の目安は 7章（CPU のみで音声の数倍。話者分離をしなければ短い）。実行中は PC をスリープさせない（蓋を閉じない）。</li>
+<li>実行中は PC をスリープさせない（蓋を閉じない）。止まったら <code>--resume</code> で続きから行う。</li>
 <li>終わったら Claude Code に「<code>&lt;名前&gt;</code> の議事録を作って」と頼む。文字起こしはやり直さず、④から進む。</li>
 </ul>
-<h3>6.5 手順5：確認する</h3>
+<h3>7.5 手順5〜6：確認して保管する</h3>
 <ol>
-<li><code>output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録.docx</code>（2回目以降は <code>_Ver2.0</code>、<code>_Ver3.0</code> …）を開く。既存の Word は消えず、上書きもされない。</li>
+<li><code>output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録.docx</code>（2回目以降は <code>_Ver2.0</code> …）を開く。既存の Word は消えず、上書きもされない。</li>
 <li>黄色の【推定】【聞き取り不明】【要確認】の箇所を、必要に応じて音声で確かめて直す。</li>
-<li>用語集（<code>docs/design/議事録作成用の用語集.xlsx</code>）の「候補」シートで、Claude の推奨を見て「登録先」を決める。登録は Claude に頼む。</li>
-<li>検証として人手版と比べる場合は、Word ができた後に人手版を Claude に渡す（<code>verification</code> スキルで結果を記録する）。</li>
+<li>用語集の「候補」シートで「登録先」を決める。登録は Claude に頼む。</li>
+<li>確認が終わったら、保管場所に置く（<code>src/archive.py store … --confirmed</code>。会議体の候補が出たら、確認画面で確定する）。</li>
 </ol>
-<h3>6.6 コマンド一覧</h3>
+<h3>7.6 コマンド一覧</h3>
 <table>
 <thead>
 <tr>
@@ -9329,6 +9139,11 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <td>Claude</td>
 </tr>
 <tr>
+<td>見込みの処理時間</td>
+<td><code>.venv\Scripts\python src\run_pipeline.py input\&lt;名前&gt;.m4a --estimate</code></td>
+<td>記録者・Claude</td>
+</tr>
+<tr>
 <td>①〜③ 一括実行</td>
 <td><code>.venv\Scripts\python src\run_pipeline.py input\&lt;名前&gt;.&lt;拡張子&gt;</code></td>
 <td>記録者・Claude</td>
@@ -9349,6 +9164,26 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <td>Claude</td>
 </tr>
 <tr>
+<td>声の確認と登録</td>
+<td><code>.venv\Scripts\python src\voice_review.py input\&lt;名前&gt;.m4a</code></td>
+<td>記録者</td>
+</tr>
+<tr>
+<td>④ 長い録音を区間に分ける</td>
+<td><code>.venv\Scripts\python src\split_transcript.py &lt;名前&gt;</code></td>
+<td>Claude</td>
+</tr>
+<tr>
+<td>議事録の保管（記録者が確認した後）</td>
+<td><code>.venv\Scripts\python src\archive.py store output_MeetingMinutes\&lt;名前&gt; --confirmed</code></td>
+<td>記録者・Claude</td>
+</tr>
+<tr>
+<td>画面（統合アプリケーション。一部作成中）</td>
+<td><code>.venv\Scripts\python src\app.py</code></td>
+<td>記録者</td>
+</tr>
+<tr>
 <td>話者ごとの発言例</td>
 <td><code>.venv\Scripts\python src\speaker_samples.py transcripts\&lt;名前&gt;\&lt;名前&gt;.json</code></td>
 <td>記録者・Claude</td>
@@ -9359,18 +9194,23 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <td>Claude</td>
 </tr>
 <tr>
+<td>⑤ 根拠の結び付けと採点</td>
+<td><code>.venv\Scripts\python src\check_evidence.py transcripts\&lt;名前&gt;\&lt;名前&gt;.json output_MeetingMinutes\&lt;名前&gt;\evidence_log\&lt;名前&gt;_議事録.md</code></td>
+<td>Claude</td>
+</tr>
+<tr>
 <td>⑤ 自己点検</td>
-<td><code>.venv\Scripts\python src\check_coverage.py transcripts\&lt;名前&gt;\&lt;名前&gt;.json output_MeetingMinutes\&lt;名前&gt;\&lt;名前&gt;_議事録.md</code></td>
+<td><code>.venv\Scripts\python src\check_coverage.py transcripts\&lt;名前&gt;\&lt;名前&gt;.json output_MeetingMinutes\&lt;名前&gt;\evidence_log\&lt;名前&gt;_議事録.md</code></td>
 <td>Claude</td>
 </tr>
 <tr>
 <td>⑥ Word 出力</td>
-<td><code>.venv\Scripts\python src\make_docx.py output_MeetingMinutes\&lt;名前&gt;\&lt;名前&gt;_議事録.md --type &lt;会議の種類&gt;</code></td>
+<td><code>.venv\Scripts\python src\make_docx.py output_MeetingMinutes\&lt;名前&gt;\evidence_log\&lt;名前&gt;_議事録.md --type &lt;会議パターン&gt;</code></td>
 <td>Claude</td>
 </tr>
 <tr>
 <td>⑦ 用語集の候補</td>
-<td><code>.venv\Scripts\python src\glossary_tool.py candidates transcripts\&lt;名前&gt;\&lt;名前&gt;.json output_MeetingMinutes\&lt;名前&gt;\&lt;名前&gt;_議事録.md</code></td>
+<td><code>.venv\Scripts\python src\glossary_tool.py candidates transcripts\&lt;名前&gt;\&lt;名前&gt;.json output_MeetingMinutes\&lt;名前&gt;\evidence_log\&lt;名前&gt;_議事録.md</code></td>
 <td>Claude</td>
 </tr>
 <tr>
@@ -9380,7 +9220,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 </tr>
 </tbody>
 </table>
-<h3>6.7 困ったとき</h3>
+<h3>7.7 困ったとき</h3>
 <table>
 <thead>
 <tr>
@@ -9391,7 +9231,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 <tbody>
 <tr>
 <td>処理が途中で止まった・異常に遅い</td>
-<td>PC のスリープを確認する。<code>src\run_status.py &lt;名前&gt;</code> で止まった工程と理由を確かめ、表示された対処をしてから <code>run_pipeline.py</code> に <code>--resume</code> を付けて続きから行う</td>
+<td><code>src\run_status.py &lt;名前&gt;</code> で止まった工程と理由（エラーコード）を確かめ、表示された対処をしてから <code>run_pipeline.py</code> に <code>--resume</code> を付けて続きから行う。エラーコードの意味は要件定義書 9章</td>
 </tr>
 <tr>
 <td>Word・Excel の保存に失敗する（Permission denied）</td>
@@ -9399,11 +9239,11 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 </tr>
 <tr>
 <td>話者がほとんど1人にまとめられた</td>
-<td>会議情報ファイルの <code>[話者対応表]</code> を確認する。2名の会議などでは「話者分離: しない」にして、Claude の内容判断に任せる（docs/issue/issue_md/ISSUE-022・024）</td>
+<td>声の確認画面で話者を確かめる。2名の会議などでは「話者分離: しない」にして、Claude の内容判断に任せる（ISSUE-022・024）</td>
 </tr>
 <tr>
 <td>「おやすみなさい」など話していない文が出る</td>
-<td>無音区間の幻覚（docs/issue/issue_md/ISSUE-021）。議事録では本文から外して注記される</td>
+<td>無音区間から作られた文。会議の開始位置・終了位置を書くと、その外の文を議事録に渡さない。会議中のものは印が付き、本文から外して注記される</td>
 </tr>
 <tr>
 <td>社内用語・人名の誤変換が多い</td>
@@ -9412,7 +9252,7 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 </tbody>
 </table>
 <hr />
-<h2>7. 処理時間（検証時の実績、CPU 8スレッド）</h2>
+<h2>8. 処理時間（検証時の実績、CPU 8スレッド）</h2>
 <table>
 <thead>
 <tr>
@@ -9454,104 +9294,10 @@ output_MeetingMinutes/&lt;名前&gt;/&lt;名前&gt;_議事録[_VerN.0].docx → 
 </tr>
 </tbody>
 </table>
-<p>※①と②を同時に動かした時間を含むため、単独で動かした場合より遅い。今後は <code>run_pipeline.py</code> で工程ごとに計測する。</p>
+<p>※①と②を同時に動かした時間を含むため、単独で動かした場合より遅い。今は <code>run_pipeline.py</code> が工程ごとに <code>timing.json</code> に記録し、<code>--estimate</code> で見込みを出す。話者分離の窓のずらし幅を 2.0 秒にしてからは、②は上の約半分になる。</p>
 <hr />
-<h2>8. 今後の変更点</h2>
-<h3>8.1 残っている課題</h3>
-<table>
-<thead>
-<tr>
-<th>Issue</th>
-<th>内容</th>
-<th>状態</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>ISSUE-002</td>
-<td>入力を「音声」「テキスト（Teams・Notion の文字起こし）」「テキスト＋音声」の3通りにする</td>
-<td>決定・未実装</td>
-</tr>
-<tr>
-<td>ISSUE-005</td>
-<td>用語集の運用（⑦の候補を記録者が確認し、用語・人名シートに反映する。Whisper への用語の受け渡しは未実装）</td>
-<td>決定・運用中</td>
-</tr>
-<tr>
-<td>ISSUE-020</td>
-<td>議事録作成（④）を Claude 以外で代替できるか試す</td>
-<td>未着手</td>
-</tr>
-<tr>
-<td>ISSUE-018</td>
-<td>処理の高速化（漏れのない議事録ができてから検討）</td>
-<td>未着手</td>
-</tr>
-<tr>
-<td>ISSUE-019</td>
-<td>ノイズの多い音声・テキストへの対応（問題が出たら検討）</td>
-<td>保留</td>
-</tr>
-</tbody>
-</table>
-<h3>8.2 対応済み（本設計書に反映済み）</h3>
-<table>
-<thead>
-<tr>
-<th>Issue</th>
-<th>内容</th>
-<th>反映先</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>ISSUE-001</td>
-<td>話者対応表は会議情報ファイルに記入。なければ AI が推定し【推定】を付ける</td>
-<td>5.5</td>
-</tr>
-<tr>
-<td>ISSUE-003</td>
-<td>人手版の書式を固定仕様にし、会議の種類でテンプレートを切り替える</td>
-<td>5.5、5.7</td>
-</tr>
-<tr>
-<td>ISSUE-004・011・015</td>
-<td>拾えるものはすべて拾う。具体例・経緯を本文で省かない。抜けの補完・自己点検</td>
-<td>5.4、5.5、5.6</td>
-</tr>
-<tr>
-<td>ISSUE-006</td>
-<td>名簿にない人名は【要確認：人名】で残し、記録者が直す</td>
-<td>5.5</td>
-</tr>
-<tr>
-<td>ISSUE-007・009・013</td>
-<td>蛍光ペン、【決定事項】【TODO】、<code>[(画像内容名)]</code></td>
-<td>5.5、5.7</td>
-</tr>
-<tr>
-<td>ISSUE-008</td>
-<td>会議情報（会議名など）は議事録作成の前に記録者が入力。予定表とは連携しない</td>
-<td>5.5</td>
-</tr>
-<tr>
-<td>ISSUE-012</td>
-<td>音声はクラウドに送らない（フックで禁止）</td>
-<td>2.5</td>
-</tr>
-<tr>
-<td>ISSUE-014</td>
-<td>印のない言い換えを自己点検で検出</td>
-<td>5.6</td>
-</tr>
-<tr>
-<td>ISSUE-017</td>
-<td>ハイブリッド（スクリプト＋議事録作成スキル）</td>
-<td>4、5.5</td>
-</tr>
-</tbody>
-</table>
-<p>全 Issue の状態は <code>docs/issue/Issue一覧.xlsx</code> を参照。</p></section><section id="detail"><h2>詳細設計書</h2><p>（詳細設計書はまだありません。開発サイクルの最後に design-detail スキルで作成します）</p></section></main><script>
+<h2>9. 課題</h2>
+<p>課題の一覧と状態は <code>docs/issue/Issue一覧.xlsx</code>（人はツール説明書の HTML の Issue の章で読む）、GitHub の Issue で管理する。この設計書には書き写さない。</p></section><section id="detail"><h2>詳細設計書</h2><p>（詳細設計書はまだありません。開発サイクルの最後に design-detail スキルで作成します）</p></section></main><script>
 document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.filters button').forEach(x=>x.classList.toggle('on',x===b));
   const f=b.dataset.filter;document.querySelectorAll('table.issues tbody tr').forEach(r=>{r.style.display=!f||r.dataset.status===f?'':'none'});
