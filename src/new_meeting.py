@@ -24,7 +24,7 @@ import threading
 import time
 from pathlib import Path
 
-from errors import ToolError, code_of_exit, failure
+from errors import ToolError, code_of, code_of_exit, failure
 from meeting_info import FIELDS, audio_seconds, info_path, parse, position, template
 from paths import AUDIO_EXT, INPUT, LOGS, MINUTES, ROOT, TEXT_EXT, TRANSCRIPTS
 from run_status import (
@@ -180,6 +180,8 @@ def spawn(command: list[str], log: Path) -> subprocess.Popen:
 def start(path: Path, transcripts: Path | None = None, logs: Path | None = None) -> Path:
     """①〜③の一括実行を始める。終わるのは待たない。ほかの録音を処理中なら始めない（REQ-U22・U12）。返すのはログ。"""
     running = busy(transcripts)
+    if (status := status_of(path, transcripts)) and status.running():
+        raise ToolError("R103", "この録音は今も処理中です（④を含む）。終わってから始めてください")
     if running:
         raise ToolError("R103", f"ほかの録音（{'、'.join(running)}）を処理中です。PC の負荷を抑えるため、終わってから始めてください")
     if not info_path(path).exists():
@@ -267,8 +269,10 @@ def run_minutes(path: Path, model: str, transcripts: Path | None = None, minutes
     status = RunStatus(record_stem(path, transcripts))
     if status.running():
         raise ToolError("R103")
+    if kind_of(path) == "録音" and not ready_for_minutes(status):
+        raise ToolError("A102", "①〜③がまだ済んでいません。録音ステータス確認で「④待ち」になってから始めてください")
     status.path.parent.mkdir(parents=True, exist_ok=True)
-    status.close_stopped()
+    status.close_stopped(minutes or MINUTES)
     record = {"step": MINUTES_STEP, "state": RUNNING, "start": now(), "settings": {"モデル": model}}
     before = [{**s, "reused": True} for s in status.steps() if s["step"] != MINUTES_STEP]
     status.start(MINUTES_RUN, [*before, record])
@@ -292,6 +296,8 @@ def run_minutes(path: Path, model: str, transcripts: Path | None = None, minutes
         error = failure("R102", "記録者が④を止めました。もう一度④を始めると、④からやり直します")
     except OSError as e:
         error = failure("A101", f"④の Claude Code を起動できませんでした：{e}")
+    except Exception as e:  # noqa: BLE001  想定外でも、④を「処理中」のまま残さない
+        error = failure(code_of(e), f"④で想定外の誤りが起きました：{type(e).__name__}: {e}")
     record.update(state=FAILED if error else DONE, end=now(), **(error or {}))
     status.finish(error)
     return error

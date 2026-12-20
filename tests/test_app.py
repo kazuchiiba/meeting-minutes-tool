@@ -210,8 +210,9 @@ def states(rows) -> dict:
     return {r["録音"]: r for r in rows}
 
 
-def test_T_U11_status_screen_and_command(transcripts, monkeypatch, capsys):
-    rows = states(run_status.overview(transcripts))
+def test_T_U11_status_screen_and_command(transcripts, tmp_path, monkeypatch, capsys):
+    minutes = tmp_path / "minutes"  # 本物の output_MeetingMinutes/ を見ない
+    rows = states(run_status.overview(transcripts, minutes))
     assert {k: v["状態"] for k, v in rows.items()} == {"a録音": "処理中", "b録音": "止まった", "c録音": "エラー", "d<b>&録音": "④待ち",
                                                      "i録音": "済"}  # ①〜③だけでは済にならない（REQ-U15）
     assert rows["a録音"]["工程"] == "② 話者分離" and rows["a録音"]["済んだ工程"] == "1 / 3"  # ④も数える
@@ -219,12 +220,12 @@ def test_T_U11_status_screen_and_command(transcripts, monkeypatch, capsys):
     assert rows["d<b>&録音"]["実行の回数"] == "2"
     assert rows["d<b>&録音"]["工程"] == "④ 議事録の作成" and rows["d<b>&録音"]["済んだ工程"] == "2 / 3"
     assert rows["i録音"]["済んだ工程"] == "2 / 2"
-    page = app.run_status_page(app.Places(transcripts=transcripts), app.View())
+    page = app.run_status_page(app.Places(transcripts=transcripts, minutes=minutes), app.View())
     for name, row in rows.items():
         assert app.esc(name) in page and f"st-{row['状態']}" in page
     assert "<div class=n>1</div><div class=l>④待ち</div>" in page  # 上の件数
     orig = run_status.overview
-    monkeypatch.setattr(run_status, "overview", lambda: orig(transcripts))
+    monkeypatch.setattr(run_status, "overview", lambda: orig(transcripts, minutes))
     monkeypatch.setattr(sys, "argv", ["run_status.py", "--all"])
     run_status.main()
     out = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
@@ -849,6 +850,16 @@ def test_T_U37_minutes_step_is_recorded(ready, monkeypatch):
     write_json(t / "20261210_定例" / "20261210_定例.status.json", {"runs": [first, stopped | {"process": me}]})
     assert new_meeting.busy(t) == []  # ④の実行中も、ほかの録音の①〜③は始められる
     assert "（R103）" in str(pytest.raises(ToolError, new_meeting.run_minutes, path, "sonnet", t, m).value)  # 同じ録音の④が動いている
+    assert "（R103）" in str(pytest.raises(ToolError, new_meeting.start, path, t).value)  # 同じ録音の①〜③も始めない
+    orphan = stopped | {"child": {"pid": 2**22 + 1, "started": 1}}  # 入口だけが止まり、Claude Code は最後まで動いた
+    orphan["steps"][-1]["start"] = "2026-12-14T09:55:00"
+    write_json(t / "20261210_定例" / "20261210_定例.status.json", {"runs": [first, orphan]})
+    word = m / "20261210_定例" / "20261210_定例_議事録.docx"
+    word.write_bytes(b"PK")
+    assert states(run_status.overview(t, m))["20261210_定例"]["状態"] == "済"  # Word ができていれば済
+    os.utime(word, (1, 1))
+    assert states(run_status.overview(t, m))["20261210_定例"]["状態"] == "止まった"  # Word が前のものなら止まった
+    assert run_status.RunStatus(t / "20261210_定例" / "20261210_定例").pipeline_run() == first  # ①〜③の判断は④の実行を見ない
     write_json(t / "20261210_定例" / "20261210_定例.status.json", {"runs": [first, stopped]})
     assert new_meeting.ready_for_minutes(new_meeting.status_of(path, t))  # 止まった④は、もう一度始められる
 

@@ -24,7 +24,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/21 00:35 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/21 01:12 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
 <li>版数：Ver1.37（2026/12/20。9章に、④議事録の作成も処理の記録に工程として残す REQ-R22 を追加し、10章の REQ-U15（④まで終わったものだけを「済」、①〜③だけのものは「④待ち」）と REQ-U25 を変更（GitHub Issue #109））</li>
 <li>前の版：Ver1.36（2026/12/20。18章 PR のレビューの段階（REQ-Z01〜Z07）を追加（GitHub Issue #112））</li>
 <li>前の版：Ver1.35（2026/12/20。15章に、評価の資料にも同じ決まりを当てる REQ-L05・L06 を追加し、15.1 を変更（GitHub Issue #103））</li>
@@ -1973,7 +1973,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-R22</td>
-<td>④議事録の作成も、①〜③と同じ記録（<code>.status.json</code>）に工程「④ 議事録の作成」として残す。④を始めるたびに実行を1つ足し、済んでいる①〜③の工程は前の記録を写して「前の結果を使う」とする。④の始めと終わりの時刻・使ったモデル・状態（処理中・済・失敗）を書き、失敗したときはエラーコードと文を残す（Claude Code が 0 以外で終わった、終わっても Word ができなかったときは A101、記録者が止めたときは R102）。④のプログラムが動かないまま「処理中」なら、①〜③と同じく止まった（R101）とする。④の実行は、①〜③の自動の再開（REQ-R17）の対象にしない（GitHub Issue #109）</td>
+<td>④議事録の作成も、①〜③と同じ記録（<code>.status.json</code>）に工程「④ 議事録の作成」として残す。④を始めるたびに実行を1つ足し、済んでいる①〜③の工程は前の記録を写して「前の結果を使う」とする。④の始めと終わりの時刻・使ったモデル・状態（処理中・済・失敗）を書き、失敗したときはエラーコードと文を残す（Claude Code が 0 以外で終わった、終わっても Word ができなかったときは A101、記録者が止めたときは R102）。④のプログラムが動かないまま「処理中」なら、①〜③と同じく止まった（R101）とする（④の入口だけが止まり、Claude Code が最後まで動いて Word を作っていれば「済」とする）。④の実行中は、同じ録音の①〜③も始めない。④の失敗は、①〜③の続きからの判断（何も変わっていなければ何もしない）に使わない。④の実行は、①〜③の自動の再開（REQ-R17）の対象にしない（GitHub Issue #109）</td>
 <td>2026/12/20</td>
 </tr>
 </tbody>
@@ -4390,8 +4390,10 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>④は、画面かコマンド（<code>new_meeting.py minutes</code>）から始めると、入口のプログラム（<code>new_meeting.py run-minutes &lt;ファイル名&gt; &lt;モデル&gt;</code>。人が打つコマンドではない）が裏で動き、その中で Claude Code を起動して、終わるまで待つ。</li>
 <li>入口は始めに、同じ録音の処理（一括実行か④）が動いていれば R103 で止める。動いていなければ <code>.status.json</code> に実行を1つ足す（<code>how</code> は「④議事録の作成」、<code>command</code> は空）。<code>steps</code> は、前の記録の④以外の工程を写して <code>reused</code> を付けたもの（<code>settings</code> もそのまま写すので、そのあと①〜③を続きから行っても、設定を比べられる）と、「④ 議事録の作成」（<code>state</code> は処理中、<code>settings</code> に使うモデル）。<code>process</code> は入口のプログラム、<code>child</code> は入口が起動した Claude Code（入口だけが止まっても、Claude Code が動いている間は「処理中」とし、二重に始めない）。モデルが選べない・Claude Code が見つからないなど、実行を足したあとに分かった誤りも、④の「失敗」として残す。</li>
 <li>Claude Code が 0 で終わり、<code>output_MeetingMinutes/&lt;名前&gt;/</code> の直下に、④を始めたあとにできた（更新された）Word があれば「済」。0 以外で終わったら、終了コードからコードを決め（<code>errors.code_of_exit</code>。Ctrl+C は R102、メモリ不足は S301、ほかは A101）、「失敗」とする。0 で終わっても Word ができていなければ A101 で「失敗」。どちらも実行の <code>error</code> にも残す。</li>
-<li>入口のプログラムが止まった（PC の停止など）ときは、①〜③と同じく <code>close_stopped</code> で R101 になる。<code>command</code> が空なので、自動の再開（<code>restart_stopped</code>）では④を始めない。続きからにするかの判断（<code>interrupted</code>）も④の実行を見ないので、そのあと①〜③を始めると、指定のとおり①から行う。もう一度④を始めると、④からやり直す。</li>
-<li>①〜③を始め直すと、新しい実行には④の工程がないので、録音ステータス確認は「④待ち」に戻る。</li>
+<li>入口のプログラムが止まった（PC の停止など）ときは、①〜③と同じく <code>close_stopped</code> で R101 になる。ただし、入口だけが止まって Claude Code（<code>child</code>）が最後まで動き、④を始めたあとにできた Word があれば、「済」とする（<code>run_status.made_word</code>）。<code>command</code> が空なので、自動の再開（<code>restart_stopped</code>）では④を始めない。続きからにするかの判断（<code>interrupted</code>）も④の実行を見ないので、そのあと①〜③を始めると、指定のとおり①から行う。もう一度④を始めると、④からやり直す。</li>
+<li>①〜③を始め直すと、新しい実行には④の工程がないので、録音ステータス確認は「④待ち」に戻る。④の実行中は、同じ録音の①〜③も R103 で始めない（<code>new_meeting.start</code>）。</li>
+<li>一括実行が「前回はエラーだったか」を見るとき（全部の工程が済んでいれば仕上げだけ行うか、①から始める理由の表示）は、④の実行を除いた最後の実行（<code>RunStatus.pipeline_run</code>）を見る。④の失敗は、①〜③をやり直しても直らないため。</li>
+<li>入口は、録音で①〜③が済んでいなければ（<code>ready_for_minutes</code>）、記録を書く前に A102 で止める。想定外の誤りでも、④を「処理中」のまま残さず、コード（<code>errors.code_of</code>）付きの「失敗」にする。</li>
 </ul>
 <h2>お知らせの窓（<code>errors.popup</code>）</h2>
 <ul>
@@ -7842,8 +7844,8 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>T-U37</td>
 <td>REQ-R22・U25・U15</td>
 <td>自動</td>
-<td>①〜③が済んだ記録のある録音で、④の入口（<code>run_minutes</code>）を、Claude Code を偽物に置き換えて動かす。偽物は (1) Word を作って 0 で終わる、(2) 1 で終わる、(3) 0 で終わるが Word を作らない。入口が動いている間の状態も見る。選べないモデルでも動かす。「処理中」の④の工程があり、動いているプログラムがない記録も作る。そのあとで①〜③の自動の再開の対象と、続きからにするかを見る。④の入口が動いている記録で、ほかの録音の①〜③を始められるか、同じ録音の④をもう一度始めるかを見る</td>
-<td>記録に実行が1つ足され、①〜③は前の記録を写して「前の結果を使う」になり、④の工程にモデルと始め・終わりの時刻が残る。前の実行の記録は変わらない。入口が動いている間は「処理中」。(1) は④が「済」で一覧も「済」、(2) と (3) は④が「失敗」で A101 が残り、一覧は「エラー」。選べないモデルは④の「失敗」（S103）として残る。プログラムのない「処理中」の④は「止まった」（R101）になり、自動の再開の対象にならず、①〜③を始め直しても続きからにならない。止まった④はもう一度始められる。④の実行中でも、ほかの録音の①〜③は止めない。同じ録音の④は R103 で始めない</td>
+<td>①〜③が済んだ記録のある録音で、④の入口（<code>run_minutes</code>）を、Claude Code を偽物に置き換えて動かす。偽物は (1) Word を作って 0 で終わる、(2) 1 で終わる、(3) 0 で終わるが Word を作らない。入口が動いている間の状態も見る。選べないモデルでも動かす。「処理中」の④の工程があり、動いているプログラムがない記録も作る。そのあとで①〜③の自動の再開の対象と、続きからにするかを見る。④の入口が動いている記録で、ほかの録音の①〜③を始められるか、同じ録音の④や①〜③をもう一度始めるかを見る。入口だけが止まり Claude Code が動いていた記録を、④を始めたあとの Word がある・ないで作る</td>
+<td>記録に実行が1つ足され、①〜③は前の記録を写して「前の結果を使う」になり、④の工程にモデルと始め・終わりの時刻が残る。前の実行の記録は変わらない。入口が動いている間は「処理中」。(1) は④が「済」で一覧も「済」、(2) と (3) は④が「失敗」で A101 が残り、一覧は「エラー」。選べないモデルは④の「失敗」（S103）として残る。プログラムのない「処理中」の④は「止まった」（R101）になり、自動の再開の対象にならず、①〜③を始め直しても続きからにならない。止まった④はもう一度始められる。④の実行中でも、ほかの録音の①〜③は止めない。同じ録音の④と①〜③は R103 で始めない。入口だけが止まった記録は、あとの Word があれば「済」、なければ「止まった」。①〜③の最後の実行は④の実行を除いて選ぶ</td>
 </tr>
 <tr>
 <td>T-U38</td>

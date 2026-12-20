@@ -247,7 +247,7 @@ def carry_out(steps: list[tuple], records: list[dict], status: RunStatus, stem: 
         started = datetime.now()
         t0 = time.time()
         print(f"[{started:%H:%M:%S}] {step_name} 開始", flush=True)
-        result = subprocess.run(cmd, cwd=ROOT, env=env)
+        result = subprocess.run(cmd, cwd=ROOT, env=env, check=False)
         elapsed = time.time() - t0
         report = read_or_empty(status.step_file)
         remove(status.step_file)
@@ -407,7 +407,7 @@ def run(args: argparse.Namespace, job: Job, status: RunStatus, how: str) -> None
     records, begin = start_point(args, job, stem, steps, status, timing, seconds, how)
     if begin == len(steps):
         print("すべての工程が済んでいて、設定も変わっていません。やり直すときは --from 1（2・3）を付けてください", flush=True)
-        if not status.runs[-1].get("error"):
+        if not status.pipeline_run().get("error"):  # ④の失敗は、①〜③をやり直しても直らないので見ない
             return
         status.start(how, records, "工程はすべて済んでいたので、仕上げだけを行った", command_of(args))
     keep_awake(True, values)
@@ -498,8 +498,8 @@ def note_fresh_start(resume: bool, status: RunStatus, before: dict, begin: int) 
     """やり直し・続きからでないときに、①から始める理由を知らせる。"""
     if resume and begin == 0:
         print("この録音には処理の記録がないので、①から始めます", flush=True)
-    elif status.steps() and status.runs[-1].get("error"):  # before には、再利用した①が入っていることがある
-        print(f"前回：{status.runs[-1]['error']['message']}（{status.runs[-1]['error']['code']}）"
+    elif status.steps() and (error := status.pipeline_run().get("error")):  # before には、再利用した①が入っていることがある
+        print(f"前回：{error['message']}（{error['code']}）"
               "。今回は①から始めます。続きから始めるには、止めてから --resume を付けて実行してください", flush=True)
 
 
@@ -577,7 +577,7 @@ def restart_stopped(parser: argparse.ArgumentParser) -> None:
         print(f"\n止まったままの録音を、続きから行います：{Path(command[0]).name}", flush=True)
         try:
             process(parser.parse_args([*command, "--resume"]), AUTO)
-        except (Exception, SystemExit) as e:
+        except (Exception, SystemExit) as e:  # noqa: BLE001  何で失敗しても、知らせてやめる（頼まれた録音は終わっている）
             error = as_tool_error(e)
             print(error, flush=True)
             popup(error)

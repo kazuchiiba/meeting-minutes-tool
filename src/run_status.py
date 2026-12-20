@@ -84,6 +84,7 @@ class RunStatus:
 
     def __init__(self, stem: Path, read_only: bool = False):
         """read_only なら記録を読むだけで、読めない記録も動かさず、例外をそのまま上げる（一覧を見るとき）。"""
+        self.name = Path(stem).name
         self.path = Path(f"{stem}.status.json")
         self.step_file = Path(f"{stem}.step.json")  # 動いている工程のプログラムが書く（errors.step_main）
         self.runs = []
@@ -136,12 +137,19 @@ class RunStatus:
         return (alive(last.get("process")) or alive(last.get("child"))  # child：④の入口が起動した Claude Code
                 or alive(read_or_empty(self.step_file).get("process")))
 
-    def close_stopped(self) -> None:
-        """「処理中」のまま動いているプログラムがない工程を、止まった（R101）とする。"""
+    def close_stopped(self, minutes: Path = MINUTES) -> None:
+        """「処理中」のまま動いているプログラムがない工程を、止まった（R101）とする。
+
+        ④の入口だけが止まり、Claude Code が最後まで動いて Word を作っていれば、④は済とする（minutes は議事録のフォルダ）。
+        """
         last = self.runs[-1] if self.runs else {}
         if not last or last.get("end") or self.running():
             return
         found = next((s for s in last["steps"] if s["state"] == RUNNING), None)
+        if found and found["step"] == MINUTES_STEP and "child" in last and made_word(minutes / self.name, found):
+            found.update(state=DONE, end=now())
+            last["end"] = found["end"]
+            return
         where = f"{found['step']} の途中で" if found else ""
         last["error"] = {"code": STOPPED, "message": f"前回、{where}処理が止まりました。続きから再開できます"}
         last["end"] = now()
@@ -152,6 +160,10 @@ class RunStatus:
             if "code" in note:  # 一括実行が止まったあとに、工程が別の理由で失敗した
                 last["error"] = {k: note[k] for k in ("code", "message", "notify") if k in note}
             found.update(state=FAILED, **last["error"])
+
+    def pipeline_run(self) -> dict:
+        """①〜③の一括実行の、最後の実行（④の実行を除く）。なければ空。"""
+        return next((run for run in reversed(self.runs) if run.get("how") != MINUTES_RUN), {})
 
     def interrupted(self) -> str | None:
         """再開するだけで直る止まり方（R101・R102）をしたままなら、そのコード。そのあとの、工程を始める前の失敗は数えない。"""
@@ -193,7 +205,7 @@ def show(status: RunStatus) -> None:
 
 def ready_for_minutes(status: RunStatus) -> bool:
     """①〜③の最後の実行が、エラーなく全工程済んでいて、何も動いていないか。④が済んだ・失敗した・止まったものも、④だけをやり直せる。"""
-    last = next((run for run in reversed(status.runs) if run["how"] != MINUTES_RUN), {})
+    last = status.pipeline_run()
     return (bool(last.get("steps")) and not last.get("error") and all(s["state"] == DONE for s in last["steps"])
             and not status.running())
 
@@ -201,6 +213,14 @@ def ready_for_minutes(status: RunStatus) -> bool:
 def newest_word(folder: Path) -> float:
     """会議のフォルダの直下の Word の、いちばん新しい更新時刻（なければ 0）。Word が開いている間にできる ~$ のファイルは除く。"""
     return max((w.stat().st_mtime for w in folder.glob("*.docx") if not w.name.startswith("~$")), default=0.0) if folder.is_dir() else 0.0
+
+
+def made_word(folder: Path, step: dict) -> bool:
+    """その工程を始めたあとにできた Word があるか（④の入口が止まったときに、Claude Code が作り終えたかを見る）。"""
+    try:
+        return newest_word(folder) > datetime.fromisoformat(step["start"]).timestamp()
+    except (KeyError, ValueError):
+        return False
 
 
 def word_after(folder: Path, steps: list[dict]) -> bool:
@@ -227,7 +247,7 @@ def summary(name: str, status: RunStatus | None, minutes: Path = MINUTES) -> dic
         return row | {"状態": "記録なし"}
     running = status.running()
     if not running:
-        status.close_stopped()  # 見るだけで、ファイルは書き換えない
+        status.close_stopped(minutes)  # 見るだけで、ファイルは書き換えない
     steps, last = status.steps(), status.runs[-1]
     error = last.get("error") or {}
     current = next((s for s in steps if s["state"] in (RUNNING, FAILED)), steps[-1] if steps else {})
