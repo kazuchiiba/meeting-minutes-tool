@@ -1,18 +1,22 @@
-"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08）。"""
+"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18）。"""
 
 import re
+import shutil
 import sys
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
 import pytest
+from openpyxl import load_workbook
 
 import app
 import app_screens
 import records
 import run_status
+import setting
 from app_screens import ADMIN, ROLES, SCREENS, USER
 from archive import INFO_FILE, write_json
 
@@ -143,22 +147,22 @@ def snapshot(root: Path) -> dict:
 
 
 def test_T_U07_home_with_nothing_or_samples_and_reads_only(tmp_path, archive_root):
-    assert "保管されている会議はありません" in app.home(app.Places(archive=tmp_path / "ない"))
+    assert "保管されている会議はありません" in app.home(app.Places(archive=tmp_path / "ない"), app.View())
     empty = tmp_path / "空"
     empty.mkdir()
-    assert "保管されている会議はありません" in app.home(app.Places(archive=empty))
+    assert "保管されている会議はありません" in app.home(app.Places(archive=empty), app.View())
     sample = tmp_path / "サンプルだけ"
     add_meeting(sample, "_sample_会議体", "20260105_サンプルの週次定例")
-    assert "保管されている会議はありません" in app.home(app.Places(archive=sample))
+    assert "保管されている会議はありません" in app.home(app.Places(archive=sample), app.View())
     before = snapshot(archive_root)
-    app.home(app.Places(archive=archive_root))
+    app.home(app.Places(archive=archive_root), app.View())
     assert snapshot(archive_root) == before
 
 
 def test_T_U08_text_is_escaped(tmp_path):
     root = tmp_path / "MeetingMinutesFiles"
     add_meeting(root, "A&B", "20261201_x", 会議名="<script>alert(1)</script>")
-    page = app.home(app.Places(archive=root))
+    page = app.home(app.Places(archive=root), app.View())
     assert "<script>" not in page
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in page and "A&amp;B" in page
 
@@ -201,7 +205,7 @@ def test_T_U11_status_screen_and_command(transcripts, monkeypatch, capsys):
     assert rows["a録音"]["工程"] == "② 話者分離" and rows["a録音"]["済んだ工程"] == "1 / 2"
     assert "U202" in rows["c録音"]["理由"] and rows["c録音"]["知らせる相手"] == "ユーザー"
     assert rows["d<b>&録音"]["実行の回数"] == "2"
-    page = app.run_status_page(app.Places(transcripts=transcripts))
+    page = app.run_status_page(app.Places(transcripts=transcripts), app.View())
     for name, row in rows.items():
         assert app.esc(name) in page and f"st-{row['状態']}" in page
     orig = run_status.overview
@@ -222,9 +226,9 @@ def test_T_U12_broken_or_missing_records_are_left_alone(transcripts):
     rows = states(run_status.overview(transcripts))
     assert rows["e録音"]["状態"] == rows["g録音"]["状態"] == run_status.UNREADABLE and "f録音" not in rows
     assert rows["h録音"]["状態"] == "エラー" and "S301" in rows["h録音"]["理由"]
-    assert app.run_status_page(app.Places(transcripts=transcripts))
+    assert app.run_status_page(app.Places(transcripts=transcripts), app.View())
     assert snapshot(transcripts) == before
-    assert "ありません" in app.run_status_page(app.Places(transcripts=transcripts / "ない"))
+    assert "ありません" in app.run_status_page(app.Places(transcripts=transcripts / "ない"), app.View())
 
 
 def test_T_U13_records_screen_and_command(tmp_path, monkeypatch, capsys):
@@ -235,6 +239,7 @@ def test_T_U13_records_screen_and_command(tmp_path, monkeypatch, capsys):
     write_json(t / "x" / "x.meta.json", {"suspect": {"marked": 4, "omitted": 1}, "gap_fill": {"segments_from_refill": 7}})
     write_json(m / "x" / "evidence_log" / "x_議事録.evidence.json", {"coverage": 0.812, "ungrounded_ratio": 0.05})
     write_json(t / "y" / "y.meta.json", {"suspect": {"marked": 0, "omitted": 0}})
+    write_json(t / "w" / "w.meta.json", {"suspect": None, "gap_fill": None})
     write_json(t / "z" / "z.timing.json", {"steps": [{"step": "① 文字起こし", "start": "2026-12-02T10:00:00", "elapsed_min": None}, "壊れた行"]})
     before = snapshot(tmp_path)
     rows = states(records.records(t, m))
@@ -243,8 +248,9 @@ def test_T_U13_records_screen_and_command(tmp_path, monkeypatch, capsys):
     assert (x["作られた文の印"], x["議事録に渡さなかった文"], x["補った文"]) == ("4", "1", "7")
     assert (x["拾えている割合"], x["根拠のない行の割合"]) == ("81%", "5%")
     assert rows["z"]["① 文字起こし"] == "" and rows["z"]["日時"] == "2026-12-02T10:00:00"
+    assert rows["w"]["作られた文の印"] == rows["w"]["補った文"] == ""
     assert y["① 文字起こし"] == "" and y["合計（分）"] == "" and y["拾えている割合"] == "" and y["作られた文の印"] == "0"
-    page = app.records_page(app.Places(transcripts=t, minutes=m))
+    page = app.records_page(app.Places(transcripts=t, minutes=m), app.View())
     assert "123.7" in page and "81%" in page
     orig = records.records
     monkeypatch.setattr(records, "records", lambda: orig(t, m))
@@ -255,7 +261,120 @@ def test_T_U13_records_screen_and_command(tmp_path, monkeypatch, capsys):
 
 
 def test_T_U14_status_and_records_escape_text(transcripts, tmp_path):
-    page = app.run_status_page(app.Places(transcripts=transcripts))
+    page = app.run_status_page(app.Places(transcripts=transcripts), app.View())
     assert "<b>&" not in page and "d&lt;b&gt;&amp;録音" in page
     write_json(tmp_path / "t2" / "<i>" / "<i>.meta.json", {})
-    assert "&lt;i&gt;" in app.records_page(app.Places(transcripts=tmp_path / "t2", minutes=tmp_path / "m2"))
+    assert "&lt;i&gt;" in app.records_page(app.Places(transcripts=tmp_path / "t2", minutes=tmp_path / "m2"), app.View())
+
+
+@pytest.fixture
+def setting_copy(tmp_path):
+    """リポジトリの setting.xlsx を一時フォルダに写したもの（リポジトリの方は変えない）。"""
+    path = tmp_path / "setting" / "setting.xlsx"
+    path.parent.mkdir()
+    shutil.copy2(setting.SETTING, path)
+    return path
+
+
+def settings_form(path: Path, **changes) -> dict:
+    """設定の画面が送るフォーム（今の値のまま、changes だけ変える）。"""
+    form = {r["キー"]: "" if r["設定値"] is None else str(r["設定値"]) for r in setting.items(path) if r["キー"] not in setting.PRIVATE}
+    return form | changes
+
+
+def cells(path: Path) -> dict:
+    wb = load_workbook(path)
+    out = {(ws.title, c.coordinate): c.value for ws in wb.worksheets for row in ws.iter_rows() for c in row}
+    wb.close()
+    return out
+
+
+def test_T_U15_settings_screen_and_command_save(setting_copy, monkeypatch, capsys):
+    places = app.Places(setting=setting_copy)
+    page = app.settings_page(places, app.View("tok", ADMIN, "settings"))
+    assert "name='gap_merge_sec'" in page and "<select name='diar_enabled'>" in page and "<h2>抜けの補完</h2>" in page
+    assert not any(f"name='{k}'" in page for k in setting.PRIVATE)
+    notice, error = app.submit(places, "settings", settings_form(setting_copy, gap_merge_sec="2", diar_enabled="する", gap_pad_sec=""))
+    assert not error and "保存しました" in notice
+    values = setting.load(setting_copy)
+    assert (values["gap_merge_sec"], values["diar_enabled"], values["gap_pad_sec"]) == (2, "する", setting.DEFAULTS["gap_pad_sec"])
+    backups = list((setting_copy.parent / "old").glob("setting_*.xlsx"))
+    assert len(backups) == 1 and setting.load(backups[0])["diar_enabled"] == "しない"
+    monkeypatch.setattr(setting, "SETTING", setting_copy)
+    setting.cli(["set", "gap_min_span_sec", "4", "diar_enabled", ""])
+    assert "保存しました" in capsys.readouterr().out
+    values = setting.load(setting_copy)
+    assert values["gap_min_span_sec"] == 4 and values["diar_enabled"] == setting.DEFAULTS["diar_enabled"]
+    assert len(list((setting_copy.parent / "old").glob("setting_*.xlsx"))) == 2
+    setting.cli(["show"])
+    shown = {line.split("\t")[1]: line.split("\t")[3] for line in capsys.readouterr().out.splitlines()}
+    assert shown["gap_min_span_sec"] == "4" and shown["diar_enabled"] == ""
+
+
+@pytest.mark.parametrize("changes, code", [
+    ({"gap_merge_sec": "99"}, "S101"), ({"diar_enabled": "たぶん"}, "S101"), ({"whisper_beam_size": "2.5"}, "S101"),
+    ({"diar_min_cluster_size": "1"}, "S101"), ({"diar_model": "9.9"}, "S102"), ({"review_model": "ないモデル"}, "S103"),
+    ({"gap_merge_sec": "2", "gap_pad_sec": "9"}, "S101")])
+def test_T_U16_wrong_values_change_nothing(setting_copy, monkeypatch, changes, code):
+    places = app.Places(setting=setting_copy)
+    before = snapshot(setting_copy.parent)
+    notice, error = app.submit(places, "settings", settings_form(setting_copy, **changes))
+    assert not notice and "保存しませんでした" in error and f"（{code}）" in error
+    monkeypatch.setattr(setting, "SETTING", setting_copy)
+    with pytest.raises(setting.ToolError) as e:
+        setting.cli(["set", *[x for kv in changes.items() for x in kv]])
+    assert e.value.error_code == code
+    with pytest.raises(setting.ToolError):
+        setting.save({"ない項目": "1"}, setting_copy)
+    with pytest.raises(setting.ToolError):
+        setting.save({"gap_merge_sec": "2"}, setting_copy.parent / "ない.xlsx")
+    assert snapshot(setting_copy.parent) == before
+
+
+def test_T_U17_only_changed_cells_are_written(setting_copy):
+    before = cells(setting_copy)
+    setting.save({"coverage_threshold": "0.6"}, setting_copy)
+    after = cells(setting_copy)
+    changed = {k for k in before if before[k] != after.get(k)}
+    assert len(changed) == 1 and after[changed.pop()] == 0.6 and set(after) == set(before)
+    kept = snapshot(setting_copy.parent)
+    assert setting.save({"coverage_threshold": "0.6", "gap_pad_sec": str(setting.load(setting_copy)["gap_pad_sec"])}, setting_copy) is None
+    assert app.submit(app.Places(setting=setting_copy), "settings", settings_form(setting_copy)) == ("変わる値はありませんでした。", "")
+    assert snapshot(setting_copy.parent) == kept
+
+
+def post(url: str, form: dict) -> tuple[int, str]:
+    data = urllib.parse.urlencode(form).encode()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url.partition("?")[0], data=data)) as r:
+            return r.status, r.read().decode()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read().decode()
+
+
+def test_T_U18_notice_screens_save_only_their_own_address(setting_copy, tmp_path):
+    server, url = app.make_server(app.Places(archive=tmp_path / "なし", setting=setting_copy))
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+    try:
+        token = url.partition("t=")[2]
+        code, page = get(f"{url}&r={USER}&p=user_notice")
+        assert code == 200 and "name=mail" in page and "メールは送りません" in page
+        code, page = post(url, {"t": token, "r": USER, "p": "user_notice", "mail": "a@example.com, b@example.jp"})
+        assert code == 200 and "保存しました" in page
+        values = setting.load(setting_copy)
+        assert values["notify_user_mail"] == "a@example.com, b@example.jp" and values["notify_admin_mail"] == ""
+        assert setting.mails("notify_user_mail", values) == ["a@example.com", "b@example.jp"]
+        code, page = post(url, {"t": token, "r": ADMIN, "p": "admin_notice", "mail": "管理者"})
+        assert code == 200 and "保存しませんでした" in page and setting.load(setting_copy)["notify_admin_mail"] == ""
+        assert "保存しました" in post(url, {"t": token, "r": ADMIN, "p": "admin_notice", "mail": "admin@example.com"})[1]
+        values = setting.load(setting_copy)
+        assert values["notify_admin_mail"] == "admin@example.com" and values["notify_user_mail"] == "a@example.com, b@example.jp"
+        before = snapshot(setting_copy.parent)
+        for form in ({"t": "wrong", "r": ADMIN, "p": "admin_notice", "mail": "x@example.com"},
+                     {"t": token, "r": USER, "p": "admin_notice", "mail": "x@example.com"},
+                     {"t": token, "r": USER, "p": "home", "mail": "x@example.com"}):
+            assert post(url, form)[0] == 404
+        assert snapshot(setting_copy.parent) == before
+    finally:
+        server.shutdown()
+        server.server_close()

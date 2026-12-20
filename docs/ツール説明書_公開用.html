@@ -24,10 +24,11 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 05:20 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 05:24 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
 <li>版数：Ver1.24（2026/12/20。1章の REQ-E08 に、ブランチ保護で「すべてのチェック」の合格と、main の最新の取り込みを必須にしたことを書いた（GitHub Issue #49））</li>
 <li>前の版：Ver1.23（2026/12/20。11章 人が読む説明書（REQ-J01〜J07）を追加し、説明書を手元用と公開用の2つに分けた（GitHub Issue #18））</li>
 <li>前の版：Ver1.22（2026/12/20。4.1 で、声の照合の精度を測る Issue を GitHub Issue #3 から #86 に付け替えた。Ver1.18〜1.21 は、レビュー待ちの統合アプリの PR が使っているため飛ばした）</li>
+<li>前の版：Ver1.19（2026/12/14。10章に、設定と通知先の画面（REQ-U17・U18）と議事録のテンプレートの画面（REQ-U19。未実装）を追加し、REQ-U08・U13 と表 U-1 を変更（GitHub Issue #71））</li>
 <li>前の版：Ver1.18（2026/12/14。10章に、録音ステータス確認と処理の記録と精度の画面（REQ-U15・U16）を追加し、表 U-1 の状態を更新（GitHub Issue #71））</li>
 <li>前の版：Ver1.17（2026/12/14。表 M-7 に、約束ごとの要件・Alloy の検査・Lean の約束の対応と P11・P12 を追加し、対応を自動で確かめる REQ-M81 を追加。決定台帳の処理と採点役を、REQ-M14・M15・M19・M20・M24 の決まりに合わせた（REQ-M25・M26・M29・M74〜M78 を変更。GitHub Issue #76））</li>
 <li>前の版：Ver1.16（2026/12/14。10章 統合アプリケーション（REQ-U01〜U14）を追加し、最初の範囲（画面の土台・作成中の画面・ホーム）を実装（GitHub Issue #71））</li>
@@ -2192,7 +2193,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </table>
 <p>4つ目の分類 R を設けることは、2026/12/14 に記録者が決めた。</p>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）を実装した。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U09〜U14 は未実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
+<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）と、設定と通知先の画面（REQ-U17・U18）を実装した。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U09〜U12・U14・U19 は未実装。REQ-U13 は通知先の登録だけ実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
 <p>ツールの機能を1つのアプリケーションの画面から使えるようにする。機能は今までどおり単独でも（コマンドからも）動き、アプリはそれを呼ぶ入口にする。機能は次の3つの機能群に分ける：議事録を作る機能、会議情報から正しい情報を取り出す機能、ツール全体を正しい状態に維持管理する機能。</p>
 <table>
 <thead>
@@ -2266,8 +2267,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-U08</td>
-<td>アプリは中身（会議の内容・氏名・声）を外に送らない。アプリが作るファイルは、GitHub に上げない置き場（保管場所の中身・<code>private/</code>）にだけ置く</td>
-<td>2026/12/14</td>
+<td>アプリは中身（会議の内容・氏名・声）を外に送らない。アプリが作るファイルは、GitHub に上げない置き場（保管場所の中身・<code>private/</code>・<code>setting/old/</code>）にだけ置く。設定の画面は <code>setting/setting.xlsx</code> を書き換えるが、通知メールの宛先は GitHub に上げるときに空欄にする（REQ-R21）</td>
+<td>2026/12/14（変更）</td>
 </tr>
 <tr>
 <td>REQ-U09</td>
@@ -2291,7 +2292,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-U13</td>
-<td>エラーは、ユーザーが直すものと管理者が直すものを、それぞれの画面にポップアップで、エラーコードと対応の案内を付けて出す。通知のメールの宛先は、ユーザー用と管理者用をそれぞれの画面で登録する。メールには会議の中身を入れない。未実装（エラーコードは9章）</td>
+<td>エラーは、ユーザーが直すものと管理者が直すものを、それぞれの画面にポップアップで、エラーコードと対応の案内を付けて出す。通知のメールの宛先は、ユーザー用と管理者用をそれぞれの画面で登録する（REQ-U18。実装済み）。メールには会議の中身を入れない。ポップアップとメールの送信は未実装（エラーコードは9章）</td>
 <td>2026/12/14</td>
 </tr>
 <tr>
@@ -2302,6 +2303,21 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>REQ-U16</td>
 <td>処理の記録と精度の画面に、録音ごとの記録を一覧にする。工程ごとの処理時間（分）と合計、作られた文の印の数と議事録に渡さなかった数、抜けの補完で補った文の数、議事録の採点（拾えている割合・根拠の見つからない行の割合）。記録がない値は空欄にする。画面とコマンドは同じ関数を使い、記録を書き換えない。設定を変えた前と後の比べ方は、あとで足す</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U17</td>
+<td>設定の画面に、<code>setting.xlsx</code> の項目をシートごとに、項目の名前・今の値・入力できる値・説明と並べ、画面で変えられるようにする。選ぶ項目は選べる値から選び、空欄は既定値にする。保存の前に、処理で読むときと同じ確かめ方で全部の項目を確かめ、1つでも外れていれば何も書かずに理由（コード付き）を出す。書く前に、今の Excel を <code>setting/old/</code> に日時付きの名前で写す。Excel のほかのセル（説明・書式・ほかのシート）は変えない。通知先の項目はこの画面に出さない。コマンド（<code>setting.py show</code>・<code>set</code>）でも同じ関数で変えられる</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U18</td>
+<td>ユーザーの通知先と管理者の通知先の画面で、それぞれの通知メールの宛先（9章の REQ-R21 の2つの項目）を登録する。複数は「,」か「、」で区切る。メールアドレスの形でない値は保存しない。保存の仕方は REQ-U17 と同じ。メールの送信とテスト送信は、送り方が決まってから足す</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U19</td>
+<td>議事録のテンプレートの画面（管理者）で、会社や会議体ごとに違う議事録の Word のテンプレートを登録・差し替え・論理削除し、会議体ごとに使うテンプレートを選べるようにする。登録するときに、ツールが書き込む表・見出し・段落の書式があるかを確かめ、足りなければ登録しない。登録したテンプレートは手元だけに置き、GitHub に上げない。今の共通のひな形（<code>.claude/skills/minutes/assets/template_hearing.docx</code>。仮の文字だけで、社名などは入っていない）は既定として残す。未実装</td>
 <td>2026/12/14</td>
 </tr>
 <tr>
@@ -2332,7 +2348,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>ユーザー</td>
 <td>共通</td>
 <td>ユーザーの通知先</td>
-<td>作成中</td>
+<td>実装済み</td>
 </tr>
 <tr>
 <td>ユーザー</td>
@@ -2386,7 +2402,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>システム管理者</td>
 <td>維持管理する</td>
 <td>設定</td>
-<td>作成中</td>
+<td>実装済み</td>
 </tr>
 <tr>
 <td>システム管理者</td>
@@ -2398,6 +2414,12 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>システム管理者</td>
 <td>維持管理する</td>
 <td>管理者の通知先</td>
+<td>実装済み</td>
+</tr>
+<tr>
+<td>システム管理者</td>
+<td>維持管理する</td>
+<td>議事録のテンプレート</td>
 <td>作成中</td>
 </tr>
 </tbody>
@@ -4050,9 +4072,9 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details><details id="spec-統合アプリケーション" class="doc"><summary>仕様書：統合アプリケーション</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-U01〜U08・U15・U16（<a href="#requirements">要件定義書</a> 10章）。REQ-U09〜U14 は未実装（画面ができたときにこの仕様書に足す）</li>
-<li>対象のコード：<code>src/app.py</code>（画面のサーバーとコマンド）、<code>src/app_screens.py</code>（画面の一覧）、<code>src/archive.py</code> の <code>meeting_list</code>（ホームの会議の一覧）、<code>src/run_status.py</code> の <code>overview</code>（録音ステータス確認）、<code>src/records.py</code>（処理の記録と精度）</li>
-<li>テスト：T-U01〜T-U14（<a href="#tests">テスト指示書</a> 10章）、テストコード <code>tests/test_app.py</code></li>
+<li>満たす要件：REQ-U01〜U08・U15〜U18、REQ-U13 のうち通知先の登録（<a href="#requirements">要件定義書</a> 10章）。REQ-U09〜U12・U14・U19 は未実装（画面ができたときにこの仕様書に足す）</li>
+<li>対象のコード：<code>src/app.py</code>（画面のサーバーとコマンド）、<code>src/app_screens.py</code>（画面の一覧）、<code>src/archive.py</code> の <code>meeting_list</code>（ホームの会議の一覧）、<code>src/run_status.py</code> の <code>overview</code>（録音ステータス確認）、<code>src/records.py</code>（処理の記録と精度）、<code>src/setting.py</code> の <code>items</code>・<code>validate</code>・<code>save</code>（設定と通知先）</li>
+<li>テスト：T-U01〜T-U19（<a href="#tests">テスト指示書</a> 10章）、テストコード <code>tests/test_app.py</code></li>
 </ul>
 <h2>作り</h2>
 <pre><code>画面（ブラウザ）──┐
@@ -4093,6 +4115,10 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td><code>/?t=&lt;合言葉&gt;&amp;r=&lt;役割&gt;&amp;p=&lt;画面の ID&gt;</code></td>
 <td>その画面。ID がないときや、その役割の画面でないときは、その役割の最初の画面</td>
 </tr>
+<tr>
+<td><code>POST /</code>（フォームに <code>t</code>・<code>r</code>・<code>p</code>）</td>
+<td>保存する画面（<code>app.ACTIONS</code> にある画面）の保存。合言葉が違う・その役割の画面でない・保存しない画面なら 404 で、何も書かない</td>
+</tr>
 </tbody>
 </table>
 <h2>作成中の画面（REQ-U04）</h2>
@@ -4100,7 +4126,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <h2>ホーム（REQ-U06）</h2>
 <p>保管場所（<code>MeetingMinutesFiles/</code>）の会議を、日付の順に一覧にする。列は、会議体・日付・会議名・会議の区分・会議パターン・参加者・議事録（Word があるか）。保管場所がないとき、会議がないときは「保管されている会議はありません」と出す。サンプル・ひな形は出さない（<code>archive.meetings</code> と同じ）。</p>
 <h2>画面が読む場所</h2>
-<p><code>app.Places</code>（保管場所・<code>transcripts/</code>・<code>output_MeetingMinutes/</code>）にまとめ、画面の中身を作る関数に渡す。テストでは一時フォルダに差し替える。表は <code>app.table</code>（列の名前と、セルの見せ方）で作る。</p>
+<p><code>app.Places</code>（保管場所・<code>transcripts/</code>・<code>output_MeetingMinutes/</code>・<code>setting/setting.xlsx</code>）にまとめ、画面の中身を作る関数に渡す。テストでは一時フォルダに差し替える。表は <code>app.table</code>（列の名前と、セルの見せ方。既定は文字をそのまま出す）で作る。フォームの合言葉・役割・画面の ID と、保存した結果の知らせは <code>app.View</code> で渡す。</p>
 <h2>録音ステータス確認（REQ-U15）</h2>
 <ul>
 <li><code>run_status.overview</code> が、<code>transcripts/*/*.status.json</code> を1件ずつ <code>RunStatus.peek</code>（読むだけ。読めない記録も <code>old/</code> に動かさない）で読み、<code>run_status.summary</code> で1行にする。</li>
@@ -4115,6 +4141,24 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <li>列：録音・日時・①〜④の処理時間（<code>.timing.json</code> の、工程の名前の頭の番号が同じものの <code>elapsed_min</code> の合計）・合計（分）・作られた文の印（<code>.meta.json</code> の <code>suspect.marked</code>）・議事録に渡さなかった文（<code>suspect.omitted</code>）・補った文（<code>gap_fill.segments_from_refill</code>）・拾えている割合（<code>output_MeetingMinutes/&lt;名前&gt;/evidence_log/&lt;名前&gt;_議事録.evidence.json</code> の <code>coverage</code>）・根拠のない行の割合（<code>ungrounded_ratio</code>）。ない値は空欄。</li>
 <li>コマンド：<code>records.py</code>（同じ関数、同じ列をタブ区切りで出す）。</li>
 </ul>
+<h2>設定（REQ-U17）</h2>
+<ul>
+<li><code>setting.items</code> が、<code>setting.xlsx</code> の「キー」「設定値」の列があるシートの行を、シートの順に返す。画面はシートごとに表にし、通知先の2項目（<code>setting.PRIVATE</code>）は出さない。</li>
+<li>入力欄：選ぶ項目（<code>setting.CHOICES</code>）は、選べる値と「（既定値：…）」（空欄）から選ぶ。ほかは文字で入れ、空欄なら既定値。</li>
+<li>保存は <code>setting.save</code>。次の順に行う。
+  1. 設定にない項目・Excel に行のない項目があれば止める（S101）。
+  2. 画面の文字を、Excel に書く値にする（数の項目は範囲を確かめて数に。空は None）。画面からは、設定の画面なら通知先以外の項目、通知先の画面ならその宛先だけを渡す（<code>app.ACTIONS</code>）。今の値と同じ項目は除き、変わる値がなければ何もしない。
+  3. 今の設定に変える値を重ね、<code>setting.validate</code> で全部の項目を、処理で読むときと同じ関数（<code>number</code>・<code>choice</code>・<code>text</code>・<code>mails</code>・<code>min_cluster_size</code>・<code>diar_model</code>・<code>review_agent</code>・<code>section_writer</code>）で確かめる。外れていれば止める（S101〜S103）。ここまで何も書かない。
+  4. 今の Excel を <code>setting/old/setting_&lt;年月日-時分秒&gt;.xlsx</code> に写す（同じ秒なら末尾に番号）。
+  5. openpyxl で開き、変える項目の「設定値」のセルだけを書き、一時ファイルに保存してから置き換える（OneDrive などが使っているときは <code>paths.patiently</code> で少し待ってやり直す）。それでも書けなければ（Excel で開いているなど）U305。</li>
+<li>コマンド：<code>setting.py show</code>（同じ一覧をタブ区切り）、<code>setting.py set キー 値 [キー 値 ...]</code>（同じ <code>save</code>。値を <code>""</code> にすると既定値）。</li>
+</ul>
+<h2>通知先（REQ-U18）</h2>
+<ul>
+<li>ユーザーの通知先は <code>notify_user_mail</code>、管理者の通知先は <code>notify_admin_mail</code> を、それぞれの画面で変える（<code>app.NOTICES</code>）。保存は設定と同じ <code>setting.save</code>。</li>
+<li>宛先は「,」か「、」で区切って複数書ける。<code>setting.mails</code> が、1つずつメールアドレスの形（<code>名前@ドメイン.なにか</code>）かを確かめる。</li>
+<li>今は登録だけで、メールは送らない。GitHub に上げるときは、公開用コピーの書き出しで空欄になる（REQ-R21）。</li>
+</ul>
 <h2>文字の出し方（REQ-U07）</h2>
 <p>画面に出す文字は、すべて <code>html.escape</code> を通す。</p>
 <h2>コマンド（REQ-U02）</h2>
@@ -4124,9 +4168,11 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 .venv/Scripts/python src/app.py screens    # 画面の一覧（作成中かどうかを含む）を出す
 .venv/Scripts/python src/run_status.py --all  # 録音ステータス確認と同じ一覧
 .venv/Scripts/python src/records.py        # 処理の記録と精度と同じ一覧
+.venv/Scripts/python src/setting.py show   # 設定の画面と同じ一覧
+.venv/Scripts/python src/setting.py set キー 値  # 設定・通知先の画面と同じ保存
 </code></pre>
 <h2>置き場所（REQ-U08）</h2>
-<p>今の範囲のアプリは、ファイルを作らない。外に送る処理はない（ブラウザとの通信は <code>127.0.0.1</code> の中だけ）。</p></div></details><details id="spec-話者分離のモデルの選択" class="doc"><summary>仕様書：話者分離のモデルの選択</summary><div class="doc-body"><ul>
+<p>アプリが書くのは、設定と通知先の保存（<code>setting/setting.xlsx</code> と、前の Excel を写す <code>setting/old/</code>）だけ。<code>setting/old/</code> は公開用コピーの許可リストにないので GitHub に上がらない。外に送る処理はない（ブラウザとの通信は <code>127.0.0.1</code> の中だけ）。</p></div></details><details id="spec-話者分離のモデルの選択" class="doc"><summary>仕様書：話者分離のモデルの選択</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-D01〜D06（<a href="#requirements">要件定義書</a> 5章）</li>
 <li>対象のコード：<code>src/setting.py</code>、<code>src/run_pipeline.py</code>、<code>src/diarize.py</code>、<code>src/diar_timing.py</code></li>
 <li>テスト：T-D01〜T-D07（<a href="#tests">テスト指示書</a> 5章）、<code>tests/test_diar_model.py</code></li>
@@ -4450,6 +4496,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
 <li>版数：Ver1.23（2026/12/20。1章の T-E12 の合格の条件に、必須のチェックとブランチを最新にすることを足した（GitHub Issue #49））</li>
 <li>前の版：Ver1.22（2026/12/20。11章に人が読む説明書の T-J01〜T-J07 を追加（GitHub Issue #18）。Ver1.18〜1.21 は、レビュー待ちの統合アプリの PR が使っているため飛ばした）</li>
+<li>前の版：Ver1.19（2026/12/14。10章に T-U15〜T-U19 を追加し、T-U09 を変更（GitHub Issue #71））</li>
 <li>前の版：Ver1.18（2026/12/14。10章に T-U11〜T-U14 を追加（GitHub Issue #71））</li>
 <li>前の版：Ver1.17（2026/12/14。2章に、約束の対応表の T-M89・T-M90 を追加し、T-M25・T-M29・T-M30・T-M74〜T-M78 を変更（GitHub Issue #76））</li>
 <li>前の版：Ver1.16（2026/12/14。10章に統合アプリケーションの T-U01〜T-U10 を追加（GitHub Issue #71））</li>
@@ -5939,7 +5986,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tbody>
 </table>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08・T-U11〜T-U14）。REQ-U09〜U14 は未実装のため、画面ができたときにテスト項目を足す。</p>
+<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08・T-U11〜T-U18）。REQ-U09〜U12・U14・U19 と、REQ-U13 のポップアップとメールの送信は未実装のため、できたときにテスト項目を足す。設定を変えるテストは、一時フォルダに写した <code>setting.xlsx</code> を使い、リポジトリの <code>setting/setting.xlsx</code> は変えない。</p>
 <table>
 <thead>
 <tr>
@@ -6011,8 +6058,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>T-U09</td>
 <td>REQ-U08</td>
 <td>Agent</td>
-<td><code>src/app.py</code>・<code>src/app_screens.py</code> を読む</td>
-<td>外の宛先に送る処理がない。ファイルを書く処理がない</td>
+<td><code>src/app.py</code>・<code>src/app_screens.py</code> と、画面から呼ぶ <code>setting.save</code> を読む</td>
+<td>外の宛先に送る処理がない。ファイルを書くのは設定の保存（<code>setting/setting.xlsx</code> と <code>setting/old/</code>）だけ</td>
 </tr>
 <tr>
 <td>T-U10</td>
@@ -6039,7 +6086,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>T-U13</td>
 <td>REQ-U16</td>
 <td>自動</td>
-<td>一時フォルダに、処理時間・作られた文の印・補った文・採点の記録がそろった録音と、一部しかない録音、処理時間が空や壊れた行の録音を作り、画面とコマンドの <code>records.py</code> で一覧を出す</td>
+<td>一時フォルダに、処理時間・作られた文の印・補った文・採点の記録がそろった録音と、一部しかない録音、処理時間が空や壊れた行の録音、印と補完の記録が空（null）の録音を作り、画面とコマンドの <code>records.py</code> で一覧を出す</td>
 <td>値が記録どおりに出る。記録がない値は空欄で、止まらない。画面とコマンドで同じ値。ファイルは変わっていない</td>
 </tr>
 <tr>
@@ -6048,6 +6095,41 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>自動</td>
 <td>録音の名前に <code>&lt;b&gt;</code> や <code>&amp;</code> を入れて両方の画面を開く</td>
 <td>そのままの文字で出て、タグとして動かない</td>
+</tr>
+<tr>
+<td>T-U15</td>
+<td>REQ-U17・U02</td>
+<td>自動</td>
+<td>一時フォルダに写した <code>setting.xlsx</code> で設定の画面を開く。数・選ぶ項目・空欄（既定値に戻す）を変えて画面から保存する。別の値をコマンドの <code>setting.py set</code> で保存する</td>
+<td>画面にシートごとの項目が出て、通知先の項目は出ない。保存すると値が変わり、処理で読む値（<code>setting.load</code>）も変わる。空欄にした項目は既定値で読まれる。前の Excel が <code>old/</code> に日時付きで残る。画面とコマンドで同じ結果</td>
+</tr>
+<tr>
+<td>T-U16</td>
+<td>REQ-U17</td>
+<td>自動</td>
+<td>範囲の外の数、選べない値、一覧にないモデル、設定にない項目、ほかの値は正しいが1つだけ外れた組み合わせを、画面とコマンドで保存する。設定の Excel がないときにも保存する</td>
+<td>理由とコード（S101・S102・S103）が出て、Excel は1つも変わらない（中身と更新日時が同じ）。<code>old/</code> に何も増えない</td>
+</tr>
+<tr>
+<td>T-U17</td>
+<td>REQ-U17</td>
+<td>自動</td>
+<td>値を変えて保存したあと、Excel のほかのセル（項目の名前・説明・入力できる値・ほかのシート）を前と比べる。変わる値がないまま保存する</td>
+<td>変えた「設定値」のセルだけが変わる。変わる値がなければ Excel も <code>old/</code> も変わらない</td>
+</tr>
+<tr>
+<td>T-U18</td>
+<td>REQ-U18・U01・U05</td>
+<td>自動</td>
+<td>画面のサーバーに、ユーザーの通知先と管理者の通知先の宛先を、正しい形（2つを「,」区切り）と形の違う値で送る。合言葉なし・違う合言葉、ユーザーの役割で管理者の通知先、保存しない画面への送信もする</td>
+<td>正しい形はそれぞれの項目に入り、もう一方の項目は変わらない。形の違う値は保存せず理由を出す。合言葉が違う・役割に合わない・保存しない画面への送信は 404 で、Excel は変わらない</td>
+</tr>
+<tr>
+<td>T-U19</td>
+<td>REQ-U17・U18</td>
+<td>人</td>
+<td>記録者が自分の PC で、設定の画面と通知先の画面を開き、値を変えて保存し、Excel を開いて確かめる</td>
+<td>画面で項目と説明が分かり、保存した値が Excel に入っている。外れた値では理由が分かる</td>
 </tr>
 </tbody>
 </table>
