@@ -92,4 +92,5 @@ Excel 版：[Issue一覧.xlsx](Issue一覧.xlsx)（ID 列から各 md を開け�
 | [ISSUE-058](ISSUE-058_READMEと設計書が古くなる.md) | README と設計書が古くなる | 誤り | 決定 |
 | [ISSUE-059](ISSUE-059_コードの整理の残り.md) | コードの整理の残り | 論点 | 決定 |
 | [ISSUE-060](ISSUE-060_テストの出力の受け取りが乱れる.md) | 一括実行の出力を UTF-8 にしたら、テストの出力の受け取りがたまに乱れた | 誤り | 済 |
+| [ISSUE-062](ISSUE-062_閉じ忘れのIssue.md) | 閉じ忘れの Issue | 要件 | 決定 |
 <!-- ISSUE-LIST:END -->
