@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 15:20 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.35（2026/12/20。15章に、評価の資料にも同じ決まりを当てる REQ-L05・L06 を追加し、15.1 を変更（GitHub Issue #103））</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 15:25 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.36（2026/12/20。18章 PR のレビューの段階（REQ-Z01〜Z07）を追加（GitHub Issue #112））</li>
+<li>前の版：Ver1.35（2026/12/20。15章に、評価の資料にも同じ決まりを当てる REQ-L05・L06 を追加し、15.1 を変更（GitHub Issue #103））</li>
 <li>前の版：Ver1.34（2026/12/20。17章 会議のたびに確認して育てる仕組み（REQ-G01〜G11）を追加し、10章の REQ-U09・U10・表 U-1 と 9章の表 R-2（U306）を変更（GitHub Issue #36・#34・#101））</li>
 <li>前の版：Ver1.33（2026/12/20。9章の REQ-R01 を変更し、前の文字起こしを再利用する最初の実行でも記録を作ることを明記（GitHub Issue #89））</li>
 <li>前の版：Ver1.32（2026/12/20。16章 閉じ忘れの Issue の確認（REQ-X01〜X07）を追加（GitHub Issue #106））</li>
@@ -60,7 +61,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>前の版：Ver1.3（2026/12/14。2章に 2.8 会議体の候補を出す仕組み（REQ-M61〜M70、表 M-5）を追加（GitHub Issue #35・#36））</li>
 <li>前の版：Ver1.2（2026/12/14。2章に 2.6 会議の種類と置き方の決まりを追加し、表 M-1・REQ-M04・M05 を変更。REQ-M45 で会議体を決める人を定め、未決事項 9・10 を決定（GitHub Issue #35））</li>
 <li>位置づけ：ツール全体の要件を1本にまとめる正本（AI が読み書きする。人は HTML で読む）。機能ごとに章を分け、要件には REQ-ID を振る。</li>
-<li>移行中：既存の要件（<code>議事録作成ツール設計書.md</code>、<code>会議パターン対応_要件定義書.md</code>）は、GitHub Issue #18 でこのファイルに移す。それまでは、1章〜16章以外の要件は元のファイルを正とする。</li>
+<li>移行中：既存の要件（<code>議事録作成ツール設計書.md</code>、<code>会議パターン対応_要件定義書.md</code>）は、GitHub Issue #18 でこのファイルに移す。それまでは、1章〜18章以外の要件は元のファイルを正とする。</li>
 <li>対応する文書：機能ごとの仕様書 <code>仕様書/&lt;機能&gt;.md</code>、テスト指示書 <code>テスト指示書.md</code></li>
 </ul>
 <hr />
@@ -2985,7 +2986,168 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>候補がどれだけたまるかを見てから決める（今は、同じ候補を1つにまとめ、出た会議の数を出す）</td>
 </tr>
 </tbody>
-</table></section><section id="spec"><h2>仕様書</h2><details id="spec-READMEと設計書" class="doc"><summary>仕様書：README と設計書</summary><div class="doc-body"><ul>
+</table>
+<hr />
+<h2>18. PR のレビューの段階（GitHub Issue #112）</h2>
+<p>状態：2026/12/20 に開発の決まり（<code>CLAUDE.md</code>「変更の進め方」）に書いた（記録者の指示「誤字直しとか HTML ファイルの確認ぐらいは自動更新でいい」「要件定義とか指示書の更新とか、コードの変更とかルールの変更とかは、人間がレビューする」）。仕様書：<a href="#spec-PRのレビューの段階">PR のレビューの段階</a></p>
+<p>今までは、誤字を直しただけの PR や、説明書の HTML を作り直しただけの PR も、すべて記録者がレビューしてからマージしていた。中身の変わらない PR まで記録者の確認待ちになり、手間と時間がかかっていた。<strong>中身の変わらない軽い変更だけは、確認が全部通ったら AI がマージし、それ以外は今までどおり記録者がレビューする。</strong></p>
+<table>
+<thead>
+<tr>
+<th>用語</th>
+<th>意味</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>軽い変更</td>
+<td>記録者のレビューなしに、AI がマージしてよい PR（REQ-Z02）</td>
+</tr>
+<tr>
+<td>人のレビュー</td>
+<td>記録者がレビューし、OK が出てからマージする PR（今までと同じ。REQ-Z03）</td>
+</tr>
+</tbody>
+</table>
+<p>表 Z-1 要件</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>要件</th>
+<th>変更日</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>REQ-Z01</td>
+<td>PR は「軽い変更」と「人のレビュー」のどちらかにする。PR を作るときに AI が決め、PR の本文の「レビューの段階」に、どちらにしたかと理由を書く</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Z02</td>
+<td>軽い変更にしてよいのは、変えたことが次の2つだけの PR に限る。(1) 意味の変わらない誤字・脱字・表記の直し（md と README の文。言い回しを変えて意味が変わるもの、数値・ID・リンク先・決まりの中身を変えるものは含めない）。(2) md を変えずに、または (1) の直しに合わせて、md から作るファイル（公開用の説明書の HTML、課題一覧の Excel）を作り直しただけのもの</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Z03</td>
+<td>REQ-Z02 に当たらない PR は、すべて人のレビューにする。例：要件定義書・仕様書・テスト指示書の中身の変更、コード（<code>src/</code>・<code>tools/</code>・<code>tests/</code>・スキルのスクリプト）の変更、設定（<code>setting/setting.xlsx</code>）の変更、ルール（<code>CLAUDE.md</code>・スキル・PR のひな形・自動のチェック・公開用の許可リストと検査）の変更、公開する文書の書き換え、ファイルの追加・削除・名前の変更。どちらか迷ったら人のレビューにする</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Z04</td>
+<td>軽い変更でも、Issue の起票・ブランチ・PR の流れ（「変更の進め方」1〜9）は変えない。マージの前に次を全部確かめ、1つでも外れたら人のレビューに切り替える。(1) 確認スクリプト（<code>tools/check.py</code>）が全部合格する。(2) GitHub の「すべてのチェック」が合格する。(3) PR で変えたファイルが REQ-Z02 の範囲だけである。(4) 足した行と消した行に、人名・社名・会議名などの固有名詞と会議の中身がない（実名の検査で確かめられない環境では、AI が差分を全部読んで確かめ、PR の本文にそう書く）</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Z05</td>
+<td>軽い変更の PR は、REQ-Z04 を全部確かめた後に AI が main にマージする。マージしたら、チャットの返事で、PR の番号と何の件か、ひも付く Issue の番号と内容を知らせる（番号だけで書かない）。閉じ忘れの Issue の確認（16章 REQ-X01）も、ほかの PR と同じく流す</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Z06</td>
+<td>記録者が、その PR を見たい・人のレビューにしてほしいと言ったときは、軽い変更でも人のレビューにする。軽い変更でマージした後に誤りが見つかったら、元に戻す PR を作る。その PR は人のレビューにする</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Z07</td>
+<td>軽い変更の範囲（REQ-Z02）を広げる・変えるときは、ルールの変更として人のレビューで行う。この章を足す PR も人のレビューにする</td>
+<td>2026/12/20</td>
+</tr>
+</tbody>
+</table>
+<h3>18.1 この章で扱わないこと</h3>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>リンク直し・課題一覧の状態の更新・テストだけの追加を軽い変更に含めること</td>
+<td>2026/12/20 の記録者の選択で、まずは誤字の直しと HTML の作り直しだけにした。運用を見て、広げるなら REQ-Z07 で行う</td>
+</tr>
+<tr>
+<td>軽い変更かどうかを、スクリプトで自動で判定する仕組み</td>
+<td>誤字の直しかどうか（意味が変わらないか）は、変えたファイルの種類だけでは決まらないため。まずは AI が REQ-Z04 の手順で確かめ、PR の本文に書く</td>
+</tr>
+<tr>
+<td>「要約だけ見て OK」の中間の段</td>
+<td>2026/12/20 の記録者の判断で、2段にした</td>
+</tr>
+</tbody>
+</table></section><section id="spec"><h2>仕様書</h2><details id="spec-PRのレビューの段階" class="doc"><summary>仕様書：PR のレビューの段階</summary><div class="doc-body"><ul>
+<li>満たす要件：REQ-Z01〜Z07（<a href="#requirements">要件定義書</a> 18章）</li>
+<li>対象：<code>CLAUDE.md</code>（「変更の進め方」の前書き・9・10 と「PR のレビューの段階」の節）、<code>.github/pull_request_template.md</code>（「レビューの段階」の欄）。コードは変えない</li>
+<li>テスト：T-Z01〜T-Z07（<a href="#tests">テスト指示書</a> 18章）。テストコードは <code>tests/test_review_levels.py</code></li>
+</ul>
+<h2>段の決め方（REQ-Z01〜Z03）</h2>
+<p>PR を作るときに、AI が変えたファイルと差分を見て決める。</p>
+<table>
+<thead>
+<tr>
+<th>変えたこと</th>
+<th>段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>md・README の、意味の変わらない誤字・脱字・表記の直し</td>
+<td>軽い変更</td>
+</tr>
+<tr>
+<td>md を変えずに（または上の直しに合わせて）作り直した <code>docs/ツール説明書_公開用.html</code>・<code>docs/issue/Issue一覧.xlsx</code></td>
+<td>軽い変更</td>
+</tr>
+<tr>
+<td>上の2つだけの組み合わせ</td>
+<td>軽い変更</td>
+</tr>
+<tr>
+<td>要件定義書・仕様書・テスト指示書の中身（要件・テスト項目・数値・ID・リンク先）</td>
+<td>人のレビュー</td>
+</tr>
+<tr>
+<td><code>src/</code>・<code>tools/</code>・<code>tests/</code>・スキルのスクリプト</td>
+<td>人のレビュー</td>
+</tr>
+<tr>
+<td><code>setting/setting.xlsx</code></td>
+<td>人のレビュー</td>
+</tr>
+<tr>
+<td><code>CLAUDE.md</code>・<code>.claude/skills/</code>・<code>.github/</code>（PR のひな形・自動のチェック）・公開用の許可リストと検査</td>
+<td>人のレビュー</td>
+</tr>
+<tr>
+<td>公開する文書の言い回しの書き換え、ファイルの追加・削除・名前の変更</td>
+<td>人のレビュー</td>
+</tr>
+<tr>
+<td>軽い変更と人のレビューの変更が混ざっている、どちらか迷う</td>
+<td>人のレビュー</td>
+</tr>
+</tbody>
+</table>
+<h2>軽い変更のマージまで（REQ-Z04・Z05）</h2>
+<ol>
+<li>Issue を起票し、main からブランチを切って直す（今までと同じ）。</li>
+<li><code>tools/check.py</code> を流し、全部合格を確かめる。</li>
+<li>公開用コピーで commit・push し、PR を作る。本文の「レビューの段階」に「軽い変更（自動でマージ）」と理由（例：「要件定義書 3章の誤字2か所の直しと、それに合わせた説明書の作り直しだけ」）を書く。</li>
+<li>PR で変えたファイルの一覧（GitHub の PR のファイル一覧）が、上の表の「軽い変更」の行だけであることを確かめる。</li>
+<li>足した行と消した行を読み、固有名詞と会議の中身がないことを確かめる。置き換え表のない環境で実名の検査が「確かめられない」になったときは、差分を全部読んだことを PR の本文に書く。</li>
+<li>GitHub の「すべてのチェック」の合格を待つ。</li>
+<li>2〜6 が全部済んだら、AI が main にマージする。1つでも外れたら、本文の段を「人のレビュー」に直して、記録者にレビューを依頼する。</li>
+<li>マージしたら、チャットで「PR 番号（何の件か）、Issue 番号（内容）」を知らせ、閉じ忘れの Issue の確認（<code>tools/check_open_issues.py</code>）を流す。</li>
+</ol>
+<h2>例外（REQ-Z06・Z07）</h2>
+<ul>
+<li>記録者が「見たい」「人のレビューにして」と言った PR は、軽い変更でも人のレビューにする。</li>
+<li>軽い変更でマージした後に誤りが見つかったら、元に戻す PR を作り、人のレビューにする。</li>
+<li>軽い変更の範囲を変えるときは、<code>CLAUDE.md</code> と要件定義書 18章を直す PR を、人のレビューで出す。</li>
+</ul></div></details><details id="spec-READMEと設計書" class="doc"><summary>仕様書：README と設計書</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-K01〜K06（<a href="#requirements">要件定義書</a> 13章）</li>
 <li>対象：<code>README.md</code>、<code>docs/design/議事録作成ツール設計書.md</code>、確かめるテスト <code>tests/test_readme.py</code>。ツールの処理のコードは変えない</li>
 <li>テスト：T-K01〜T-K06（<a href="#tests">テスト指示書</a> 13章）</li>
@@ -5884,7 +6046,8 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.34（2026/12/20。15章に評価の資料の T-L05・T-L06 を追加（GitHub Issue #103））</li>
+<li>版数：Ver1.35（2026/12/20。18章に PR のレビューの段階の T-Z01〜T-Z07 を追加（GitHub Issue #112））</li>
+<li>前の版：Ver1.34（2026/12/20。15章に評価の資料の T-L05・T-L06 を追加（GitHub Issue #103））</li>
 <li>前の版：Ver1.33（2026/12/20。17章に会議のたびに確認して育てる仕組みの T-G01〜T-G11 を追加し、10章の T-U09 を変更（GitHub Issue #36・#34・#101））</li>
 <li>前の版：Ver1.32（2026/12/20。9章に T-R24 を追加し、T-R23 の結果を記録（GitHub Issue #89・#73））</li>
 <li>前の版：Ver1.31（2026/12/20。16章に閉じ忘れの Issue の確認の T-X01〜T-X07 を追加（GitHub Issue #106））</li>
@@ -8168,6 +8331,70 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>画面だけで、候補の確定と台帳の直しができ、履歴で何をしたか分かる。Excel を開いて、用語集に入っていることを確かめられる</td>
 </tr>
 </tbody>
+</table>
+<h2>18. PR のレビューの段階（GitHub Issue #112）</h2>
+<p>テストコード：<code>tests/test_review_levels.py</code>（T-Z01・T-Z07）。ほかは、決まりの文面を Agent が読んで確かめる。</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>要件</th>
+<th>種類</th>
+<th>確かめ方</th>
+<th>合格の条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T-Z01</td>
+<td>REQ-Z01</td>
+<td>自動</td>
+<td><code>.github/pull_request_template.md</code> と <code>CLAUDE.md</code> を読む</td>
+<td>PR のひな形に「レビューの段階」の欄があり、「軽い変更」「人のレビュー」と理由を書くよう示してある。<code>CLAUDE.md</code> に「PR のレビューの段階」の節がある</td>
+</tr>
+<tr>
+<td>T-Z02</td>
+<td>REQ-Z02</td>
+<td>Agent</td>
+<td><code>CLAUDE.md</code> の「PR のレビューの段階」を読む</td>
+<td>軽い変更が、意味の変わらない誤字・表記の直しと、md から作るファイルの作り直しの2つだけに限られている。数値・ID・リンク先・決まりの中身を変えるものを含めないと書いてある</td>
+</tr>
+<tr>
+<td>T-Z03</td>
+<td>REQ-Z03</td>
+<td>Agent</td>
+<td>同じ節を読む</td>
+<td>要件定義書・仕様書・テスト指示書の中身、コード、設定、ルール、公開する文書の書き換え、ファイルの追加・削除・名前の変更が人のレビューになり、迷ったら人のレビューにすると書いてある</td>
+</tr>
+<tr>
+<td>T-Z04</td>
+<td>REQ-Z04</td>
+<td>Agent</td>
+<td>同じ節を読む</td>
+<td>軽い変更でも Issue・ブランチ・PR の流れが変わらず、マージの前に確認スクリプト・「すべてのチェック」・変えたファイルの範囲・固有名詞と会議の中身の4つを確かめ、外れたら人のレビューに切り替えると書いてある</td>
+</tr>
+<tr>
+<td>T-Z05</td>
+<td>REQ-Z05</td>
+<td>Agent</td>
+<td>同じ節と「変更の進め方」10 を読む</td>
+<td>軽い変更は確かめた後に AI がマージし、PR と Issue の番号を何の件かと一緒にチャットで知らせ、閉じ忘れの確認も流すと書いてある。人のレビューの PR は、今までどおり記録者の OK の後にマージすると書いてある</td>
+</tr>
+<tr>
+<td>T-Z06</td>
+<td>REQ-Z06</td>
+<td>Agent</td>
+<td>同じ節を読む</td>
+<td>記録者が求めたら人のレビューにすること、マージ後に誤りが見つかったら元に戻す PR を人のレビューで作ることが書いてある</td>
+</tr>
+<tr>
+<td>T-Z07</td>
+<td>REQ-Z07</td>
+<td>自動</td>
+<td><code>CLAUDE.md</code> の「PR のレビューの段階」の節を読む</td>
+<td>軽い変更の範囲を変えるのはルールの変更で人のレビューにする、と書いてある（「ルール」と「人のレビュー」を含む文がある）</td>
+</tr>
+</tbody>
 </table></section><section id="patterns"><h2>要件定義書（会議パターン）</h2><ul>
 <li>版数：Ver0.2（2026/12/13。推測の言い方を残す要件 7.5 を追加）</li>
 <li>ブランチ：<code>feature/meeting-patterns</code></li>
@@ -9877,6 +10104,12 @@ MeetingMinutesFiles/&lt;会議体&gt;/&lt;会議&gt;/ ＋ 決定台帳（決定�
 <td>要件定義書 16章</td>
 <td><a href="#spec-閉じ忘れのIssueの確認">閉じ忘れの Issue の確認</a></td>
 <td><code>tools/check_open_issues.py</code>（<code>tests/test_check_open_issues.py</code>）</td>
+</tr>
+<tr>
+<td>PR のレビューの段階</td>
+<td>要件定義書 18章</td>
+<td><a href="#spec-PRのレビューの段階">PR のレビューの段階</a></td>
+<td>（開発の決まり。<code>tests/test_review_levels.py</code>）</td>
 </tr>
 </tbody>
 </table>

@@ -342,6 +342,7 @@ docs/                          要件定義書・仕様書・テスト指示書�
 | `tests/test_alloy.py` | 決定台帳の約束の Alloy の検査 |
 | `tests/test_check.py` | push の前の確認スクリプト |
 | `tests/test_check_open_issues.py` | 閉じ忘れの Issue の確認 |
+| `tests/test_review_levels.py` | PR のレビューの段階（開発の決まりと PR のひな形） |
 | `tests/test_confidence.py` | Whisper の信頼度の保存 |
 | `tests/test_suspect.py` | 作られた文らしい文の印 |
 | `tests/test_interval_edge_cases.py` | 区間の計算の特殊な入力 |
@@ -414,6 +415,7 @@ docs/                          要件定義書・仕様書・テスト指示書�
 | `docs/design/仕様書/コードの整理.md` | 仕様書：時刻の変換・議事録 md の読み分けなど、共通にまとめた処理 |
 | `docs/design/仕様書/課題の書き方と共有.md` | 仕様書：課題の置き場所と共有、会議の中身を書かない書き方 |
 | `docs/design/仕様書/閉じ忘れのIssueの確認.md` | 仕様書：マージの後に閉じ忘れの Issue の候補を出す確認 |
+| `docs/design/仕様書/PRのレビューの段階.md` | 仕様書：軽い変更と人のレビューの PR の分け方と、軽い変更のマージまでの手順 |
 | `docs/design/仕様書/会議のたびに確認して育てる仕組み.md` | 仕様書：用語集と人と声の台帳を、会議のたびに候補を確かめて育てる仕組み |
 | `docs/issue/Issue一覧.xlsx` | 課題の一覧（課題の md から作る） |
 | `docs/issue/issue_md/` | 課題の md（1件1ファイル。正本） |
