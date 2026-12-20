@@ -498,7 +498,7 @@ def note_fresh_start(resume: bool, status: RunStatus, before: dict, begin: int) 
     """やり直し・続きからでないときに、①から始める理由を知らせる。"""
     if resume and begin == 0:
         print("この録音には処理の記録がないので、①から始めます", flush=True)
-    elif before and status.runs[-1].get("error"):
+    elif status.steps() and status.runs[-1].get("error"):  # before には、再利用した①が入っていることがある
         print(f"前回：{status.runs[-1]['error']['message']}（{status.runs[-1]['error']['code']}）"
               "。今回は①から始めます。続きから始めるには、止めてから --resume を付けて実行してください", flush=True)
 

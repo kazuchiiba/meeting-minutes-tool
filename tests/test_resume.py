@@ -83,7 +83,8 @@ class Pipeline:
                 write(env[errors.STEP_FILE], failure)
                 return SimpleNamespace(returncode=1)
             return SimpleNamespace(returncode=failure)
-        stem = self.stem(Path(cmd[2]).stem if cmd[2].endswith(".m4a") else "会議")
+        named = cmd[cmd.index("--name") + 1] if "--name" in cmd else None  # 本物の工程と同じく、--name の出力先に書く
+        stem = self.stem(named or (Path(cmd[2]).stem if cmd[2].endswith(".m4a") else "会議"))
         if program == "transcribe":
             resume.write_first(stem, ROWS)
             stem.with_suffix(".srt").write_text(
@@ -341,6 +342,21 @@ def test_T_R04_reused_transcription_is_kept(pipe):
     first = pipe.runs[-1]["steps"][0]
     assert first["made_with"]["探索の幅"] == 5 and first["settings"]["探索の幅"] == 3
     assert pipe.run("--resume") == ["fill_gaps"]
+
+
+def test_T_R24_reused_transcription_without_record(pipe, monkeypatch):
+    """前の文字起こしがある録音を、記録のない別の名前で処理する（GitHub Issue #89）。"""
+    pipe.info.write_text("話者分離: しない\n", encoding="utf-8")
+    source = pipe.stem()
+    resume.write_first(source, ROWS)
+    source.with_suffix(".srt").write_text("1\n00:00:00,000 --> 00:00:04,000\n最初の文\n", encoding="utf-8")
+    monkeypatch.setattr(run_pipeline, "transcript_stem", lambda name: pipe.stem(name))
+    for _ in range(2):
+        pipe.run("--name", "別の名前")
+        assert "transcribe" not in pipe.done
+        run = read(pipe.stem("別の名前").with_suffix(".status.json"))["runs"][-1]
+        assert "error" not in run and run["end"] and [s["state"] for s in run["steps"]] == ["済"] * len(run["steps"])
+        assert run["steps"][0]["reused"]
 
 
 def test_T_R04_participants_filled_by_tool_are_not_a_change(pipe, monkeypatch):
