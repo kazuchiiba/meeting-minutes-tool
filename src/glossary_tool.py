@@ -30,6 +30,7 @@ from openpyxl import load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.datavalidation import DataValidation
 
+from glossary_book import in_use
 from paths import GLOSSARY, ROOT
 from setting import number
 
@@ -60,14 +61,17 @@ def known_terms(wb) -> set[str]:
     return known
 
 
+def one_line(v) -> str:
+    return re.sub(r"\s+", " ", str(v or "—")).strip()
+
+
 def dump() -> None:
     wb = load_workbook(GLOSSARY, read_only=True)
     for sheet in ("用語", "人名"):
         print(f"## {sheet}（正式表記 | 意味・所属 | 文字起こしでの誤変換例）")
         for row in wb[sheet].iter_rows(min_row=2, values_only=True):
-            if row[1]:
-                clean = lambda v: re.sub(r"\s+", " ", str(v or "—")).strip()
-                print(f"- {clean(row[1])} | {clean(row[2])} | {clean(row[3])}")
+            if in_use(row):  # 使わないにした語は渡さない（REQ-G06）
+                print(f"- {one_line(row[1])} | {one_line(row[2])} | {one_line(row[3])}")
         print()
 
 

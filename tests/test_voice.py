@@ -425,8 +425,13 @@ def run_steps(tmp_path: Path, monkeypatch, env: bool) -> list[str]:
     return done
 
 
+YAMADA = {"name": "山田", "samples": [{"file": "s.wav"}]}
+
+
 @pytest.mark.parametrize("people, enabled, env, runs", [
-    (["山田"], True, True, True), ([], True, True, False), (["山田"], False, True, False), (["山田"], True, False, False)])
+    ([YAMADA], True, True, True), ([], True, True, False), ([YAMADA], False, True, False), ([YAMADA], True, False, False),
+    ([{"name": "山田", "samples": []}], True, True, False),  # 画面で足しただけで声のない人（T-G06）
+    ([{**YAMADA, "state": "使わない"}], True, True, False)])  # 使わないにした人だけ（T-G06）
 def test_T_A10_照合の工程(people, enabled, env, runs, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(run_pipeline, "voice_match_enabled", lambda values: enabled)
     monkeypatch.setattr(run_pipeline, "load_ledger", lambda voices: {"people": people})

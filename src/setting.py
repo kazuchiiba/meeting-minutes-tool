@@ -608,16 +608,24 @@ def save(changes: dict, path: Path | None = None) -> Path | None:
         return None
     merged = DEFAULTS | {k: v for k, v in current.items() if v not in (None, "")}
     validate(merged | {k: DEFAULTS[k] if v is None else v for k, v in new.items()}, path)
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    backup, n = path.parent / OLD / f"{path.stem}_{stamp}{path.suffix}", 1
-    while backup.exists():  # 同じ秒に2回変えたとき
-        n += 1
-        backup = path.parent / OLD / f"{path.stem}_{stamp}_{n}{path.suffix}"
     wb = load_workbook(path)
     for _, header, row in key_rows(wb, cells=True):
         key = row[header.index("キー")].value
         if key in new:
             row[header.index("設定値")].value = new[key]
+    return save_workbook(wb, path, path.parent / OLD)
+
+
+def save_workbook(wb, path: Path, old: Path) -> Path:
+    """今の Excel を old/ に日時付きの名前で写してから、別名に書いて入れ替える。返すのは写した前の Excel。
+
+    設定（REQ-U17）と用語集（REQ-G04）で共通。Excel で開いていて書けなければ U305、空きがなければ S302。
+    """
+    stamp, n = datetime.now().strftime("%Y%m%d-%H%M%S"), 1
+    backup = old / f"{path.stem}_{stamp}{path.suffix}"
+    while backup.exists():  # 同じ秒に2回変えたとき
+        n += 1
+        backup = old / f"{path.stem}_{stamp}_{n}{path.suffix}"
     tmp = path.with_name(f"{path.stem}.tmp{path.suffix}")
     try:
         backup.parent.mkdir(parents=True, exist_ok=True)
