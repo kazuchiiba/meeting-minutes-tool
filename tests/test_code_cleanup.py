@@ -1,4 +1,4 @@
-"""コードの整理（要件定義書 11章、テスト指示書 T-Q01〜T-Q08。GitHub Issue #19）。
+"""コードの整理（要件定義書 12章、テスト指示書 T-Q01〜T-Q08。GitHub Issue #19）。
 
 時刻の変換と議事録 md の読み分けを1か所にまとめたこと、テキストの取り込みの読み取り、抜けの補完の記録の説明、
 録音の読み取りの失敗の扱い、一括実行の出力の文字コードを確かめる。
@@ -46,6 +46,8 @@ def test_T_Q02_時刻の変換を自前で書いていない():
             continue
         for no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             code = line.split("#")[0]
+            if "=>" in code:  # 画面の中で動く JavaScript（app.py）。ブラウザで動くので Python の関数は使えない
+                continue
             if re.search(r"\b3600\b|\*\s*60\s*\+|def (fmt_ts|to_sec|parse_ts)\b", code):
                 found.append(f"{path.name}:{no}: {line.strip()}")
     assert not found, "\n".join(found)

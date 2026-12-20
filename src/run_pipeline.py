@@ -47,10 +47,19 @@ from datetime import datetime
 from functools import partial
 from pathlib import Path
 
-from errors import STEP_FILE, ToolError, as_tool_error, code_of, code_of_exit, failure, popup, step_main
+from errors import (
+    STEP_FILE,
+    ToolError,
+    as_tool_error,
+    code_of,
+    code_of_exit,
+    failure,
+    popup,
+    step_main,
+)
 from meeting_info import audio_seconds, check_meeting_range, info_path
 from merge_speakers import write_first
-from paths import OLD, TRANSCRIPTS, move_into, transcript_stem
+from paths import AUDIO_EXT, OLD, TEXT_EXT, TRANSCRIPTS, move_into, transcript_stem
 from resume import (
     ALIGN,
     DETECT,
@@ -66,7 +75,17 @@ from resume import (
     settings_of,
     whisper_settings,
 )
-from run_status import AUTO, DONE, FAILED, RUNNING, STOPPED, WAITING, RunStatus, now, read_or_empty
+from run_status import (
+    AUTO,
+    DONE,
+    FAILED,
+    RUNNING,
+    STOPPED,
+    WAITING,
+    RunStatus,
+    now,
+    read_or_empty,
+)
 from setting import (
     DO,
     choice,
@@ -121,10 +140,6 @@ def reuse_srt(src: Path, dst: Path) -> int:
     meta["note"] = f"文字起こしは {src.name}.srt（Whisper の元の出力）を再利用。話者分離なし。"
     Path(f"{dst}.meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     return len(rows)
-
-
-AUDIO_EXT = [".m4a", ".mp3", ".wav", ".mp4", ".aac", ".flac", ".ogg", ".webm", ".mov"]
-TEXT_EXT = [".vtt", ".docx", ".txt", ".md"]
 
 
 def find_pair(path: Path, exts: list[str]) -> Path | None:

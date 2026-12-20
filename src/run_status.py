@@ -5,6 +5,7 @@ transcripts/<名前>/<名前>.status.json に、一括実行のたびに、工�
 
 今の状態を見る（プロジェクトルートで）:
     .venv/Scripts/python src/run_status.py <名前>
+    .venv/Scripts/python src/run_status.py --all   # 記録のある録音すべての一覧（統合アプリの録音ステータス確認と同じ。GitHub Issue #71）
 
 どの環境でも動くように、標準のライブラリだけを使う。
 """
@@ -16,7 +17,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from paths import OLD, move_into, replace_text, transcript_stem
+from paths import OLD, TRANSCRIPTS, move_into, replace_text, transcript_stem
 
 WAITING, RUNNING, DONE, FAILED = "未着手", "処理中", "済", "失敗"
 STOPPED, HALTED = "R101", "R102"  # errors.CODES の「処理が途中で止まった」「記録者が止めた」
@@ -80,20 +81,35 @@ def read_or_empty(path: Path) -> dict:
 class RunStatus:
     """1つの録音の処理の記録。記録を書けなくても、文字起こしなどの処理は止めない。"""
 
-    def __init__(self, stem: Path):
+    def __init__(self, stem: Path, read_only: bool = False):
+        """read_only なら記録を読むだけで、読めない記録も動かさず、例外をそのまま上げる（一覧を見るとき）。"""
         self.path = Path(f"{stem}.status.json")
         self.step_file = Path(f"{stem}.step.json")  # 動いている工程のプログラムが書く（errors.step_main）
         self.runs = []
-        self.readable = True
-        if self.path.exists():
-            try:
-                self.runs = json.loads(self.path.read_text(encoding="utf-8"))["runs"]
-            except (ValueError, KeyError, TypeError):
-                moved = move_into(self.path, self.path.parent / OLD)
-                print(f"処理の記録を読めなかったので、{moved.parent.name}/{moved.name} に移しました", flush=True)
-            except OSError as e:
-                self.readable = False  # 前の記録を消さないよう、この実行の分は書かない
-                print(f"処理の記録を開けませんでした（処理は続けます）：{e}", flush=True)
+        self.readable = not read_only  # 見るだけのときは書かない
+        if not self.path.exists():
+            return
+        if read_only:
+            self.runs = json.loads(self.path.read_text(encoding="utf-8"))["runs"]
+            if not (isinstance(self.runs, list) and all(isinstance(r, dict) and isinstance(r.get("steps", []), list) for r in self.runs)):
+                raise ValueError("処理の記録の形が違います")
+            return
+        try:
+            self.runs = json.loads(self.path.read_text(encoding="utf-8"))["runs"]
+        except (ValueError, KeyError, TypeError):
+            moved = move_into(self.path, self.path.parent / OLD)
+            print(f"処理の記録を読めなかったので、{moved.parent.name}/{moved.name} に移しました", flush=True)
+        except OSError as e:
+            self.readable = False  # 前の記録を消さないよう、この実行の分は書かない
+            print(f"処理の記録を開けませんでした（処理は続けます）：{e}", flush=True)
+
+    @classmethod
+    def peek(cls, stem: Path) -> "RunStatus | None":
+        """記録を読むだけ（読めない記録も動かさない）。読めなければ None。"""
+        try:
+            return cls(stem, read_only=True)
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
 
     def save(self) -> None:
         if not self.readable:
@@ -173,11 +189,57 @@ def show(status: RunStatus) -> None:
     print(f"これまでの実行：{len(status.runs)} 回")
 
 
+UNREADABLE = "記録を読めない"
+STOPPED_STATE, ERROR_STATE = "止まった", "エラー"
+OVERVIEW_STATES = (RUNNING, STOPPED_STATE, ERROR_STATE, DONE)  # 一覧の「状態」（記録なし・読めないを除く）
+OVERVIEW_COLUMNS = ["録音", "状態", "工程", "済んだ工程", "始め", "終わり", "理由", "知らせる相手", "実行の回数"]
+
+
+def summary(name: str, status: RunStatus | None) -> dict:
+    """1つの録音の今の状態を、一覧の1行にする（記録は書き換えない。REQ-U15）。"""
+    row = dict.fromkeys(OVERVIEW_COLUMNS, "") | {"録音": name}
+    if status is None:
+        return row | {"状態": UNREADABLE}
+    if not status.runs:
+        return row | {"状態": "記録なし"}
+    running = status.running()
+    if not running:
+        status.close_stopped()  # 見るだけで、ファイルは書き換えない
+    steps, last = status.steps(), status.runs[-1]
+    error = last.get("error") or {}
+    current = next((s for s in steps if s["state"] in (RUNNING, FAILED)), steps[-1] if steps else {})
+    state = (RUNNING if running else STOPPED_STATE if error.get("code") in (STOPPED, HALTED)
+             else ERROR_STATE if error else DONE if steps and all(s["state"] == DONE for s in steps) else WAITING)
+    return row | {"状態": state, "工程": current.get("step", ""),
+                  "済んだ工程": f"{sum(s['state'] == DONE for s in steps)} / {len(steps)}",
+                  "始め": last.get("start", ""), "終わり": last.get("end", ""),
+                  "理由": f"{error.get('message', '')}（{error.get('code', '')}）" if error else "",
+                  "知らせる相手": error.get("notify", ""), "実行の回数": str(len(status.runs))}
+
+
+def overview(transcripts: Path = TRANSCRIPTS) -> list[dict]:
+    """記録のある録音すべての今の状態（統合アプリの録音ステータス確認と、--all が使う）。"""
+    found = sorted(transcripts.glob("*/*.status.json")) if transcripts.is_dir() else []
+    rows = []
+    for path in found:
+        name = path.name.removesuffix(".status.json")
+        rows.append(summary(name, RunStatus.peek(path.with_name(name))))
+    return rows
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
-    parser.add_argument("name", help="録音のファイル名（拡張子なし）")
-    show(RunStatus(transcript_stem(parser.parse_args().name)))
+    parser.add_argument("name", nargs="?", help="録音のファイル名（拡張子なし）")
+    parser.add_argument("--all", action="store_true", help="記録のある録音すべての一覧を、タブ区切りで出す")
+    args = parser.parse_args()
+    if args.all:
+        for row in overview():
+            print("\t".join(row[c] for c in OVERVIEW_COLUMNS))
+        return
+    if not args.name:
+        parser.error("録音の名前か --all を指定してください")
+    show(RunStatus(transcript_stem(args.name)))
 
 
 if __name__ == "__main__":
