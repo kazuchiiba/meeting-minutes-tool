@@ -59,6 +59,8 @@ run_id は `YYYYMMDD-HHMM_<名前>_<区分>`。
 
 気づいたことを1行ずつ。新しい論点は `issue` スキルで起票し、番号を書く。
 
+**会議の中身を書かない**：結果と比較資料は GitHub で共有する。所見や `docs/verification/<名前>_比較.md` には、会議の発言の引用、議題の中身、聞き間違いの例（聞こえた音と正しい語）、社内の略称・システム名・部署名・役職、金額・商品名などを書かず、件数・時刻の位置・起きたことの型で書く。会議の名前にも題目を括弧で添えない（要件定義書 15章 REQ-L05・L06）。
+
 ```powershell
 .venv\Scripts\python .claude\skills\verification\scripts\record_result.py <名前> --run <run_id> --note "見出しの区切りが人手版より細かい（ISSUE-021）"
 ```

@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 08:08 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.31（2026/12/20。15章 課題の書き方と共有（REQ-L01〜L04）を追加（GitHub Issue #93・#18））</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 08:19 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.32（2026/12/20。15章に、評価の資料にも同じ決まりを当てる REQ-L05・L06 を追加し、15.1 を変更（GitHub Issue #103））</li>
+<li>前の版：Ver1.31（2026/12/20。15章 課題の書き方と共有（REQ-L01〜L04）を追加（GitHub Issue #93・#18））</li>
 <li>前の版：Ver1.30（2026/12/20。10章の REQ-U14 を、議事録の作成はスキルで行う決定に変更（GitHub Issue #97））</li>
 <li>前の版：Ver1.29（2026/12/20。14章に、一括実行の本体を分ける REQ-Y09 を追加し、REQ-Y07 を変更。14.1 から済んだ項目を除いた（GitHub Issue #19））</li>
 <li>前の版：Ver1.28（2026/12/20。14章 コードの整理（REQ-Y01〜Y08）を追加（GitHub Issue #19））</li>
@@ -2719,8 +2720,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tbody>
 </table>
 <hr />
-<h2>15. 課題の書き方と共有（GitHub Issue #93・#18）</h2>
-<p>状態：この章の REQ-L01〜L04 を実装済み（2026/12/20 記録者の指示「古い課題の数件だけちゃんと書き直して、今後の課題についても会議の発言や中身を書かないことにする」）。仕様書：<a href="#spec-課題の書き方と共有">課題の書き方と共有</a></p>
+<h2>15. 課題の書き方と共有（GitHub Issue #93・#18・#103）</h2>
+<p>状態：この章の REQ-L01〜L06 を実装済み（2026/12/20 記録者の指示「古い課題の数件だけちゃんと書き直して、今後の課題についても会議の発言や中身を書かないことにする」、REQ-L05・L06 は同日の指示「評価の資料も、内容は分かるようにした前提で、個人情報とか会社とかが分からないように書き換えておいて」）。仕様書：<a href="#spec-課題の書き方と共有">課題の書き方と共有</a></p>
 <p>課題一覧は、記録者がほかの人と中身を共有したいので、GitHub に上げて共有する。人名・社名は公開用コピーの置き換え表で記号に置き換わるが、会議の発言や議題の中身は置き換えでは消えない。<strong>そこで、課題には初めから会議の中身を書かない。</strong> 課題一覧の Excel を正本にする案と、課題を GitHub から外す案（GitHub Issue #18 の対応案1・2、ISSUE-056 の案B）は採らない。</p>
 <p>表 L-1 要件</p>
 <table>
@@ -2752,6 +2753,16 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>課題の起票の手順（<code>issue</code> スキル）とひな形（<code>_template.md</code>）に、REQ-L02・L03 を書く。2026/12/20 までに起票した課題のうち、REQ-L02 に当たる書き方をしているものは書き直す</td>
 <td>2026/12/20</td>
 </tr>
+<tr>
+<td>REQ-L05</td>
+<td>評価の資料（<code>docs/verification/</code> の会議ごとの比較、検証計画、回ごとの結果の JSON と報告、テスト結果一覧の Excel）も GitHub で共有し、REQ-L02・L03 と同じ決まりで書く。何が分かったか（件数・型・結論）は読めるようにし、会社・人・議題の中身は特定できないようにする。評価の結果の所見（<code>verification</code> スキルの手順3）にも同じ決まりを当てる</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-L06</td>
+<td>共有するファイルの名前と、評価の結果に入る会議の名前には、会議の題目を括弧で添えない（例：「20261120_Cさん(題目)」にしない）。2026/12/20 までの評価の資料は、REQ-L05 に合わせて書き換え、名前を付け直す</td>
+<td>2026/12/20</td>
+</tr>
 </tbody>
 </table>
 <h3>15.1 この章で扱わないこと（後で行う）</h3>
@@ -2763,10 +2774,6 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 </thead>
 <tbody>
-<tr>
-<td>評価の資料（<code>docs/verification/</code> の会議ごとの比較・報告・結果）に残る会議の中身</td>
-<td>量が多く、課題と性格が違うため、別の GitHub Issue で扱う（2026/12/20 記録者の選択）</td>
-</tr>
 <tr>
 <td>公開用の説明書に、課題一覧の章を戻すか（11章 REQ-J03）</td>
 <td>課題の書き直しが済んだ後に、記録者が決める</td>
@@ -5008,9 +5015,9 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </table>
 <h2>モデルの利用条件</h2>
 <p>どちらのモデルも、Hugging Face で利用条件に同意したアカウントのトークンが要る。community-1 の利用条件は CC BY 4.0。</p></div></details><details id="spec-課題の書き方と共有" class="doc"><summary>仕様書：課題の書き方と共有</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-L01〜L04（<a href="#requirements">要件定義書</a> 15章）</li>
-<li>対象：<code>.claude/skills/issue/SKILL.md</code>（起票の手順）、<code>.claude/skills/issue/assets/_template.md</code> と <code>docs/issue/issue_md/_template.md</code>（ひな形）、<code>.claude/skills/issue/assets/README.md</code> と <code>docs/issue/issue_md/README.md</code>（運用ルール）、<code>tools/export_public.py</code>（許可リスト。変えない）</li>
-<li>テスト：T-L01〜T-L04（<a href="#tests">テスト指示書</a> 15章）。テストコードは <code>tests/test_issue_rules.py</code></li>
+<li>満たす要件：REQ-L01〜L06（<a href="#requirements">要件定義書</a> 15章）</li>
+<li>対象：<code>.claude/skills/issue/SKILL.md</code>（起票の手順）、<code>.claude/skills/issue/assets/_template.md</code> と <code>docs/issue/issue_md/_template.md</code>（ひな形）、<code>.claude/skills/issue/assets/README.md</code> と <code>docs/issue/issue_md/README.md</code>（運用ルール）、<code>tools/export_public.py</code>（許可リスト。変えない）、<code>.claude/skills/verification/SKILL.md</code>（評価の所見の書き方）、<code>docs/verification/</code>（評価の資料）</li>
+<li>テスト：T-L01〜T-L06（<a href="#tests">テスト指示書</a> 15章）。テストコードは <code>tests/test_issue_rules.py</code></li>
 </ul>
 <h2>置き場所と共有（REQ-L01）</h2>
 <table>
@@ -5084,7 +5091,42 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <h2>起票の手順（REQ-L04）</h2>
 <p><code>issue</code> スキルの「起票する」の手順の「根拠」の欄に、上の書き方を入れる。ひな形の「根拠」の欄の説明は「時刻の位置・数・起きたことの型・手元の資料のファイル名で書く。発言を引用しない」にする。課題の README の運用ルールにも1行で書く。</p>
 <h2>2026/12/20 の書き直し（REQ-L04）</h2>
-<p>2026/11 に起票した ISSUE-001・003〜011・013〜017・021〜026 から、発言の引用、議題の中身、聞き間違いの例、社内の略称・部署・役職、金額・商品名を消し、上の代わりの書き方に直した。決定の中身（何を決め、何をしたか）は変えていない。手元のパスを書いていた所は、会議名の題目を「議題名」にしたため、手元のフォルダ名と一致しない（課題を読むための例として残す）。</p></div></details><details id="spec-議事録の根拠の結び付けと採点" class="doc"><summary>仕様書：議事録の根拠の結び付けと採点</summary><div class="doc-body"><ul>
+<p>2026/11 に起票した ISSUE-001・003〜011・013〜017・021〜026 から、発言の引用、議題の中身、聞き間違いの例、社内の略称・部署・役職、金額・商品名を消し、上の代わりの書き方に直した。決定の中身（何を決め、何をしたか）は変えていない。手元のパスを書いていた所は、会議名の題目を「議題名」にしたため、手元のフォルダ名と一致しない（課題を読むための例として残す）。</p>
+<h2>評価の資料（REQ-L05・L06）</h2>
+<p>課題と同じく GitHub で共有し、同じ書き方をする。資料ごとの書き方は次のとおり。</p>
+<table>
+<thead>
+<tr>
+<th>資料</th>
+<th>置き場所</th>
+<th>書き方</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>会議ごとの比較</td>
+<td><code>docs/verification/&lt;名前&gt;_比較.md</code> など</td>
+<td>表は「起きたこと」と件数で書き、R・C・文字起こしの語を並べない。要件の表は形だけ（例：「取引先P/課題：（課題の要約）」）を書く</td>
+</tr>
+<tr>
+<td>検証計画</td>
+<td><code>docs/verification/議事録検証計画.md</code></td>
+<td>会議は記号の名前と日付で書き、議題は書かない。用語集の例は種類で書く</td>
+</tr>
+<tr>
+<td>回ごとの結果</td>
+<td><code>docs/verification/results/*.json</code></td>
+<td>所見に会議の中身を書かない。会議の名前に題目を添えない。報告の md とテスト結果一覧の Excel は、<code>build_report.py</code> が JSON から作り直す</td>
+</tr>
+<tr>
+<td>確認用の HTML・md</td>
+<td><code>docs/verification/Issue番号_*</code></td>
+<td>例に出す語は、会議に出ない一般の語にする（例：音の似た一般語への聞き間違い）</td>
+</tr>
+</tbody>
+</table>
+<p>2026/12/20 に、CI と Bさんヒアリングの比較、子会社X定例会の話者分離の比較、検証計画、結果の JSON 2件（所見）を書き換え、題目を添えた名前の結果と報告（Cさんの会議の1回分）を「Cさんとの打ち合わせ」に付け直した。何が分かったか（件数・結論）は変えていない。中身を確かめたいときは、手元の R・文字起こし・用語集を見る。</p>
+<p>手元の会議のフォルダ名（<code>input/</code>・<code>transcripts/</code>・<code>output_MeetingMinutes/</code> の <code>&lt;名前&gt;</code>）は GitHub に上げないので、このとき付け直していない。そのため、結果の JSON の議事録ファイルのパスは、手元のフォルダ名と一致しないものがある。</p></div></details><details id="spec-議事録の根拠の結び付けと採点" class="doc"><summary>仕様書：議事録の根拠の結び付けと採点</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-B01〜B09（<a href="#requirements">要件定義書</a> 7章）</li>
 <li>対象のコード：<code>src/check_evidence.py</code>（新規）、<code>src/setting.py</code>（基準の値）、<code>setting/setting.xlsx</code>（「自己点検」シート）、<code>.claude/skills/minutes/SKILL.md</code>（⑤で実行）、<code>.claude/agents/minutes-reviewer.md</code>・<code>src/openai_review.py</code>（結果を読む）</li>
 <li>テスト：T-B01〜T-B10（<a href="#tests">テスト指示書</a> 7章）、<code>tests/test_evidence.py</code></li>
@@ -5324,7 +5366,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.30（2026/12/20。15章に課題の書き方と共有の T-L01〜T-L04 を追加（GitHub Issue #93・#18））</li>
+<li>版数：Ver1.31（2026/12/20。15章に評価の資料の T-L05・T-L06 を追加（GitHub Issue #103））</li>
+<li>前の版：Ver1.30（2026/12/20。15章に課題の書き方と共有の T-L01〜T-L04 を追加（GitHub Issue #93・#18））</li>
 <li>前の版：Ver1.29（2026/12/20。10章の T-U31 で REQ-U14（議事録の作成はスキルで行う）も確かめるように変更（GitHub Issue #97））</li>
 <li>前の版：Ver1.28（2026/12/20。14章に T-Y10（自動）・T-Y11（Agent）を追加し、T-Y08 を変更（GitHub Issue #19））</li>
 <li>前の版：Ver1.27（2026/12/20。14章にコードの整理の T-Y01〜T-Y09 を追加（GitHub Issue #19））</li>
@@ -7384,8 +7427,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tbody>
 </table>
 <hr />
-<h2>15. 課題の書き方と共有（GitHub Issue #93・#18）</h2>
-<p>テストコード：<code>tests/test_issue_rules.py</code>（T-L01・T-L03・T-L04）。</p>
+<h2>15. 課題の書き方と共有（GitHub Issue #93・#18・#103）</h2>
+<p>テストコード：<code>tests/test_issue_rules.py</code>（T-L01・T-L03・T-L04・T-L06）。</p>
 <table>
 <thead>
 <tr>
@@ -7424,6 +7467,20 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>自動</td>
 <td>課題の md の「対象会議」の欄から、「月/日 会議名」の形の会議をすべて取り出す</td>
 <td>どの会議名の直後にも、題目を添える括弧（「（」「(」）がない（例：「11/20 Cさん（題目）」の形がない）</td>
+</tr>
+<tr>
+<td>T-L05</td>
+<td>REQ-L05</td>
+<td>Agent</td>
+<td>テスト担当 Agent が、<code>docs/verification/</code> の md・HTML と結果の JSON をすべて読み、REQ-L02 の「書かないもの」に当たる書き方がないかを確かめる。何が分かったか（件数・型・結論）が読めるかも見る</td>
+<td>REQ-L02 に当たる書き方が1つもなく、各資料の結論が読める。見つけたものは、ファイルと行を報告する（報告にも中身を書き写さない）</td>
+</tr>
+<tr>
+<td>T-L06</td>
+<td>REQ-L05・L06</td>
+<td>自動</td>
+<td><code>docs/verification/</code> の下のすべてのファイル名と、結果の JSON の会議の名前・会議名・議事録ファイル、<code>verification</code> スキルの手順を読む</td>
+<td>ファイル名と会議の名前に「年月日_名前(」「年月日_名前（」の形がない。手順に「会議の中身」を書かない決まりがある</td>
 </tr>
 </tbody>
 </table></section><section id="patterns"><h2>要件定義書（会議パターン）</h2><ul>
@@ -9314,7 +9371,7 @@ MeetingMinutesFiles/&lt;会議体&gt;/&lt;会議&gt;/ ＋ 決定台帳（決定�
 <h3>6.4 ③ 抜けの補完 <code>src/fill_gaps.py</code></h3>
 <pre><code class="language-powershell">$env:PYTHONUTF8=1; .venv\Scripts\python src\fill_gaps.py input\&lt;名前&gt;.m4a
 </code></pre>
-<p>Whisper が長い発言を数文字に潰す不具合への対策（docs/issue/issue_md/ISSUE-011）。CI では約70秒の報告が「承知です。」の5文字になっていた。</p>
+<p>Whisper が長い発言を数文字に潰す不具合への対策（docs/issue/issue_md/ISSUE-011）。CI では約70秒の報告が、短い返事の5文字になっていた。</p>
 <table>
 <thead>
 <tr>
