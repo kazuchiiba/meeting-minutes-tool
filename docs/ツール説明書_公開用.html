@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 05:48 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.27（2026/12/20。13章 README と設計書（REQ-K01〜K06）を追加（GitHub Issue #20））</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 06:00 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.28（2026/12/20。14章 コードの整理（REQ-Y01〜Y08）を追加（GitHub Issue #19））</li>
+<li>前の版：Ver1.27（2026/12/20。13章 README と設計書（REQ-K01〜K06）を追加（GitHub Issue #20））</li>
 <li>前の版：Ver1.26（2026/12/20。12章 push の前の確認スクリプト（REQ-Q01〜Q09）を追加（GitHub Issue #18））</li>
 <li>前の版：Ver1.25（2026/12/20。10章に、議事録の確認の画面（REQ-U26）と、録音の範囲の編集を新しい会議の前にする変更（REQ-U27）と、①〜③を範囲の中だけで処理する要件（REQ-U28。未実装）を追加し、REQ-U08・U23 と表 U-1 を変更（GitHub Issue #71））</li>
 <li>前の版：Ver1.24（2026/12/20。1章の REQ-E08 に、ブランチ保護で「すべてのチェック」の合格と、main の最新の取り込みを必須にしたことを書いた（GitHub Issue #49））</li>
@@ -52,7 +53,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>前の版：Ver1.3（2026/12/14。2章に 2.8 会議体の候補を出す仕組み（REQ-M61〜M70、表 M-5）を追加（GitHub Issue #35・#36））</li>
 <li>前の版：Ver1.2（2026/12/14。2章に 2.6 会議の種類と置き方の決まりを追加し、表 M-1・REQ-M04・M05 を変更。REQ-M45 で会議体を決める人を定め、未決事項 9・10 を決定（GitHub Issue #35））</li>
 <li>位置づけ：ツール全体の要件を1本にまとめる正本（AI が読み書きする。人は HTML で読む）。機能ごとに章を分け、要件には REQ-ID を振る。</li>
-<li>移行中：既存の要件（<code>議事録作成ツール設計書.md</code>、<code>会議パターン対応_要件定義書.md</code>）は、GitHub Issue #18 でこのファイルに移す。それまでは、1章〜13章以外の要件は元のファイルを正とする。</li>
+<li>移行中：既存の要件（<code>議事録作成ツール設計書.md</code>、<code>会議パターン対応_要件定義書.md</code>）は、GitHub Issue #18 でこのファイルに移す。それまでは、1章〜14章以外の要件は元のファイルを正とする。</li>
 <li>対応する文書：機能ごとの仕様書 <code>仕様書/&lt;機能&gt;.md</code>、テスト指示書 <code>テスト指示書.md</code></li>
 </ul>
 <hr />
@@ -2625,6 +2626,93 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>2026/12/20</td>
 </tr>
 </tbody>
+</table>
+<hr />
+<h2>14. コードの整理（GitHub Issue #19）</h2>
+<p>状態：この章の REQ-Y01〜Y08 を実装済み（2026/12/20 記録者の指示「Issue 19 のリファクタリングを早くやろう」）。仕様書：<a href="#spec-コードの整理">コードの整理</a></p>
+<p>2026/12/13 のコード全体の点検で、同じ処理が何か所にも別々に書かれていること、記録の説明と実際の動きの食い違い、失敗を黙って隠す書き方が見つかった。<strong>議事録の作り方と出力は変えずに、同じ処理を1か所にまとめ、記録と動きを合わせる。</strong> 直すときに片方だけ直して食い違う、という誤りを防ぐため。</p>
+<p>表 Y-1 要件</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>要件</th>
+<th>変更日</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>REQ-Y01</td>
+<td>秒を時刻の文字（<code>00:01:02</code>、字幕の <code>00:01:02,500</code>）にする処理は1か所にまとめ、文字起こし・話者分離・抜けの補完・自己点検・テキストの取り込み・分割・照合の画面は、どれもそれを使う。出力の形（2桁ずつ、秒未満は切り捨て、字幕はミリ秒3桁）は今までと同じにする</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Y02</td>
+<td>時刻の文字を秒にする処理も1か所にまとめる。<code>時:分:秒</code>・<code>分:秒</code>・<code>秒</code> の形と、秒の小数点の「.」「,」のどちらも読む（Teams の VTT・Word、Notion、字幕、再開のときの読み直し、会議情報の開始・終了位置、実験の指定）</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Y03</td>
+<td>テキストの取り込み（Teams の VTT、Notion などの「[時刻] 名前: 本文」「名前 時刻」＋本文・「名前: 本文」・本文だけの行、旧形式の Teams の Word）の読み取りを、自動のテストで守る</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Y04</td>
+<td>議事録 md の行を、会議名・欄・見出し・小見出し・そのほかの行に読み分ける処理は1か所にまとめ、書式の点検と根拠の結び付けの両方で使う（ISSUE-036）。点検の対象の行は今までと同じにする</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Y05</td>
+<td>抜けの補完の記録（<code>.meta.json</code> の補完のきまり）と使い方の説明は、実際の動き（発話区間の部分だけを、VAD なしで文字起こしし直す）と合わせる。話者分離なしのときに「VAD ありで再文字起こし」と書かない</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Y06</td>
+<td>録音の長さと、録音に記録された開始日時は、1つの読み取りの処理で読む。「読めない」として先に進めるのは、ファイルがない・音声として読めない・PyAV がないときだけにする（タグの文字コードが読めないときは、長さだけを使う）。それ以外の想定外の誤りは隠さず、エラーとして止める（9章のエラーコードの仕組みで A101 などになる）</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Y07</td>
+<td>一括実行と各工程の画面の出力は、出力先の文字コードの設定にかかわらず UTF-8 で書く。ファイルに残したときに、Shift-JIS と混ざらないようにする</td>
+<td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-Y08</td>
+<td>この章の整理では、議事録の作り方・出力・既定値を変えない。整理の前からある自動のテスト（pytest と会議パターンの自動テスト）が、整理の後も全部合格する</td>
+<td>2026/12/20</td>
+</tr>
+</tbody>
+</table>
+<h3>14.1 この章で扱わないこと（後で行う）</h3>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>理由・いつ行うか</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一括実行の本体を、入力の種類ごとの工程づくりに分ける</td>
+<td>同じファイルを、レビュー待ちの統合アプリの PR が直しているため。それらがマージされた後に、別の PR で行う</td>
+</tr>
+<tr>
+<td>複雑すぎる関数（抜けの補完・書式の点検・Word の出力・照合など）を分ける</td>
+<td>Issue #19 の案どおり、その関数を直すときに分ける</td>
+</tr>
+<tr>
+<td>話者分離の速さの実験用のスクリプトを <code>tools/experiments/</code> に移す</td>
+<td>移すかどうかを記録者が決めてから行う</td>
+</tr>
+<tr>
+<td>ruff の残りの指摘（日時のタイムゾーンの指定なしなど）</td>
+<td>ツールは PC の時計の日時を使うのが意図どおりのため。どの規則を使うかは、確認スクリプト（GitHub Issue #18）で決める</td>
+</tr>
+<tr>
+<td>使っていない変数（<code>paths.py</code> の <code>LOGS</code>）</td>
+<td>同じ所をレビュー待ちの PR が直しているため、マージ後に片付ける。なお <code>diar_timing.py</code> の <code>file</code> は、pyannote が渡す引数なので消さない</td>
+</tr>
+</tbody>
 </table></section><section id="spec"><h2>仕様書</h2><details id="spec-READMEと設計書" class="doc"><summary>仕様書：README と設計書</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-K01〜K06（<a href="#requirements">要件定義書</a> 13章）</li>
 <li>対象：<code>README.md</code>、<code>docs/design/議事録作成ツール設計書.md</code>、確かめるテスト <code>tests/test_readme.py</code>。ツールの処理のコードは変えない</li>
@@ -2846,7 +2934,151 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td><code>tests/test_settings.py</code> の固定値の一覧に、理由を書いてある</td>
 </tr>
 </tbody>
-</table></div></details><details id="spec-人が読む説明書" class="doc"><summary>仕様書：人が読む説明書</summary><div class="doc-body"><ul>
+</table></div></details><details id="spec-コードの整理" class="doc"><summary>仕様書：コードの整理</summary><div class="doc-body"><ul>
+<li>満たす要件：REQ-Y01〜Y08（<a href="#requirements">要件定義書</a> 14章）</li>
+<li>対象：<code>src/timecode.py</code>（新規）、<code>src/check_coverage.py</code>・<code>src/check_evidence.py</code>（md の読み分け）、<code>src/fill_gaps.py</code>（記録の説明）、<code>src/meeting_info.py</code>（録音の読み取り）、<code>src/errors.py</code>（出力の文字コード）。時刻の変換を使うほかのファイル（<code>merge_speakers.py</code>・<code>transcribe.py</code>・<code>import_text.py</code>・<code>split_transcript.py</code>・<code>resume.py</code>・<code>speaker_samples.py</code>・<code>voice_review.py</code>・<code>diar_step_eval.py</code>）は、呼ぶ先を変えただけ</li>
+<li>テスト：T-Y01〜T-Y09（<a href="#tests">テスト指示書</a> 14章）。テストコードは <code>tests/test_code_cleanup.py</code></li>
+</ul>
+<h2>時刻の変換（REQ-Y01・Y02）</h2>
+<p><code>src/timecode.py</code> に2つの関数を置く。話者分離（<code>.venv-diar</code>・<code>.venv-diar4</code>）からも読むので、標準ライブラリだけを使う。</p>
+<table>
+<thead>
+<tr>
+<th>関数</th>
+<th>入力 → 出力</th>
+<th>例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fmt_ts(sec)</code></td>
+<td>秒 → <code>HH:MM:SS</code>（秒未満は切り捨て）</td>
+<td><code>61.5</code> → <code>00:01:01</code></td>
+</tr>
+<tr>
+<td><code>fmt_ts(sec, srt=True)</code></td>
+<td>秒 → 字幕の <code>HH:MM:SS,mmm</code></td>
+<td><code>61.5</code> → <code>00:01:01,500</code></td>
+</tr>
+<tr>
+<td><code>to_sec(text)</code></td>
+<td><code>時:分:秒</code>・<code>分:秒</code>・<code>秒</code>（小数点は <code>.</code> か <code>,</code>、前後の空白は無視）→ 秒</td>
+<td><code>1:02:03</code> → <code>3723</code>、<code>00:00:01,500</code> → <code>1.5</code></td>
+</tr>
+</tbody>
+</table>
+<p>統合アプリの画面の中で動く JavaScript（<code>app.py</code> の録音の範囲の編集）は、ブラウザで動くので自前の変換を持つ（T-Y02 の対象外）。</p>
+<p>前にあった別々の書き方との対応：</p>
+<table>
+<thead>
+<tr>
+<th>前の置き場所</th>
+<th>今</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>merge_speakers.fmt_ts</code>・<code>check_coverage.fmt_ts</code>・<code>transcribe.fmt_ts</code></td>
+<td><code>timecode.fmt_ts</code></td>
+</tr>
+<tr>
+<td><code>split_transcript.fmt</code></td>
+<td>空のとき <code>--:--:--</code>、それ以外は <code>timecode.fmt_ts</code></td>
+</tr>
+<tr>
+<td><code>import_text.to_sec</code>・<code>diar_step_eval.parse_ts</code>・<code>resume.srt_rows</code> の中の書き捨ての関数・<code>split_transcript.seconds</code> の計算・<code>meeting_info.position</code> の計算（形の確かめは残す）</td>
+<td><code>timecode.to_sec</code></td>
+</tr>
+</tbody>
+</table>
+<h2>議事録 md の読み分け（REQ-Y04）</h2>
+<p><code>check_coverage.md_lines(text)</code> が、md の各行を <code>(行番号, 種類, 文)</code> にする。種類と見分け方は次の順。</p>
+<table>
+<thead>
+<tr>
+<th>種類</th>
+<th>見分け方</th>
+<th>文</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>title</code></td>
+<td><code>#</code> で始まる</td>
+<td><code>#</code> を除いた会議名</td>
+</tr>
+<tr>
+<td><code>section</code></td>
+<td>1ページ目の欄（<code>FIELDS</code>）、<code>【会議内容】</code>、10字以内の <code>【…】</code></td>
+<td>行そのもの</td>
+</tr>
+<tr>
+<td><code>heading</code></td>
+<td><code>##</code> で始まる</td>
+<td><code>##</code> を除いた見出し</td>
+</tr>
+<tr>
+<td><code>sub</code></td>
+<td><code>###</code> で始まる</td>
+<td>行そのもの</td>
+</tr>
+<tr>
+<td><code>line</code></td>
+<td>そのほか（空行も含む）</td>
+<td>前後の空白を除いた行</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>書式の点検（<code>split_meetings</code>）と根拠の結び付け（<code>minutes_lines</code>）は、どちらもこの結果を使う。それぞれが何を対象にするか（欄の項目だけ、表・引用・注記を除く など）は今までどおり各関数で決める。</li>
+<li>欄の「項目なし」の書き方（<code>なし</code>・<code>特になし</code>）は <code>check_coverage.NONE_WORDS</code> の1つにする。</li>
+<li>Word の出力（<code>make_docx.parse</code>）は、行頭の字下げ（やり取りの続き）・表・引用の注記・画像の枠も読むため、別に持つ。</li>
+</ul>
+<h2>抜けの補完の記録（REQ-Y05）</h2>
+<p>抜けの補完は、話者分離のあり・なしにかかわらず、発話区間（ありなら pyannote の話者区間、なしなら区間検出か Silero VAD の結果）を小さく区切り、Whisper を VAD なし（<code>vad_filter=False</code>）で動かす。<code>.meta.json</code> の <code>gap_fill.rule</code> と <code>--no-diarize</code> の説明は、どちらもこの動きを書く。動きそのものは変えない。</p>
+<h2>録音の読み取り（REQ-Y06）</h2>
+<p><code>meeting_info.probe(audio)</code> が、録音を1回開いて <code>(長さ（秒）, 開始日時の文字か None)</code> を返す。<code>audio_seconds</code>（長さ）と <code>recording_time</code>（開始日時と長さ）は、どちらもこれを使う。</p>
+<table>
+<thead>
+<tr>
+<th>起きたこと</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ファイルがない</td>
+<td><code>None</code></td>
+</tr>
+<tr>
+<td>PyAV がない（<code>ImportError</code>、テストの空のモジュール）</td>
+<td><code>None</code></td>
+</tr>
+<tr>
+<td>タグの文字コードが読めない（<code>UnicodeDecodeError</code>）</td>
+<td>長さは返し、開始日時は None</td>
+</tr>
+<tr>
+<td>音声として読めない・開けない（<code>av.FFmpegError</code>・<code>OSError</code>）</td>
+<td><code>None</code></td>
+</tr>
+<tr>
+<td>そのほかの例外</td>
+<td>そのまま上に渡す（一括実行では A101 などのエラーコードで止まる）</td>
+</tr>
+</tbody>
+</table>
+<h2>出力の文字コード（REQ-Y07）</h2>
+<p>工程の共通の入り口（<code>errors.step_main</code>）の最初に <code>errors.utf8_stdio()</code> を呼び、画面の出力とエラーの出力を UTF-8 にする（<code>reconfigure(encoding="utf-8")</code>）。一括実行も各工程も、この入り口を通るので、単独で動かしてファイルに残したときもそろう。子の工程には前から <code>PYTHONUTF8=1</code>・<code>PYTHONIOENCODING=utf-8</code> も渡している。</p>
+<ul>
+<li>既に UTF-8 のときは設定し直さない。pytest が出力を受け取るために差し替えたものを設定し直すと、受け取った出力を読み直すときに文字の途中から読んで失敗することがあったため（ISSUE-060）。</li>
+<li>録音ステータスの表示（<code>run_status.py</code>）には前から同じ設定し直しがある。レビュー待ちの PR が同じファイルを直しているため、マージ後に <code>utf8_stdio</code> にそろえる（ISSUE-059）。</li>
+</ul>
+<h2>変えないこと（REQ-Y08）</h2>
+<ul>
+<li>議事録の作り方、文字起こし・話者分離・補完の結果、出力するファイルの形、設定と既定値。</li>
+<li>ruff の指摘は、動きを変えないもの（正規表現の旗の略称を正式な名前に、テストの <code>subprocess.run</code> に <code>check=False</code> を明示、使っていない変数の名前）だけを直した。「使っていない」と出る <code>noqa: E402</code> は、ruff の版によっては要るため残した。</li>
+</ul></div></details><details id="spec-人が読む説明書" class="doc"><summary>仕様書：人が読む説明書</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-J01〜J07（<a href="#requirements">要件定義書</a> 11章）</li>
 <li>対象：<code>.claude/skills/tool-manual/scripts/build_manual.py</code>（説明書を作る）、<code>tools/export_public.py</code>（公開用コピーへの書き出しと検査）、<code>.gitignore</code>、開発の決まり（<code>CLAUDE.md</code>・<code>tool-manual</code>・<code>dev-cycle</code> スキル）</li>
 <li>テスト：T-J01〜T-J07（<a href="#tests">テスト指示書</a> 11章）</li>
@@ -4932,7 +5164,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.26（2026/12/20。13章に README と設計書の T-K01〜T-K06 を追加（GitHub Issue #20））</li>
+<li>版数：Ver1.27（2026/12/20。14章にコードの整理の T-Y01〜T-Y09 を追加（GitHub Issue #19））</li>
+<li>前の版：Ver1.26（2026/12/20。13章に README と設計書の T-K01〜T-K06 を追加（GitHub Issue #20））</li>
 <li>前の版：Ver1.25（2026/12/20。12章に push の前の確認スクリプトの T-Q01〜T-Q09 を追加（GitHub Issue #18））</li>
 <li>前の版：Ver1.24（2026/12/20。10章に T-U32〜T-U36 を追加し、T-U09 を変更（GitHub Issue #71））</li>
 <li>前の版：Ver1.23（2026/12/20。1章の T-E12 の合格の条件に、必須のチェックとブランチを最新にすることを足した（GitHub Issue #49））</li>
@@ -6893,6 +7126,85 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>仕様書がある機能は、設計書に動きの詳しい説明（設定の表、処理の条件など）を書き写さず、仕様書を指している。仕様書がまだない工程の説明が残っている</td>
 </tr>
 </tbody>
+</table>
+<hr />
+<h2>14. コードの整理（GitHub Issue #19）</h2>
+<p>テストコード：<code>tests/test_code_cleanup.py</code>（T-Y01〜T-Y08）。録音は使わず、T-Y07 だけは PyAV で作った短い無音の wav を使う（PyAV のない環境では飛ばす）。</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>要件</th>
+<th>種類</th>
+<th>確かめ方</th>
+<th>合格の条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T-Y01</td>
+<td>REQ-Y01</td>
+<td>自動</td>
+<td>0秒・59.99秒・61.5秒・3661.25秒・36000秒を時刻の文字にする。分割の表示（空のとき）も見る</td>
+<td><code>00:00:00</code>・<code>00:00:59</code>・<code>00:01:01</code>・<code>01:01:01</code>・<code>10:00:00</code>。字幕の形は <code>,000</code>・<code>,990</code>・<code>,500</code>・<code>,250</code>・<code>,000</code>。分割の表示は同じ文字で、空なら <code>--:--:--</code></td>
+</tr>
+<tr>
+<td>T-Y02</td>
+<td>REQ-Y01・Y02</td>
+<td>自動</td>
+<td><code>src/</code> の <code>timecode.py</code> 以外のファイルから、<code>3600</code> を使う計算、60 を掛けて足す計算と、時刻の変換の関数の定義（<code>fmt_ts</code>・<code>to_sec</code>・<code>parse_ts</code>）を探す。画面の中で動く JavaScript は除く</td>
+<td>1つもない</td>
+</tr>
+<tr>
+<td>T-Y03</td>
+<td>REQ-Y02</td>
+<td>自動</td>
+<td><code>1365</code>・<code>22:45</code>・<code>1:02:03</code>・<code>00:00:01,500</code>・<code>00:00:01.500</code>・<code>0:0:3.2</code>・前後に空白のある字幕の時刻を秒にする</td>
+<td>1365・1365・3723・1.5・1.5・3.2・62.25。秒から時刻の文字に戻しても同じ</td>
+</tr>
+<tr>
+<td>T-Y04</td>
+<td>REQ-Y03</td>
+<td>自動</td>
+<td>話者のタグ付き・「名前: 本文」・時刻のない区切り・本文が空の区切りを含む VTT と、Notion などの5つの形と見出しを含む行を読む。終わりの時刻を補い、読みやすい形にする</td>
+<td>VTT は本文のある2件だけを、話者・時刻付きで読む。行は5件を形どおりに読み、見出しは読まない。終わりの時刻は次の行の始まり（なければ30秒後）。読みやすい形は <code>[00:01:02] Aさん: 一つ目です。</code></td>
+</tr>
+<tr>
+<td>T-Y05</td>
+<td>REQ-Y04</td>
+<td>自動</td>
+<td>会議2件・欄・「なし」・見出し・小見出し・表を含む md を、共通の読み分け、書式の点検の会議ごとの分け方、根拠の結び付けの対象の行の3つで読む。<code>src/</code> のほかのファイルに欄の見分け方の書き直しがないかを探す</td>
+<td>読み分けの種類が表のとおり。会議ごとの欄・見出しと、対象の行（行番号・欄か見出し・文）が期待どおりで、「なし」・表・小見出しは入らない。書き直しは Word の出力（理由は仕様書）のほかにない</td>
+</tr>
+<tr>
+<td>T-Y06</td>
+<td>REQ-Y05</td>
+<td>自動</td>
+<td>抜けの補完のコードを読み、Whisper の VAD の指定と、記録のきまりの文を見る</td>
+<td>VAD の指定は「なし」の1か所だけ。「VAD ありで」の文がない。記録のきまりの文は、話者分離あり・なしの両方が「VAD なしで再文字起こし」</td>
+</tr>
+<tr>
+<td>T-Y07</td>
+<td>REQ-Y06</td>
+<td>自動</td>
+<td>ない録音・音声でないファイル・開始日時のない2秒の wav・PyAV がない状態（テストの空のモジュールも）で読む。タグの文字コードが読めない録音と、PyAV の読み取りが想定外の例外を出す場合をまねて読む</td>
+<td>ない・読めない・PyAV がないときは「読めない」（None）。wav の長さは約2秒で、開始日時はなし。タグが読めなくても長さは読め、開始日時はなし。想定外の例外は隠さずそのまま出る</td>
+</tr>
+<tr>
+<td>T-Y08</td>
+<td>REQ-Y07</td>
+<td>自動</td>
+<td>出力の文字コードを Shift-JIS（cp932）にして、一括実行を引数なしで動かす（工程の共通の入り口を通る）</td>
+<td>使い方の誤りで終わり、エラーの文が UTF-8 で読める</td>
+</tr>
+<tr>
+<td>T-Y09</td>
+<td>REQ-Y08</td>
+<td>Agent</td>
+<td>整理の前と後で、pytest 全体と会議パターンの自動テストを流し、結果を比べる。テスト担当 Agent が、整理で出力や既定値が変わる所がないかを差分で確かめる</td>
+<td>前からあるテストが全部合格（増えたのは T-Y01〜T-Y08 だけ）。出力・既定値の変化は、記録の説明の文（REQ-Y05）のほかにない</td>
+</tr>
+</tbody>
 </table></section><section id="patterns"><h2>要件定義書（会議パターン）</h2><ul>
 <li>版数：Ver0.2（2026/12/13。推測の言い方を残す要件 7.5 を追加）</li>
 <li>ブランチ：<code>feature/meeting-patterns</code></li>
@@ -8578,6 +8890,12 @@ MeetingMinutesFiles/&lt;会議体&gt;/&lt;会議&gt;/ ＋ 決定台帳（決定�
 <td>要件定義書 13章</td>
 <td><a href="#spec-READMEと設計書">README と設計書</a></td>
 <td>（開発の決まり。<code>tests/test_readme.py</code>）</td>
+</tr>
+<tr>
+<td>コードの整理（共通の処理）</td>
+<td>要件定義書 14章</td>
+<td><a href="#spec-コードの整理">コードの整理</a></td>
+<td><code>src/timecode.py</code>（<code>tests/test_code_cleanup.py</code>）</td>
 </tr>
 </tbody>
 </table>

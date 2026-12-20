@@ -32,17 +32,11 @@ from docx import Document
 from docx.opc.exceptions import PackageNotFoundError
 
 from errors import ToolError, step_main
-from merge_speakers import fmt_ts, speaker_lines
+from merge_speakers import speaker_lines
 from paths import transcript_stem
+from timecode import fmt_ts, to_sec
 
 TIME = r"(\d{1,2}:\d{1,2}(?::\d{1,2})?(?:[.,]\d+)?)"
-
-
-def to_sec(t: str) -> float:
-    parts = [float(x) for x in t.replace(",", ".").split(":")]
-    while len(parts) < 3:
-        parts.insert(0, 0.0)
-    return parts[0] * 3600 + parts[1] * 60 + parts[2]
 
 
 def parse_vtt(text: str) -> list[dict]:
@@ -69,7 +63,7 @@ def parse_lines(lines: list[str]) -> list[dict]:
     """docx の段落や txt / md の行を読む。"""
     rows, pending = [], None  # pending：見出し行（名前＋時刻）の後に本文が来る形式
     # Markdown の見出し（# …）は飛ばし、引用・箇条書きの記号を除く
-    lines = [re.sub(r"^[>*\-\s]+", "", l).strip() for l in lines if not l.lstrip().startswith("#")]
+    lines = [re.sub(r"^[>*\-\s]+", "", ln).strip() for ln in lines if not ln.lstrip().startswith("#")]
     i = 0
     while i < len(lines):
         line = lines[i]
@@ -111,7 +105,7 @@ def parse(path: Path) -> tuple[list[dict], str]:
     if suffix == ".docx":
         return parse_lines([p.text for p in Document(str(path)).paragraphs]), "Word（Teams の文字起こしなど）"
     text = path.read_text(encoding="utf-8-sig")
-    if "-->" in text and re.search(rf"^{TIME}\s*-->", text, re.M):
+    if "-->" in text and re.search(rf"^{TIME}\s*-->", text, re.MULTILINE):
         return parse_vtt(text), "WebVTT 形式のテキスト"
     return parse_lines(text.splitlines()), "テキスト（Notion など）"
 

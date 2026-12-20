@@ -23,9 +23,10 @@ from urllib.parse import unquote
 
 from errors import ToolError, step_main
 from meeting_info import info_path, parse, update_table
-from merge_speakers import fingerprint, fmt_ts, merge, split_path
+from merge_speakers import fingerprint, merge, split_path
 from paths import ROOT, transcript_stem
 from setting import voice_match_command, voice_split_enabled
+from timecode import fmt_ts
 from voice_store import (
     LIVE,
     MATCH,

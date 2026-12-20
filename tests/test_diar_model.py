@@ -59,7 +59,7 @@ import diarize
 
 def test_T_D02_metrics_off():
     env = {**os.environ, "PYANNOTE_METRICS_ENABLED": "1", "PYTHONPATH": str(SRC), "PYTHONUTF8": "1"}
-    out = subprocess.run([sys.executable, "-c", FAKES], env=env, capture_output=True, text=True, encoding="utf-8")
+    out = subprocess.run([sys.executable, "-c", FAKES], env=env, capture_output=True, text=True, encoding="utf-8", check=False)
     assert out.stdout.strip() == "送信: 0", out.stderr
 
 
