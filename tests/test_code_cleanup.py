@@ -1,9 +1,10 @@
-"""コードの整理（要件定義書 14章、テスト指示書 T-Y01〜T-Y08。GitHub Issue #19）。
+"""コードの整理（要件定義書 14章、テスト指示書 T-Y01〜T-Y08・T-Y10。GitHub Issue #19）。
 
 時刻の変換と議事録 md の読み分けを1か所にまとめたこと、テキストの取り込みの読み取り、抜けの補完の記録の説明、
 録音の読み取りの失敗の扱い、一括実行の出力の文字コードを確かめる。
 """
 
+import ast
 import os
 import re
 import subprocess
@@ -227,3 +228,43 @@ def test_T_Y08_一括実行の出力はUTF8():
     done = subprocess.run([sys.executable, str(SRC / "run_pipeline.py")], env=env, capture_output=True, check=False)
     assert done.returncode == 2  # 使い方の誤り
     assert "音声ファイルかテキストファイルを指定してください" in done.stderr.decode("utf-8")
+
+
+def test_T_Y08_録音ステータスの表示もUTF8(tmp_path):
+    env = {**os.environ, "PYTHONIOENCODING": "cp932", "PYTHONUTF8": "0", "PYTHONPATH": str(SRC)}
+    done = subprocess.run([sys.executable, str(SRC / "run_status.py")], env=env, capture_output=True, check=False)
+    assert done.returncode == 2
+    assert "録音の名前か --all を指定してください" in done.stderr.decode("utf-8")
+
+
+def test_T_Y08_文字コードの設定し直しは1か所():
+    found = [p.name for p in sorted(SRC.glob("*.py")) for line in p.read_text(encoding="utf-8").splitlines() if ".reconfigure(" in line]
+    assert found == ["errors.py"], found
+
+
+def branches(func: ast.AST) -> int:
+    """関数の分岐の数（要件定義書 REQ-Y09）：if・for・while・except・式の if・and/or の数と、内包表記の for と if の数に、1を足したもの。
+    関数の中で定義した関数（入れ子）は、外の関数には数えない。"""
+    count = 1
+    stack = list(ast.iter_child_nodes(func))
+    while stack:
+        node = stack.pop()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
+            continue
+        if isinstance(node, (ast.If, ast.IfExp, ast.For, ast.AsyncFor, ast.While, ast.ExceptHandler)):
+            count += 1
+        elif isinstance(node, ast.BoolOp):
+            count += len(node.values) - 1
+        elif isinstance(node, ast.comprehension):
+            count += 1 + len(node.ifs)
+        stack.extend(ast.iter_child_nodes(node))
+    return count
+
+
+def test_T_Y10_一括実行のどの関数も分岐が20以下():
+    tree = ast.parse((SRC / "run_pipeline.py").read_text(encoding="utf-8"))
+    counts = {f.name: branches(f) for f in ast.walk(tree) if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    assert {"run", "start_point"} <= set(counts)  # ファイルを読めている
+    assert not {name: n for name, n in counts.items() if n > 20}, counts
+    nested = ast.parse("def f(x):\n    def g():\n        if x: pass\n    return [a for a in x if a] if x and x else None")
+    assert branches(nested.body[0]) == 1 + 2 + 1 + 1  # 内包表記の for と if、式の if、and。入れ子の g は数えない
