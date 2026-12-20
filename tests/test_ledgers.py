@@ -315,6 +315,21 @@ def test_T_G07_voices_are_not_added_to_unused_people(served, places):
     assert (places.voices / "人の台帳.json").read_bytes() == before
 
 
+def test_T_G12_registered_voices_can_be_heard(served, places):
+    url, token = served
+    body = page(url, "people", e="P001")
+    assert "P001 の登録した声（1）" in body and f"<td>前の会議</td><td>00:00:01〜00:00:07</td><td>{LIVE}</td>" in body
+    voice = f"{url.partition('?')[0]}voice?" + urllib.parse.urlencode({"t": token, "p": "P001", "f": "samples/P001_前の会議_1.00.wav"})
+    assert "<audio controls preload=none src='" + voice.partition("/voice")[2].join(["voice", ""]) + "'" in body.replace("&amp;", "&")
+    with urllib.request.urlopen(voice) as r:
+        assert r.status == 200 and r.read() == b"RIFF"
+    for bad in ({"t": token, "p": "P002", "f": "samples/P001_前の会議_1.00.wav"},  # ほかの人の声
+                {"t": token, "p": "P001", "f": "人の台帳.json"}, {"t": token, "p": "P001", "f": "../voices/人の台帳.json"},
+                {"t": token, "p": "P999", "f": "samples/P001_前の会議_1.00.wav"}, {"t": "x", "p": "P001", "f": "samples/P001_前の会議_1.00.wav"}):
+        assert get(f"{url.partition('?')[0]}voice?{urllib.parse.urlencode(bad)}")[0] == 404
+    assert "登録した声はまだありません" in page(url, "people", e="P002")
+
+
 def test_T_G08_erase_voice_recordings_on_request(served, places):
     url, token = served
     sample = places.voices / "samples" / "P001_前の会議_1.00.wav"

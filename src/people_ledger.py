@@ -70,6 +70,23 @@ def people(voices: Path = VOICES) -> list[dict]:
     return rows
 
 
+def samples_of(person_id: str, voices: Path = VOICES) -> list[dict]:
+    """その人の登録した声の一覧（会議・区間・音の種類）。画面で聞いて確かめるため（REQ-G12）。新しい会議から並べる。"""
+    person = _person(load_ledger(voices), person_id)
+    rows = [{"会議": s["meeting"], "開始": float(s.get("start", 0)), "終了": float(s.get("end", 0)), "音の種類": s["type"], "file": s["file"]}
+            for s in person["samples"]]
+    return sorted(rows, key=lambda r: (r["会議"], r["開始"]), reverse=True)
+
+
+def sample_path(person_id: str, file: str, voices: Path = VOICES) -> Path | None:
+    """画面で聞く、登録した声のファイル。その人の台帳にある声だけを返す（ほかのファイルは読ませない）。"""
+    try:
+        files = {r["file"] for r in samples_of(person_id, voices)}
+    except ToolError:
+        return None
+    return voices / file if file in files else None
+
+
 def _person(ledger: dict, person_id: str) -> dict:
     found = next((p for p in ledger["people"] if p["id"] == person_id), None)
     if not found:
