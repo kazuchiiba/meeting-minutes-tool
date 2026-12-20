@@ -24,7 +24,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 16:42 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 16:55 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
 <li>版数：Ver1.29（2026/12/20。9章の REQ-R01 を変更し、前の文字起こしを再利用する最初の実行でも記録を作ることを明記（GitHub Issue #89））</li>
 <li>前の版：Ver1.28（2026/12/20。14章 コードの整理（REQ-Y01〜Y08）を追加（GitHub Issue #19））</li>
 <li>前の版：Ver1.27（2026/12/20。13章 README と設計書（REQ-K01〜K06）を追加（GitHub Issue #20））</li>
@@ -3078,7 +3078,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <h2>変えないこと（REQ-Y08）</h2>
 <ul>
 <li>議事録の作り方、文字起こし・話者分離・補完の結果、出力するファイルの形、設定と既定値。</li>
-<li>ruff の指摘は、動きを変えないもの（正規表現のNの略称を正式な名前に、テストの <code>subprocess.run</code> に <code>check=False</code> を明示、使っていない変数の名前）だけを直した。「使っていない」と出る <code>noqa: E402</code> は、ruff の版によっては要るため残した。</li>
+<li>ruff の指摘は、動きを変えないもの（正規表現のフラグの略称を正式な名前に、テストの <code>subprocess.run</code> に <code>check=False</code> を明示、使っていない変数の名前）だけを直した。「使っていない」と出る <code>noqa: E402</code> は、ruff の版によっては要るため残した。</li>
 </ul></div></details><details id="spec-人が読む説明書" class="doc"><summary>仕様書：人が読む説明書</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-J01〜J07（<a href="#requirements">要件定義書</a> 11章）</li>
 <li>対象：<code>.claude/skills/tool-manual/scripts/build_manual.py</code>（説明書を作る）、<code>tools/export_public.py</code>（公開用コピーへの書き出しと検査）、<code>.gitignore</code>、開発の決まり（<code>CLAUDE.md</code>・<code>tool-manual</code>・<code>dev-cycle</code> スキル）</li>
