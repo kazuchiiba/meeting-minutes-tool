@@ -1,4 +1,5 @@
 """課題の書き方と共有（要件定義書 15章、テスト指示書 15章）のテスト。"""
+import json
 import re
 import sys
 from pathlib import Path
@@ -36,3 +37,19 @@ def test_T_L04_meeting_field_has_no_topic():
         if field and re.search(r"\d{1,2}/\d{1,2} [^、（）()\s]+[（(]", field.group(1)):
             found.append(path.name)
     assert found == []
+
+
+VERIFY = ROOT / "docs" / "verification"
+TOPIC = re.compile(r"\d{8}_[^_/\\]+[（(]")
+
+
+def test_T_L06_verification_names_have_no_topic():
+    found = [p.relative_to(ROOT).as_posix() for p in VERIFY.rglob("*") if TOPIC.search(p.name)]
+    for path in sorted((VERIFY / "results").glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        meeting = data.get("会議", {})
+        for value in (meeting.get("名前", ""), meeting.get("会議名", ""), data.get("議事録ファイル", "")):
+            if TOPIC.search(value or ""):
+                found.append(f"{path.name}：{value}")
+    assert found == []
+    assert RULE in (ROOT / ".claude" / "skills" / "verification" / "SKILL.md").read_text(encoding="utf-8")
