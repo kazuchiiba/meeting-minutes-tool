@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 05:16 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.23（2026/12/20。11章 人が読む説明書（REQ-J01〜J07）を追加し、説明書を手元用と公開用の2つに分けた（GitHub Issue #18））</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 05:20 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.24（2026/12/20。1章の REQ-E08 に、ブランチ保護で「すべてのチェック」の合格と、main の最新の取り込みを必須にしたことを書いた（GitHub Issue #49））</li>
+<li>前の版：Ver1.23（2026/12/20。11章 人が読む説明書（REQ-J01〜J07）を追加し、説明書を手元用と公開用の2つに分けた（GitHub Issue #18））</li>
 <li>前の版：Ver1.22（2026/12/20。4.1 で、声の照合の精度を測る Issue を GitHub Issue #3 から #86 に付け替えた。Ver1.18〜1.21 は、レビュー待ちの統合アプリの PR が使っているため飛ばした）</li>
 <li>前の版：Ver1.18（2026/12/14。10章に、録音ステータス確認と処理の記録と精度の画面（REQ-U15・U16）を追加し、表 U-1 の状態を更新（GitHub Issue #71））</li>
 <li>前の版：Ver1.17（2026/12/14。表 M-7 に、約束ごとの要件・Alloy の検査・Lean の約束の対応と P11・P12 を追加し、対応を自動で確かめる REQ-M81 を追加。決定台帳の処理と採点役を、REQ-M14・M15・M19・M20・M24 の決まりに合わせた（REQ-M25・M26・M29・M74〜M78 を変更。GitHub Issue #76））</li>
@@ -97,8 +98,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-E08</td>
-<td>GitHub の main はブランチ保護で守る。main を変えられるのは PR のマージだけとし、main への直接 push・強制 push・main の削除は禁止する。管理者（記録者のアカウント）にもかける。承認の件数は0とし、マージ前の記録者の OK は CLAUDE.md の決まりで守る（エージェントも記録者のアカウントで PR を作るため、承認を必須にすると、記録者が自分の PR を承認できずマージできなくなる）。CI ができたら、テストの合格を必須に加える（GitHub Issue #49）</td>
-<td>2026/12/13</td>
+<td>GitHub の main はブランチ保護で守る。main を変えられるのは PR のマージだけとし、main への直接 push・強制 push・main の削除は禁止する。管理者（記録者のアカウント）にもかける。承認の件数は0とし、マージ前の記録者の OK は CLAUDE.md の決まりで守る（エージェントも記録者のアカウントで PR を作るため、承認を必須にすると、記録者が自分の PR を承認できずマージできなくなる）。「すべてのチェック」（REQ-E09）の合格と、PR のブランチが main の最新を取り込んでいることも、マージの条件にする（2026/12/20 に記録者が設定。GitHub Issue #49）</td>
+<td>2026/12/20</td>
 </tr>
 <tr>
 <td>REQ-E09</td>
@@ -2887,8 +2888,13 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>チェックの合格を必須</td>
-<td>なし（CI ができたら加える）</td>
-<td><code>required_status_checks</code> がない</td>
+<td>「すべてのチェック」（REQ-E09）。2026/12/20 に設定</td>
+<td><code>required_status_checks.contexts</code></td>
+</tr>
+<tr>
+<td>マージの前にブランチを最新にする</td>
+<td>はい</td>
+<td><code>required_status_checks.strict</code></td>
 </tr>
 </tbody>
 </table>
@@ -4442,7 +4448,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.22（2026/12/20。11章に人が読む説明書の T-J01〜T-J07 を追加（GitHub Issue #18）。Ver1.18〜1.21 は、レビュー待ちの統合アプリの PR が使っているため飛ばした）</li>
+<li>版数：Ver1.23（2026/12/20。1章の T-E12 の合格の条件に、必須のチェックとブランチを最新にすることを足した（GitHub Issue #49））</li>
+<li>前の版：Ver1.22（2026/12/20。11章に人が読む説明書の T-J01〜T-J07 を追加（GitHub Issue #18）。Ver1.18〜1.21 は、レビュー待ちの統合アプリの PR が使っているため飛ばした）</li>
 <li>前の版：Ver1.18（2026/12/14。10章に T-U11〜T-U14 を追加（GitHub Issue #71））</li>
 <li>前の版：Ver1.17（2026/12/14。2章に、約束の対応表の T-M89・T-M90 を追加し、T-M25・T-M29・T-M30・T-M74〜T-M78 を変更（GitHub Issue #76））</li>
 <li>前の版：Ver1.16（2026/12/14。10章に統合アプリケーションの T-U01〜T-U10 を追加（GitHub Issue #71））</li>
@@ -4561,7 +4568,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>REQ-E08</td>
 <td>Agent</td>
 <td>GitHub の API で main の保護の設定を読む（<code>gh api repos/kazuchiiba/meeting-minutes-tool/branches/main/protection</code>）</td>
-<td>PR が必須（承認0件）で、管理者にもかかり、強制 push と main の削除が禁止になっている（2026/12/13 確認済み：合格）</td>
+<td>PR が必須（承認0件）で、管理者にもかかり、強制 push と main の削除が禁止になっている。必須のチェックが「すべてのチェック」で、ブランチを最新にすることも必須（<code>strict</code> が true）になっている（2026/12/13 確認済み：合格。2026/12/20 にチェックの必須を足して確認：合格）</td>
 </tr>
 <tr>
 <td>T-E13</td>
