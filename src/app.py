@@ -15,6 +15,7 @@
 import argparse
 import json
 import secrets
+import shutil
 import webbrowser
 from dataclasses import dataclass, field
 from html import escape as esc
@@ -22,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from itertools import groupby
 from operator import itemgetter
 from pathlib import Path
-from urllib.parse import parse_qs, urlencode
+from urllib.parse import parse_qs, quote, urlencode
 
 from app_screens import ROLES, SCREENS, USER, find, menu
 from archive import (
@@ -34,7 +35,6 @@ from archive import (
     OTHER,
     body_list,
     decision_list,
-    latest_docx,
     meeting_list,
     move,
     new_body,
@@ -43,6 +43,19 @@ from archive import (
 from decision_ledger import ACTIVE, PENDING, SUPERSEDED
 from errors import ToolError
 from meeting_info import FIELDS as INFO_FIELDS
+from merge_speakers import fmt_ts
+from minutes_check import (
+    DRAFT_COLUMNS,
+    drafts,
+    evidence_rows,
+    latest_word,
+    open_word,
+    remake,
+    source_of,
+)
+from minutes_check import draft_of as draft_md
+from minutes_check import find as find_draft
+from minutes_check import save as save_draft
 from new_meeting import (
     INPUT_COLUMNS,
     claude_models,
@@ -92,6 +105,7 @@ class View:
     def form(self, body: str, button: str = "保存", method: str = "post", op: str = "", **keep: str) -> str:
         """合言葉・役割・画面の ID を入れたフォーム。op は、1つの画面に保存のフォームが複数あるときの見分け。keep は送り返す値。"""
         fields = [("t", self.token), ("r", self.role), ("p", self.screen_id)] + ([("op", op)] if op else []) + list(keep.items())
+        fields += [("k", ",".join(keep))] if keep else []  # 保存の後の画面にも残す値の名前
         hidden = "".join(f"<input type=hidden name={k} value='{esc(v)}'>" for k, v in fields)
         return f"<form method={method}>{hidden}{body}<p><button>{esc(button)}</button></p></form>"
 
@@ -130,7 +144,7 @@ input.wide{width:100%;max-width:560px}button{font:inherit;font-weight:600;backgr
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:8px}
 .tile{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink);text-decoration:none}
 .tile:hover{border-color:var(--accent)}.tile .t{font-weight:600;display:flex;justify-content:space-between;gap:6px}.tile .d{font-size:12px;color:var(--sub)}
-.tile.wip{opacity:.65}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 18px}.grid .wide{width:100%}.grid .span2{grid-column:span 2}
+.tile.wip{opacity:.65}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 18px}.grid .wide{width:100%}.grid .span2{grid-column:span 2}.mline{padding:3px 0;font-size:14px;border-bottom:1px dashed var(--line)}details.mline summary{cursor:pointer}details.mline summary::marker{color:var(--accent)}
 button[type=button]{background:#eef2f7;color:var(--ink);font-weight:500;padding:5px 12px}.msg{border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}.msg.ok{background:#d1fae5;color:#065f46}.msg.ng{background:#fee2e2;color:#b91c1c}"""
 
 
@@ -164,11 +178,11 @@ ABOUT = """<div class='panel pad about'><h2>このツールについて</h2>
 <p><b>位置づけ</b>：録音を外のサービスに送らず、この PC の中だけで文字起こし・話者分離・抜けの補完を行います。
 叩きは Claude Code が書き、記録者が確かめて直して議事録にします。このツールが作るのは、あくまで議事録の叩きです。画面とコマンドは同じ仕組みを呼ぶので、どちらから使っても同じ結果になります。</p>
 <p><b>使い方</b>（議事録の叩きを作るまで）</p><ol>
-<li>「新しい会議」で録音を選ぶか置き、会議情報（会議名・参加者・会議の種類など）を入れて保存する</li>
-<li>前後に別の話や雑談があれば、「録音の範囲の編集」で会議の開始と終了の位置を決める</li>
+<li>「録音の範囲の編集」で録音を置き、前後に別の話や雑談があれば、会議の開始と終了の位置を決める</li>
+<li>「新しい会議」でその録音を選び、会議情報（会議名・参加者・会議の種類など）を入れて保存する</li>
 <li>「新しい会議」で ①〜③ を始め、「録音ステータス確認」で終わるのを待つ（重い処理なので1本ずつ）</li>
 <li>終わったら、「新しい会議」でモデルを選んで「④議事録を作る」を押す（Claude Code が議事録作成スキルで、叩きを Word まで作る）</li>
-<li>できた叩きを確かめて直し、保管して、「会議体と保管」「決定・課題・TODO」で見る</li></ol></div>"""
+<li>「議事録の確認」で、できた叩きを根拠の発言の音声と見比べて直し、Word を出し直す。保管して、「会議体と保管」「決定・課題・TODO」で見る</li></ol></div>"""
 
 
 def home(places: Places, view: View) -> str:
@@ -329,9 +343,16 @@ const r=await fetch('upload?'+new URLSearchParams({t:TOKEN,name:f.name}),{method
 if(r.ok){location.href=NEXT+'&f='+encodeURIComponent(f.name)}else{m.textContent=x}}</script>"""
 
 
-def file_cell(view: View):
-    """録音・テキストの一覧の欄。ファイル名は、そのファイルを選ぶリンクにする。"""
-    return lambda r, c: f"<a href='{esc(view.href(f=r[c]))}'>{esc(r[c])}</a>" if c == "ファイル" else esc(r[c])
+def upload_box(view: View) -> str:
+    """録音・テキストを input/ に置く欄。置いたら、その画面でそのファイルを選ぶ（REQ-U22・U27）。"""
+    return ("<div class='panel pad'><input type=file id=up> <span id=upmsg class=lead></span>"
+            "<p class=lead>input フォルダに直接置いたファイルも、下の一覧から選べます。</p></div>"
+            + UPLOAD_JS.replace("TOKEN", repr(view.token)).replace("NEXT", repr(view.href())))
+
+
+def file_cell(view: View, column: str = "ファイル", key: str = "f"):
+    """一覧の欄。column の欄は、その行を選ぶリンク（?key=値）にする。"""
+    return lambda r, c: f"<a href='{esc(view.href(**{key: r[c]}))}'>{esc(r[c])}</a>" if c == column else esc(r[c])
 
 
 def kind_help() -> str:
@@ -347,9 +368,7 @@ def kind_help() -> str:
 def new_meeting_page(places: Places, view: View) -> str:
     """新しい会議（REQ-U22）。録音・テキストを置き、会議情報を入れ、見込みを見て ①〜③ を始める。"""
     rows, picked = inputs(places.input, places.transcripts), view.query.get("f", "")
-    upload = ("<h2>1. 録音・テキストを置く</h2><div class='panel pad'><input type=file id=up> <span id=upmsg class=lead></span>"
-              "<p class=lead>input フォルダに直接置いたファイルも、下の一覧から選べます。</p></div>"
-              + UPLOAD_JS.replace("TOKEN", repr(view.token)).replace("NEXT", repr(view.href())))
+    upload = "<h2>1. 録音・テキストを置く</h2>" + upload_box(view)
     listing = "<h2>2. 録音・テキストを選ぶ</h2>" + (table(rows, INPUT_COLUMNS, file_cell(view)) if rows else empty("input フォルダに録音・テキストがありません。"))
     page = view.message() + upload + listing
     if not picked:
@@ -386,10 +405,10 @@ def new_meeting_page(places: Places, view: View) -> str:
         state = f"④を実行中です（{esc(job['model'])}、{esc(job['start'])} から。ログ：logs/{esc(job['log'])}）。"
     elif job:
         state = f"前回の④：{esc(job['model'])}、{esc(job['start'])} に開始（ログ：logs/{esc(job['log'])}）。"
-    try:
-        done = f"できた議事録：{esc(places.minutes.name)}/{esc(path.stem)}/{esc(latest_docx(places.minutes / path.stem).name)}"
-    except ToolError:
-        pass
+    word = latest_word(places.minutes / path.stem) if (places.minutes / path.stem).is_dir() else None
+    if word:
+        done = (f"できた叩き：{esc(places.minutes.name)}/{esc(path.stem)}/{esc(word.name)}"
+                f"（<a href='{esc(View(view.token, view.role, 'minutes').href(m=path.stem))}'>議事録の確認で見る</a>）")
     models = claude_models()
     page += ("<h2>5. 議事録を作る（④〜Word）</h2>" + (f"<p class=lead>{state} {done}</p>" if state or done else "") + view.form(
         f"<div class='panel pad'><label>使うモデル {select('model', [(n, f'{n}（{c}）') for n, c in models])}</label>"
@@ -431,10 +450,11 @@ peaks=Array.from({length:n},(_,i)=>{let m=0;for(let j=i*step;j<(i+1)*step;j+=64)
 
 
 def audio_range_page(places: Places, view: View) -> str:
-    """録音の範囲の編集（REQ-U23）。聞きながら波形を見て、会議の開始と終了の位置を決め、会議情報に書く。"""
+    """録音の範囲の編集（REQ-U23・U27）。録音を置き、聞きながら波形を見て、会議の開始と終了の位置を決め、会議情報に書く。"""
     rows = [r for r in inputs(places.input, places.transcripts) if r["種類"] == "録音"]
     picked = view.query.get("f", "")
-    page = view.message() + (table(rows, ["ファイル", "長さ（分）", "会議の開始位置", "会議の終了位置", "処理の状態"], file_cell(view)) if rows else empty("input フォルダに録音がありません。"))
+    page = (view.message() + "<h2>録音を置く・選ぶ</h2>" + upload_box(view)
+            + (table(rows, ["ファイル", "長さ（分）", "会議の開始位置", "会議の終了位置", "処理の状態"], file_cell(view)) if rows else empty("input フォルダに録音がありません。")))
     if not picked:
         return page
     path = find_input(picked, places.input)
@@ -451,7 +471,8 @@ def audio_range_page(places: Places, view: View) -> str:
             " <button type=button id=setE>今の位置を終了に</button> <button type=button id=goE>終了の前から聞く</button></p>"
             "<p class=lead>空欄なら録音の最初・最後まで会議とみなします。範囲の外の雑音から作られたらしい文は、議事録に渡しません。"
             "処理しない区間と、1本に複数の会議があるときの区切りは、これから足します。</p></div>")
-    return page + f"<h2>{esc(picked)}</h2>" + view.form(body, "範囲を会議情報に保存", op="range", f=picked) + RANGE_JS
+    next_ = f"<p class=lead>範囲を保存したら、<a href='{esc(View(view.token, view.role, 'new_meeting').href(f=picked))}'>新しい会議</a>で会議情報を入れて処理を始めます。</p>"
+    return page + f"<h2>{esc(picked)}</h2>" + view.form(body, "範囲を会議情報に保存", op="range", f=picked) + next_ + RANGE_JS
 
 
 def audio_range_action(places: Places, form: dict, _screen_id: str) -> str:
@@ -459,9 +480,68 @@ def audio_range_action(places: Places, form: dict, _screen_id: str) -> str:
     return "会議の範囲を会議情報に保存しました。"
 
 
+MINUTES_JS = """<script>
+const au=document.getElementById('au');document.querySelectorAll('button.play').forEach(b=>b.onclick=()=>{
+if(!au)return;au.currentTime=+b.dataset.t;au.play();});</script>"""
+
+
+def minutes_page(places: Places, view: View) -> str:
+    """議事録の確認（REQ-U26）。叩きの一覧、行ごとの根拠の発言と音声、叩きの直し、Word の出し直し。"""
+    rows, picked = drafts(places.minutes), view.query.get("m", "")
+    listing = (table(rows, DRAFT_COLUMNS, file_cell(view, "名前", "m"))
+               if rows else empty("議事録の叩きがまだありません。「新しい会議」で④を終えると、ここに出ます。"))
+    page = view.message() + listing
+    if not picked:
+        return page
+    folder = find_draft(picked, places.minutes)
+    (source, info), word = source_of(picked, places.input), latest_word(folder)
+    audio = source if source.exists() else None
+    facts = "".join(f"<tr><th>{esc(k)}</th><td>{esc('、'.join(info[k]) if isinstance(info[k], list) else info[k])}</td></tr>"
+                    for k in ("会議名", "日時", "場所", "会議の種類", "参加者"))
+    file_link = "file?" + urlencode({"t": view.token, "m": picked})
+    word_part = (f"最新の Word：<a href='{esc(file_link)}'>{esc(word.name)}</a>（ダウンロード）" if word else "Word はまだありません。")
+    page += (f"<h2>{esc(picked)}</h2><div class='panel pad'><table>{facts}</table><p>{word_part}</p></div>"
+             + view.form("", "Word で開く（この PC の Word）", op="open", m=picked)
+             + view.form("<p class=lead>下で直した叩きから、Word を作り直します。前の Word は old フォルダに残ります。</p>",
+                         "叩きから Word を出し直す", op="docx", m=picked))
+    player = (f"<audio id=au controls preload=metadata src='{esc('media?' + urlencode({'t': view.token, 'f': audio.name}))}' "
+              "style='width:100%;position:sticky;top:0'></audio>" if audio else "<p class=lead>input フォルダに録音がないので、音声は聞けません。</p>")
+
+    def line(r: dict) -> str:
+        if not r["evidence"]:
+            return f"<div class=mline>{esc(r['text'])}</div>"
+        said = "".join(f"<li><button type=button class=play data-t='{float(e.get('start', 0)):.1f}'>▶ {fmt_ts(float(e.get('start', 0)))}</button> "
+                       f"{esc(e.get('speaker', ''))}：{esc(e.get('text', ''))}</li>" for e in r["evidence"])
+        return f"<details class=mline><summary>{esc(r['text'])}</summary><ul class=lead>{said}</ul></details>"
+
+    text = draft_md(folder).read_text(encoding="utf-8")
+    lines = evidence_rows(folder, text, places.transcripts)
+    has = any(r["evidence"] for r in lines)
+    page += ("<h2>叩きと根拠の発言</h2><p class=lead>" + ("行を開くと、根拠の発言が出ます。▶ でその位置から録音を聞けます。" if has
+             else "根拠の結び付け（自己点検）がまだないので、行だけを出します。") + "</p>"
+             + player + "<div class='panel pad'>" + "".join(line(r) for r in lines) + "</div>" + MINUTES_JS)
+    page += "<h2>叩きを直す</h2>" + view.form(
+        f"<textarea name=text rows=24 style='width:100%;font:13px/1.6 monospace'>{esc(text)}</textarea>"
+        "<p class=lead>保存すると、前の叩きは evidence_log/old に残ります。直したら、上の「叩きから Word を出し直す」を押してください。</p>",
+        "叩きを保存", op="save", m=picked)
+    return page
+
+
+def minutes_action(places: Places, form: dict, _screen_id: str) -> str:
+    folder, op = find_draft(form.get("m", ""), places.minutes), form.get("op")
+    if op == "save":
+        kept = save_draft(folder, form.get("text", ""))
+        return f"叩きを保存しました。前の叩きは {kept.parent.name}/{kept.name} に残しました。"
+    if op == "docx":
+        return f"Word を出し直しました：{remake(folder, places.input).name}"
+    if op == "open":
+        return f"Word で開きました：{open_word(folder).name}"
+    raise ToolError("U101", "画面の操作が分かりません")
+
+
 PAGES = {"home": home, "status": run_status_page, "records": records_page, "settings": settings_page,
          "user_notice": notice_page, "admin_notice": notice_page, "bodies": bodies_page, "decisions": decisions_page,
-         "new_meeting": new_meeting_page, "audio_range": audio_range_page}  # 画面の ID → 中身を作る関数。ここにない画面は作成中の画面になる（REQ-U04）
+         "new_meeting": new_meeting_page, "audio_range": audio_range_page, "minutes": minutes_page}  # 画面の ID → 中身を作る関数。ここにない画面は作成中の画面になる（REQ-U04）
 def save_setting_form(places: Places, form: dict, screen_id: str) -> str:
     """設定と通知先の画面の保存。保存は setting.save だけで行う。"""
     backup = save(SETTING_FORMS[screen_id](form, screen_id), places.setting)
@@ -471,7 +551,7 @@ def save_setting_form(places: Places, form: dict, screen_id: str) -> str:
 
 SETTING_FORMS = {"settings": settings_changes, "user_notice": notice_changes, "admin_notice": notice_changes}  # 画面の ID → 変える値を作る関数
 ACTIONS = {**dict.fromkeys(SETTING_FORMS, save_setting_form), "bodies": bodies_action,
-           "new_meeting": new_meeting_action, "audio_range": audio_range_action}  # 画面の ID → POST で呼ぶ保存の関数（知らせの文を返す）
+           "new_meeting": new_meeting_action, "audio_range": audio_range_action, "minutes": minutes_action}  # 画面の ID → POST で呼ぶ保存の関数（知らせの文を返す）
 
 
 def submit(places: Places, screen_id: str, form: dict) -> tuple[str, str]:
@@ -511,7 +591,11 @@ def render(places: Places, token: str, role: str, screen_id: str, screens=SCREEN
         f"<span>{esc(name)}</span>" if r == role else f"<a href='{esc(link(r))}'>{esc(name)}</a>" for r, name in ROLES.items()
     ) + "</div>"
     view = View(token, role, screen["id"], notice, error, query or {})
-    content = PAGES[screen["id"]](places, view) if screen["id"] in PAGES else wip(screen)
+    try:
+        content = PAGES[screen["id"]](places, view) if screen["id"] in PAGES else wip(screen)
+    except ToolError as e:  # 選んだものが開けないときは、選ぶ前の画面に理由を出す
+        view = View(token, role, screen["id"], notice, f"開けませんでした：{e.message}（{e.error_code}）", {})
+        content = PAGES[screen["id"]](places, view)
     return (f"<!DOCTYPE html><html lang='ja'><meta charset='utf-8'><title>{esc(screen['名前'])}｜議事録叩き作成ツール</title>"
             f"<style>{STYLE}</style><nav><div class=brand>議事録叩き作成ツール</div>{switch}{nav}</nav>"
             f"<main><header><div class=g>{esc(ROLES[role])} ／ {esc(screen['機能群'])}</div><h1>{esc(screen['名前'])}</h1></header>"
@@ -536,10 +620,12 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
             path, _, query = self.path.partition("?")
             q = parse_qs(query, keep_blank_values=True)
             given = q.get("t", [""])[0]
-            if path not in ("/", "/media") or not secrets.compare_digest(given, token):
+            if path not in ("/", "/media", "/file") or not secrets.compare_digest(given, token):
                 return self.reply(404)
             if path == "/media":
                 return self.media(q)
+            if path == "/file":
+                return self.word(q)
             role, screen_id = q.get("r", [USER])[0], q.get("p", [""])[0]
             extra = {k: v[0] for k, v in q.items() if k not in ("t", "r", "p")}
             self.reply(200, render(places, token, role, screen_id, query=extra).encode(), "text/html; charset=utf-8")
@@ -601,6 +687,23 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
                     self.wfile.write(chunk)
                     left -= len(chunk)
 
+        def word(self, q: dict) -> None:
+            """議事録の確認の、最新の Word のダウンロード（output_MeetingMinutes/<名前>/ の直下の Word だけ。REQ-U26）。"""
+            try:
+                path = latest_word(find_draft(q.get("m", [""])[0], places.minutes))
+            except ToolError:
+                path = None
+            if not path:
+                return self.reply(404)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+            self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + quote(path.name))
+            self.send_header("Content-Length", str(path.stat().st_size))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            with path.open("rb") as f:
+                shutil.copyfileobj(f, self.wfile, 1 << 20)
+
         def do_POST(self) -> None:
             """保存する画面のフォーム。合言葉はフォームの中で確かめる。その役割の、保存する画面でなければ答えない。"""
             if self.path.partition("?")[0] == "/upload":
@@ -613,7 +716,7 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
             if not secrets.compare_digest(form.get("t", ""), token) or screen_id not in ACTIONS or find(role, screen_id)["id"] != screen_id:
                 return self.reply(404)
             notice, error = submit(places, screen_id, form)
-            keep = {"f": form["f"]} if "f" in form else {}
+            keep = {k: form[k] for k in form.get("k", "").split(",") if k in form}
             self.reply(200, render(places, token, role, screen_id, notice=notice, error=error, query=keep).encode(), "text/html; charset=utf-8")
 
         def log_message(self, *args) -> None:
