@@ -624,9 +624,11 @@ def save(changes: dict, path: Path | None = None) -> Path | None:
         shutil.copy2(path, backup)
         patiently(lambda: wb.save(tmp))  # OneDrive などが使っているときは、少し待ってやり直す
         patiently(lambda: tmp.replace(path))
-    except PermissionError as e:
+    except OSError as e:
         tmp.unlink(missing_ok=True)
-        raise ToolError("U305", f"{path.name} を書けませんでした。Excel で開いていれば閉じてから、もう一度保存してください（{e}）") from e
+        if isinstance(e, PermissionError):
+            raise ToolError("U305", f"{path.name} を書けませんでした。Excel で開いていれば閉じてから、もう一度保存してください（{e}）") from e
+        raise ToolError("S302", f"{path.name} を書けませんでした。保存先の空きを確かめてください（{e}）") from e
     return backup
 
 

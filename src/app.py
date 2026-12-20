@@ -15,7 +15,7 @@
 import argparse
 import secrets
 import webbrowser
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from html import escape as esc
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from itertools import groupby
@@ -24,7 +24,21 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlencode
 
 from app_screens import ROLES, SCREENS, USER, find, menu
-from archive import ARCHIVE, INDEX_COLUMNS, meeting_list
+from archive import (
+    ALL_DECISIONS,
+    ARCHIVE,
+    BODY_COLUMNS,
+    DECISION_VIEW_COLUMNS,
+    INDEX_COLUMNS,
+    OTHER,
+    body_list,
+    decision_list,
+    meeting_list,
+    move,
+    new_body,
+    pick_rows,
+)
+from decision_ledger import ACTIVE, PENDING, SUPERSEDED
 from errors import ToolError
 from paths import MINUTES, TRANSCRIPTS
 from records import COLUMNS as RECORD_COLUMNS
@@ -52,10 +66,17 @@ class View:
     screen_id: str = ""
     notice: str = ""
     error: str = ""
+    query: dict = field(default_factory=dict)  # URL の t・r・p 以外の値（絞り込みなど）
 
-    def form(self, body: str, button: str = "保存") -> str:
-        hidden = "".join(f"<input type=hidden name={k} value='{esc(v)}'>" for k, v in (("t", self.token), ("r", self.role), ("p", self.screen_id)))
-        return f"<form method=post>{hidden}{body}<p><button>{esc(button)}</button></p></form>"
+    def form(self, body: str, button: str = "保存", method: str = "post", op: str = "") -> str:
+        """合言葉・役割・画面の ID を入れたフォーム。op は、1つの画面に保存のフォームが複数あるときの見分け。"""
+        fields = [("t", self.token), ("r", self.role), ("p", self.screen_id)] + ([("op", op)] if op else [])
+        hidden = "".join(f"<input type=hidden name={k} value='{esc(v)}'>" for k, v in fields)
+        return f"<form method={method}>{hidden}{body}<p><button>{esc(button)}</button></p></form>"
+
+    def href(self, **extra) -> str:
+        """この画面へのリンク（extra は絞り込みなどの値）。"""
+        return "?" + urlencode({"t": self.token, "r": self.role, "p": self.screen_id, **extra})
 
     def message(self) -> str:
         return "".join(f"<div class='msg {kind}' role=alert>{esc(text)}</div>" for kind, text in (("ok", self.notice), ("ng", self.error)) if text)
@@ -84,7 +105,11 @@ th{background:#f9fafb;color:var(--sub);font-size:12px;font-weight:600}tr:last-ch
 .st-済{background:#d1fae5;color:#065f46}.lead{color:var(--sub);font-size:13px;margin:-8px 0 14px}
 h2{font-size:16px;margin:22px 0 8px}input,select{font:inherit;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;min-width:150px}
 input.wide{width:100%;max-width:560px}button{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 22px;cursor:pointer}
-.msg{border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}.msg.ok{background:#d1fae5;color:#065f46}.msg.ng{background:#fee2e2;color:#b91c1c}"""
+.panel.pad{padding:16px 18px;overflow:visible}.msg{border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}.msg.ok{background:#d1fae5;color:#065f46}.msg.ng{background:#fee2e2;color:#b91c1c}"""
+
+
+def show_cell(r: dict, c: str) -> str:
+    return esc(cell(r, c))
 
 
 def cell(r: dict, c: str) -> str:
@@ -114,7 +139,7 @@ def home(places: Places, view: View) -> str:
         return empty("保管されている会議はありません。")
     return (cards([("保管されている会議", len(rows)), ("議事録がある会議", sum(bool(r["議事録"]) for r in rows)),
                    ("会議体", len({r["会議体"] for r in rows}))])
-            + table(rows, HOME_COLUMNS, lambda r, c: esc(cell(r, c))))
+            + table(rows, HOME_COLUMNS, show_cell))
 
 
 NO_RECORDS = "処理の記録がある録音はありません。"
@@ -143,14 +168,19 @@ def records_page(places: Places, view: View) -> str:
             + table(rows, RECORD_COLUMNS))
 
 
-def field(row: dict) -> str:
+def select(name: str, options, picked: str = "") -> str:
+    """選ぶ欄。options は (値, 見せる文字) の並び。"""
+    return (f"<select name='{esc(name)}'>" + "".join(
+        f"<option value='{esc(v)}'{' selected' if v == picked else ''}>{esc(label)}</option>" for v, label in options) + "</select>")
+
+
+def setting_input(row: dict) -> str:
     """設定の1項目の入力欄。選ぶ項目は選べる値から、ほかは文字で入れる。空欄は既定値。"""
     key, value = row["キー"], "" if row["設定値"] is None else str(row["設定値"])
+    default = "" if row["既定値"] is None else str(row["既定値"])
     if key in CHOICES:
-        options = [("", f"（既定値：{row['既定値']}）"), *((c, c) for c in CHOICES[key])]
-        return (f"<select name='{esc(key)}'>" + "".join(
-            f"<option value='{esc(v)}'{' selected' if v == value else ''}>{esc(label)}</option>" for v, label in options) + "</select>")
-    return f"<input name='{esc(key)}' value='{esc(value)}' placeholder='既定値：{esc(str(row['既定値'] or ''))}'>"
+        return select(key, [("", f"（既定値：{default}）"), *((c, c) for c in CHOICES[key])], value)
+    return f"<input name='{esc(key)}' value='{esc(value)}' placeholder='既定値：{esc(default)}'>"
 
 
 def settings_page(places: Places, view: View) -> str:
@@ -158,7 +188,7 @@ def settings_page(places: Places, view: View) -> str:
     rows = [r for r in items(places.setting) if r["キー"] not in PRIVATE]
     body = "".join(
         f"<h2>{esc(sheet)}</h2>" + table(list(group), ["項目", "設定値", "入力できる値", "説明"],
-                                         lambda r, c: field(r) if c == "設定値" else esc("" if r[c] is None else str(r[c])))
+                                         lambda r, c: setting_input(r) if c == "設定値" else esc("" if r[c] is None else str(r[c])))
         for sheet, group in groupby(rows, key=itemgetter("シート")))
     return (view.message() + "<p class=lead>空欄にすると既定値で動きます。保存の前に全部の値を確かめ、1つでも外れていれば何も書きません。"
             "保存すると、前の設定は setting/old/ に残ります。</p>" + view.form(body))
@@ -179,27 +209,95 @@ def notice_page(places: Places, view: View) -> str:
     value = str(load(places.setting)[key] or "")
     return (view.message() + f"<p class=lead>{esc(what)}の知らせを送る宛先です。複数あるときは「,」で区切ります。"
             "今は登録だけで、メールは送りません（送り方は別に決めます）。GitHub に上げるときは、自動で空欄になります。</p>"
-            + view.form(f"<div class=panel style='padding:18px'><label>メールアドレス<br><input class=wide name=mail value='{esc(value)}'></label></div>"))
+            + view.form(f"<div class='panel pad'><label>メールアドレス<br><input class=wide name=mail value='{esc(value)}'></label></div>"))
 
 
 def notice_changes(form: dict, screen_id: str) -> dict:
     return {NOTICES[screen_id][0]: form.get("mail", "")}
 
 
+def bodies_page(places: Places, view: View) -> str:
+    """会議体と保管（REQ-U20）。会議体の一覧、選んだ会議体の会議、会議体を作る・会議を移すフォーム。"""
+    if not places.archive.is_dir():
+        return view.message() + empty("保管場所がありません。")
+    listed = meeting_list(places.archive)
+    rows = body_list(places.archive, listed)
+    picked = view.query.get("b", "")
+
+    def show(r: dict, c: str) -> str:
+        if c != "会議体":
+            return esc(r[c])
+        return f"<a href='{esc(view.href(b=r[c]))}'>{esc(r[c])}</a>"
+
+    page = (view.message() + cards([("会議体", sum(r["会議体"] != OTHER for r in rows)), ("保管されている会議", len(listed))])
+            + (table(rows, BODY_COLUMNS, show) if rows else empty("会議体はまだありません。")))
+    if picked:
+        mine = [r for r in listed if r["会議体"] == picked]
+        page += f"<h2>{esc(picked)} の会議</h2>" + (table(mine, [c for c in HOME_COLUMNS if c != "会議体"], show_cell)
+                                                    if mine else empty("この会議体に会議はありません。"))
+    targets = select("to", [(r["会議体"], r["会議体"]) for r in rows if r["会議体"] != OTHER] + [(OTHER, OTHER)])
+    chosen = select("meeting", [(Path(r["会議情報"]).parent.as_posix(), f"{r['会議体']} ／ {r['日付']} {r['会議名']}") for r in listed])
+    page += ("<h2>会議体を作る</h2>" + view.form(
+        "<div class='panel pad'><label>名前 <input name=body></label> <label>目的 <input class=wide name=purpose></label> "
+        "<label>頻度 <input name=frequency placeholder='週次など'></label></div>", "作る", op="create"))
+    if listed:
+        page += ("<h2>会議を別の会議体へ移す</h2>" + view.form(
+            f"<div class='panel pad'><label>会議 {chosen}</label> <label>移す先 {targets}</label><br>"
+            "<label><input type=checkbox name=sync_paused value=1> 保管場所の同期（OneDrive など）を止めた</label></div>", "移す", op="move"))
+    return page + "<p class=lead>会議体の候補の確定と、フォルダ・会議の名前の変更は、これから足します。</p>"
+
+
+def bodies_action(places: Places, form: dict, _screen_id: str) -> str:
+    if form.get("op") == "create":
+        folder = new_body(places.archive, form.get("body", ""), form.get("purpose", ""), form.get("frequency", ""))
+        return f"会議体「{folder.name}」を作りました。"
+    if form.get("op") == "move":
+        moved = move(places.archive, places.archive / form.get("meeting", ""), form.get("to", ""), sync_paused=bool(form.get("sync_paused")))
+        return f"「{moved.name}」を会議体「{moved.parent.name}」へ移しました。"
+    raise ToolError("U303", "何をするかが分かりません")
+
+
+def decisions_page(places: Places, view: View) -> str:
+    """決定・課題・TODO（REQ-U21）。会議ごとの決定台帳を集めて見る。既定は「有効」（今、正しいもの）だけ。"""
+    q = view.query
+    state = q.get("status", ACTIVE)
+    every = decision_list(places.archive)
+    rows = pick_rows(every, 会議体=q.get("body", ""), 種類=q.get("kind", ""), 状態=state)
+
+    def choose(name: str, values, picked: str) -> str:
+        return select(name, [("", "すべて"), *((v, v) for v in values)], picked)
+
+    filters = view.form(
+        "<div class='panel pad'>"
+        f"<label>会議体 {choose('body', sorted({r['会議体'] for r in every}), q.get('body', ''))}</label> "
+        f"<label>種類 {choose('kind', sorted({r['種類'] for r in every}), q.get('kind', ''))}</label> "
+        f"<label>状態 {choose('status', (ACTIVE, PENDING, SUPERSEDED), state)}</label></div>", "絞り込む", method="get")
+    active = [r for r in every if r["状態"] == ACTIVE]
+    return (cards([(f"有効な{k}", sum(r["種類"] == k for r in active)) for k in sorted({r["種類"] for r in every})] or [("決定・課題・TODO", 0)])
+            + filters + (table(rows, DECISION_VIEW_COLUMNS) if rows else empty("当てはまる行はありません。"))
+            + f"<p class=lead>Excel で開くときは、保管場所の {esc(ALL_DECISIONS)} を使ってください（同じ行が入っています）。"
+              "画面で直す・置き換えの候補を確定するのは、決定台帳の読み書きができてから足します。</p>")
+
+
 PAGES = {"home": home, "status": run_status_page, "records": records_page, "settings": settings_page,
-         "user_notice": notice_page, "admin_notice": notice_page}  # 画面の ID → 中身を作る関数。ここにない画面は作成中の画面になる（REQ-U04）
-# 画面の ID → フォームから変える値を作る関数（POST で呼び、保存は setting.save だけで行う）
-ACTIONS = {"settings": settings_changes, "user_notice": notice_changes, "admin_notice": notice_changes}
+         "user_notice": notice_page, "admin_notice": notice_page, "bodies": bodies_page, "decisions": decisions_page}  # 画面の ID → 中身を作る関数。ここにない画面は作成中の画面になる（REQ-U04）
+def save_setting_form(places: Places, form: dict, screen_id: str) -> str:
+    """設定と通知先の画面の保存。保存は setting.save だけで行う。"""
+    backup = save(SETTING_FORMS[screen_id](form, screen_id), places.setting)
+    return (f"保存しました。前の設定は {backup.parent.parent.name}/{backup.parent.name}/{backup.name} に残しました。"
+            if backup else "変わる値はありませんでした。")
+
+
+SETTING_FORMS = {"settings": settings_changes, "user_notice": notice_changes, "admin_notice": notice_changes}  # 画面の ID → 変える値を作る関数
+ACTIONS = {**dict.fromkeys(SETTING_FORMS, save_setting_form), "bodies": bodies_action}  # 画面の ID → POST で呼ぶ保存の関数（知らせの文を返す）
 
 
 def submit(places: Places, screen_id: str, form: dict) -> tuple[str, str]:
     """保存する画面の POST を本体に渡し、(知らせ, エラー) を返す。外れた値は理由を出して、何も書かない。"""
     try:
-        backup = save(ACTIONS[screen_id](form, screen_id), places.setting)
+        return ACTIONS[screen_id](places, form, screen_id), ""
     except ToolError as e:
         return "", f"保存しませんでした：{e.message}（{e.error_code}）"
-    return (f"保存しました。前の設定は {backup.parent.parent.name}/{backup.parent.name}/{backup.name} に残しました。"
-            if backup else "変わる値はありませんでした。"), ""  
 
 
 def status(screen: dict) -> str:
@@ -212,7 +310,8 @@ def wip(screen: dict) -> str:
             f"<dt>関係する Issue</dt><dd>{esc(screen['Issue'])}</dd></dl></div>")
 
 
-def render(places: Places, token: str, role: str, screen_id: str, screens=SCREENS, notice: str = "", error: str = "") -> str:
+def render(places: Places, token: str, role: str, screen_id: str, screens=SCREENS, notice: str = "", error: str = "",
+           query: dict | None = None) -> str:
     """1枚の画面（メニュー・役割の切り替え・中身）を作る。screens はテストで画面の一覧を差し替えるときに使う。"""
     role = role if role in ROLES else USER
     screen = find(role, screen_id, screens)
@@ -229,7 +328,7 @@ def render(places: Places, token: str, role: str, screen_id: str, screens=SCREEN
     switch = "<div class=roles>" + "".join(
         f"<span>{esc(name)}</span>" if r == role else f"<a href='{esc(link(r))}'>{esc(name)}</a>" for r, name in ROLES.items()
     ) + "</div>"
-    view = View(token, role, screen["id"], notice, error)
+    view = View(token, role, screen["id"], notice, error, query or {})
     content = PAGES[screen["id"]](places, view) if screen["id"] in PAGES else wip(screen)
     return (f"<!DOCTYPE html><html lang='ja'><meta charset='utf-8'><title>{esc(screen['名前'])}｜議事録作成ツール</title>"
             f"<style>{STYLE}</style><nav><div class=brand>議事録作成ツール</div>{switch}{nav}</nav>"
@@ -253,12 +352,13 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
 
         def do_GET(self) -> None:
             path, _, query = self.path.partition("?")
-            q = parse_qs(query)
+            q = parse_qs(query, keep_blank_values=True)
             given = q.get("t", [""])[0]
             if path != "/" or not secrets.compare_digest(given, token):
                 return self.reply(404)
             role, screen_id = q.get("r", [USER])[0], q.get("p", [""])[0]
-            self.reply(200, render(places, token, role, screen_id).encode(), "text/html; charset=utf-8")
+            extra = {k: v[0] for k, v in q.items() if k not in ("t", "r", "p")}
+            self.reply(200, render(places, token, role, screen_id, query=extra).encode(), "text/html; charset=utf-8")
 
         def do_POST(self) -> None:
             """保存する画面のフォーム。合言葉はフォームの中で確かめる。その役割の、保存する画面でなければ答えない。"""

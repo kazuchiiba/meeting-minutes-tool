@@ -1,4 +1,4 @@
-"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18）。"""
+"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23）。"""
 
 import re
 import shutil
@@ -14,6 +14,7 @@ from openpyxl import load_workbook
 
 import app
 import app_screens
+import archive
 import records
 import run_status
 import setting
@@ -378,3 +379,118 @@ def test_T_U18_notice_screens_save_only_their_own_address(setting_copy, tmp_path
     finally:
         server.shutdown()
         server.server_close()
+
+
+@pytest.fixture
+def stored(tmp_path):
+    """会議体2つ（会議あり・なし）と「その他」の会議、決定台帳のある保管場所。"""
+    root = tmp_path / "MeetingMinutesFiles"
+    shutil.copytree(ROOT / "MeetingMinutesFiles" / archive.TEMPLATE, root / archive.TEMPLATE)
+    archive.create_body(root, "週次&定例", "テスト", 目的="<i>進み具合</i>の共有", 頻度="週次")
+    archive.create_body(root, "月次の報告会", "テスト", 頻度="月次")
+    a = add_meeting(root, "週次&定例", "20261201_定例")
+    b = add_meeting(root, "週次&定例", "20261208_定例")
+    add_meeting(root, archive.OTHER, "20261205_打ち合わせ")
+    line = dict.fromkeys(archive.DECISION_COLUMNS, "")
+    archive.write_csv(a / archive.DECISIONS_FILE, archive.DECISION_COLUMNS, [
+        line | {"番号": "D-0001", "種類": "決定事項", "内容": "資料は<b>前日</b>に共有", "状態": "置き換え済み", "置き換えた先の番号": "D-0002"},
+        line | {"番号": "T-0001", "種類": "TODO", "内容": "進捗表を作る", "状態": "有効", "担当": "P003"}])
+    archive.write_csv(b / archive.DECISIONS_FILE, archive.DECISION_COLUMNS, [
+        line | {"番号": "D-0002", "種類": "決定事項", "内容": "資料は2日前に共有", "状態": "有効"},
+        line | {"番号": "R-0001", "種類": "残論点", "内容": "会場をどうするか", "状態": "保留"}])
+    archive.rebuild(root)
+    return root
+
+
+def test_T_U20_bodies_screen_and_command(stored, monkeypatch, capsys):
+    before = snapshot(stored)
+    rows = {r["会議体"]: r for r in archive.body_list(stored)}
+    assert (rows["週次&定例"]["目的"], rows["週次&定例"]["会議の数"], rows["週次&定例"]["最後の会議"]) == ("<i>進み具合</i>の共有", "2", "20261208")
+    assert rows["月次の報告会"]["会議の数"] == "0" and rows[archive.OTHER]["会議の数"] == "1"
+    view = app.View("tok", USER, "bodies")
+    page = app.bodies_page(app.Places(archive=stored), view)
+    assert all(app.esc(name) in page for name in rows) and "name=body" in page and "name='meeting'" in page
+    picked = app.bodies_page(app.Places(archive=stored), app.View("tok", USER, "bodies", query={"b": "週次&定例"}))
+    assert "20261208_定例" in picked and "20261205_打ち合わせ" not in picked.split("の会議</h2>")[1].split("<h2>")[0]
+    monkeypatch.setattr(archive, "ARCHIVE", stored)
+    monkeypatch.setattr(sys, "argv", ["archive.py", "bodies"])
+    archive.main()
+    out = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
+    assert out == [[r[c] for c in archive.BODY_COLUMNS] for r in archive.body_list(stored)]
+    assert snapshot(stored) == before
+    assert "保管場所がありません" in app.bodies_page(app.Places(archive=stored.parent / "ない"), view)
+
+
+def test_T_U21_create_body_and_move_meeting_from_screen(stored, monkeypatch):
+    server, url = app.make_server(app.Places(archive=stored))
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+    try:
+        token = url.partition("t=")[2]
+        base = {"t": token, "r": USER, "p": "bodies"}
+        code, page = post(url, base | {"op": "create", "body": "新しい会議体", "purpose": "試し", "frequency": "隔週"})
+        assert code == 200 and "作りました" in page
+        assert archive.body_definition(stored, "新しい会議体")["目的"] == "試し"
+        assert (stored / "新しい会議体" / archive.BODY_FILE).exists()
+        meeting = "週次&定例/20261201_定例"
+        files = archive.count_files(stored / meeting)
+        code, page = post(url, base | {"op": "move", "meeting": meeting, "to": "新しい会議体"})
+        assert code == 200 and "移しました" in page
+        moved = stored / "新しい会議体" / "20261201_定例"
+        assert not (stored / meeting).exists() and archive.count_files(moved) == files
+        assert archive.read_json(moved / archive.INFO_FILE)["会議体"] == "新しい会議体"
+        assert any(r["会議体"] == "新しい会議体" for r in archive.read_csv(stored / archive.INDEX_CSV))
+        before = snapshot(stored)
+        for form, code_ in ((base | {"op": "create", "body": "新しい会議体"}, "U303"), (base | {"op": "create", "body": "a/b"}, "U303"),
+                            (base | {"op": "create", "body": archive.OTHER}, "U303"), (base | {"op": "move", "meeting": "../x", "to": "月次の報告会"}, "U303")):
+            code, page = post(url, form)
+            assert code == 200 and "保存しませんでした" in page and f"（{code_}）" in page
+        monkeypatch.setattr(archive, "synced", lambda _: True)
+        code, page = post(url, base | {"op": "move", "meeting": "週次&定例/20261208_定例", "to": "月次の報告会"})
+        assert "（S401）" in page
+        assert post(url, base | {"t": "wrong", "op": "create", "body": "x"})[0] == 404
+        assert snapshot(stored) == before
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_T_U22_decisions_screen_and_command(stored, monkeypatch, capsys):
+    before = snapshot(stored)
+    places = app.Places(archive=stored)
+
+    def shown(**query) -> str:
+        return app.decisions_page(places, app.View("tok", USER, "decisions", query=query))
+
+    page = shown()
+    assert "進捗表を作る" in page and "資料は2日前に共有" in page and "会場をどうするか" not in page and "前日" not in page
+    assert "有効なTODO" in page and "有効な決定事項" in page
+    assert "会場をどうするか" in shown(status="") and "前日" in shown(status="")
+    assert "進捗表を作る" not in shown(kind="決定事項") and "資料は2日前に共有" in shown(kind="決定事項")
+    assert "進捗表" not in shown(body="月次の報告会")
+    server, url = app.make_server(places)
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+    try:
+        assert "会場をどうするか" in get(f"{url}&r={USER}&p=decisions&status=")[1]  # 画面の「すべて」は空の値で送られる
+        assert "会場をどうするか" not in get(f"{url}&r={USER}&p=decisions")[1]
+    finally:
+        server.shutdown()
+        server.server_close()
+    every = archive.decision_list(stored)
+    assert [r["番号"] for r in every] == [r["番号"] for r in archive.read_csv(stored / archive.ALL_DECISIONS)]
+    monkeypatch.setattr(archive, "ARCHIVE", stored)
+    monkeypatch.setattr(sys, "argv", ["archive.py", "decisions", "--status", "有効"])
+    archive.main()
+    out = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
+    assert [line[1] for line in out] == ["T-0001", "D-0002"]
+    assert out == [[r.get(c, "") for c in archive.DECISION_VIEW_COLUMNS] for r in archive.decision_list(stored, status="有効")]
+    assert snapshot(stored) == before
+    assert "当てはまる行はありません" in app.decisions_page(app.Places(archive=stored.parent / "ない"), app.View(screen_id="decisions"))
+
+
+def test_T_U23_bodies_and_decisions_escape_text(stored):
+    places = app.Places(archive=stored)
+    for page in (app.bodies_page(places, app.View("tok", USER, "bodies", query={"b": "週次&定例"})),
+                 app.decisions_page(places, app.View("tok", USER, "decisions", query={"status": ""}))):
+        assert "<b>前日" not in page and "<i>進み" not in page
+    page = app.bodies_page(places, app.View("tok", USER, "bodies"))
+    assert "週次&amp;定例" in page and "&lt;i&gt;進み具合&lt;/i&gt;" in page

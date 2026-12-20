@@ -24,10 +24,11 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 05:24 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 05:28 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
 <li>版数：Ver1.24（2026/12/20。1章の REQ-E08 に、ブランチ保護で「すべてのチェック」の合格と、main の最新の取り込みを必須にしたことを書いた（GitHub Issue #49））</li>
 <li>前の版：Ver1.23（2026/12/20。11章 人が読む説明書（REQ-J01〜J07）を追加し、説明書を手元用と公開用の2つに分けた（GitHub Issue #18））</li>
 <li>前の版：Ver1.22（2026/12/20。4.1 で、声の照合の精度を測る Issue を GitHub Issue #3 から #86 に付け替えた。Ver1.18〜1.21 は、レビュー待ちの統合アプリの PR が使っているため飛ばした）</li>
+<li>前の版：Ver1.20（2026/12/14。10章に、会議体と保管の画面（REQ-U20）と決定・課題・TODO の画面（REQ-U21）を追加し、表 U-1 を変更（GitHub Issue #71））</li>
 <li>前の版：Ver1.19（2026/12/14。10章に、設定と通知先の画面（REQ-U17・U18）と議事録のテンプレートの画面（REQ-U19。未実装）を追加し、REQ-U08・U13 と表 U-1 を変更（GitHub Issue #71））</li>
 <li>前の版：Ver1.18（2026/12/14。10章に、録音ステータス確認と処理の記録と精度の画面（REQ-U15・U16）を追加し、表 U-1 の状態を更新（GitHub Issue #71））</li>
 <li>前の版：Ver1.17（2026/12/14。表 M-7 に、約束ごとの要件・Alloy の検査・Lean の約束の対応と P11・P12 を追加し、対応を自動で確かめる REQ-M81 を追加。決定台帳の処理と採点役を、REQ-M14・M15・M19・M20・M24 の決まりに合わせた（REQ-M25・M26・M29・M74〜M78 を変更。GitHub Issue #76））</li>
@@ -2193,7 +2194,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </table>
 <p>4つ目の分類 R を設けることは、2026/12/14 に記録者が決めた。</p>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）と、設定と通知先の画面（REQ-U17・U18）を実装した。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U09〜U12・U14・U19 は未実装。REQ-U13 は通知先の登録だけ実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
+<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）と、設定と通知先の画面（REQ-U17・U18）と、会議体と保管・決定・課題・TODO の画面の最初の範囲（REQ-U20・U21）を実装した。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U09〜U12・U14・U19 は未実装。REQ-U20・U21 は見る・作る・移すまで。REQ-U13 は通知先の登録だけ実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
 <p>ツールの機能を1つのアプリケーションの画面から使えるようにする。機能は今までどおり単独でも（コマンドからも）動き、アプリはそれを呼ぶ入口にする。機能は次の3つの機能群に分ける：議事録を作る機能、会議情報から正しい情報を取り出す機能、ツール全体を正しい状態に維持管理する機能。</p>
 <table>
 <thead>
@@ -2321,6 +2322,16 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>2026/12/14</td>
 </tr>
 <tr>
+<td>REQ-U20</td>
+<td>会議体と保管の画面に、会議体ごとの定義（目的・頻度・メンバー・作った日・終えた日）と会議の数・最後の会議の日を一覧にし、会議体を選ぶとその会議の一覧を出す。画面から会議体を作る（同じ名前があれば作らない）、会議を別の会議体へ移す（2章の移し方と同じ。同期を止めたことの確かめも同じ）ことができる。どちらも、終わったら管理台帳を作り直す。画面とコマンド（<code>archive.py create-body</code>・<code>bodies</code>・<code>move</code>）は同じ関数を使う。会議体の候補の確定と、フォルダ・会議の名前の変更は、あとで足す</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U21</td>
+<td>決定・課題・TODO の画面に、保管した会議の決定台帳の行（全体の決定一覧と同じ行）を、会議体の列を付けて一覧にする。会議体・種類・状態で絞り込め、既定は「有効」（今、正しいもの）だけを出す。上に、有効な行の数を種類ごとに出す。見るだけで、ファイルは書き換えない。Excel では全体の決定一覧（CSV）を開く。画面とコマンド（<code>archive.py decisions</code>）は同じ関数を使う。画面で直す・置き換えの候補を確定するのは、決定台帳の読み書き（GitHub Issue #5）ができてから足す</td>
+<td>2026/12/14</td>
+</tr>
+<tr>
 <td>REQ-U14</td>
 <td>議事録の作成をアプリから呼ぶ方法（スキルか API か）は、同じ会議を両方で3回ずつ作り、正しさとばらつき（品質）を優先し、品質がほぼ同じならトークン量で決める。決めるまでは今のスキルで動かす。未決</td>
 <td>2026/12/14</td>
@@ -2378,13 +2389,13 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>ユーザー</td>
 <td>正しい情報を取り出す</td>
 <td>会議体と保管</td>
-<td>作成中</td>
+<td>実装済み</td>
 </tr>
 <tr>
 <td>ユーザー</td>
 <td>正しい情報を取り出す</td>
 <td>決定・課題・TODO</td>
-<td>作成中</td>
+<td>実装済み</td>
 </tr>
 <tr>
 <td>ユーザー</td>
@@ -4072,9 +4083,9 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details><details id="spec-統合アプリケーション" class="doc"><summary>仕様書：統合アプリケーション</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-U01〜U08・U15〜U18、REQ-U13 のうち通知先の登録（<a href="#requirements">要件定義書</a> 10章）。REQ-U09〜U12・U14・U19 は未実装（画面ができたときにこの仕様書に足す）</li>
-<li>対象のコード：<code>src/app.py</code>（画面のサーバーとコマンド）、<code>src/app_screens.py</code>（画面の一覧）、<code>src/archive.py</code> の <code>meeting_list</code>（ホームの会議の一覧）、<code>src/run_status.py</code> の <code>overview</code>（録音ステータス確認）、<code>src/records.py</code>（処理の記録と精度）、<code>src/setting.py</code> の <code>items</code>・<code>validate</code>・<code>save</code>（設定と通知先）</li>
-<li>テスト：T-U01〜T-U19（<a href="#tests">テスト指示書</a> 10章）、テストコード <code>tests/test_app.py</code></li>
+<li>満たす要件：REQ-U01〜U08・U15〜U18・U20・U21（見る・作る・移すまで）、REQ-U13 のうち通知先の登録（<a href="#requirements">要件定義書</a> 10章）。REQ-U09〜U12・U14・U19 は未実装（画面ができたときにこの仕様書に足す）</li>
+<li>対象のコード：<code>src/app.py</code>（画面のサーバーとコマンド）、<code>src/app_screens.py</code>（画面の一覧）、<code>src/archive.py</code> の <code>meeting_list</code>（ホームの会議の一覧）、<code>src/run_status.py</code> の <code>overview</code>（録音ステータス確認）、<code>src/records.py</code>（処理の記録と精度）、<code>src/setting.py</code> の <code>items</code>・<code>validate</code>・<code>save</code>（設定と通知先）、<code>src/archive.py</code> の <code>body_list</code>・<code>new_body</code>・<code>move</code>・<code>decision_list</code>（会議体と保管、決定・課題・TODO）</li>
+<li>テスト：T-U01〜T-U24（<a href="#tests">テスト指示書</a> 10章）、テストコード <code>tests/test_app.py</code></li>
 </ul>
 <h2>作り</h2>
 <pre><code>画面（ブラウザ）──┐
@@ -4116,7 +4127,15 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>その画面。ID がないときや、その役割の画面でないときは、その役割の最初の画面</td>
 </tr>
 <tr>
-<td><code>POST /</code>（フォームに <code>t</code>・<code>r</code>・<code>p</code>）</td>
+<td><code>/?t=&lt;合言葉&gt;&amp;r=user&amp;p=bodies&amp;b=&lt;会議体&gt;</code></td>
+<td>会議体と保管で、その会議体の会議を出す</td>
+</tr>
+<tr>
+<td><code>/?t=&lt;合言葉&gt;&amp;r=user&amp;p=decisions&amp;body=&amp;kind=&amp;status=</code></td>
+<td>決定・課題・TODO の絞り込み</td>
+</tr>
+<tr>
+<td><code>POST /</code>（フォームに <code>t</code>・<code>r</code>・<code>p</code>。会議体と保管は <code>op</code> も）</td>
 <td>保存する画面（<code>app.ACTIONS</code> にある画面）の保存。合言葉が違う・その役割の画面でない・保存しない画面なら 404 で、何も書かない</td>
 </tr>
 </tbody>
@@ -4159,6 +4178,22 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <li>宛先は「,」か「、」で区切って複数書ける。<code>setting.mails</code> が、1つずつメールアドレスの形（<code>名前@ドメイン.なにか</code>）かを確かめる。</li>
 <li>今は登録だけで、メールは送らない。GitHub に上げるときは、公開用コピーの書き出しで空欄になる（REQ-R21）。</li>
 </ul>
+<h2>会議体と保管（REQ-U20）</h2>
+<ul>
+<li>一覧は <code>archive.body_list</code>。会議体ごとに、定義（<code>会議体の定義.json</code>）の目的・頻度・メンバー・作った日・終えた日と、<code>meeting_list</code> から数えた会議の数・最後の会議の日付。「その他」は定義がないので空欄。カードの会議体の数には「その他」を入れない。</li>
+<li>会議体の名前は <code>?b=&lt;会議体&gt;</code> へのリンク。開くと、その会議体の会議を、ホームと同じ列（会議体を除く）で出す。</li>
+<li>会議体を作る（フォームの <code>op=create</code>）：<code>archive.new_body</code>。名前の確かめは <code>safe_name</code>（2章）。同じ名前か「その他」なら U303 で止める。作ったら <code>rebuild</code>。</li>
+<li>会議を移す（<code>op=move</code>）：<code>archive.move</code>（2章の REQ-M58・M33 と同じ。同期フォルダの中なら、「同期を止めた」に印がないと S401）。選べる会議は保管されている会議、移す先は会議体と「その他」。<code>move</code> の中で <code>rebuild</code> する。</li>
+<li>コマンド：<code>archive.py bodies</code>（同じ一覧）、<code>archive.py create-body &lt;会議体&gt; --purpose --frequency</code>、<code>archive.py move</code>（今までどおり）。</li>
+</ul>
+<h2>決定・課題・TODO（REQ-U21）</h2>
+<ul>
+<li>一覧は <code>archive.decision_list(root, body, kind, status)</code>。保管された会議ごとの <code>決定台帳.csv</code> の行に会議体を付けたもの（<code>rebuild</code> が全体の決定一覧を作るのと同じ <code>decision_rows</code>）を、空でない条件で絞る。</li>
+<li>絞り込みは GET のフォーム（<code>body</code>・<code>kind</code>・<code>status</code>）。状態の既定は「有効」。「すべて」は空。</li>
+<li>カードは、有効な行の数を種類ごとに出す。</li>
+<li>見るだけで、ファイルを書かない。直す・置き換えの候補の確定は、決定台帳の読み書き（GitHub Issue #5）ができてから足す。</li>
+<li>コマンド：<code>archive.py decisions [--body] [--kind] [--status]</code>（同じ関数。状態を書かなければすべて）。</li>
+</ul>
 <h2>文字の出し方（REQ-U07）</h2>
 <p>画面に出す文字は、すべて <code>html.escape</code> を通す。</p>
 <h2>コマンド（REQ-U02）</h2>
@@ -4170,9 +4205,11 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 .venv/Scripts/python src/records.py        # 処理の記録と精度と同じ一覧
 .venv/Scripts/python src/setting.py show   # 設定の画面と同じ一覧
 .venv/Scripts/python src/setting.py set キー 値  # 設定・通知先の画面と同じ保存
+.venv/Scripts/python src/archive.py bodies     # 会議体と保管と同じ一覧
+.venv/Scripts/python src/archive.py decisions --status 有効  # 決定・課題・TODO と同じ一覧
 </code></pre>
 <h2>置き場所（REQ-U08）</h2>
-<p>アプリが書くのは、設定と通知先の保存（<code>setting/setting.xlsx</code> と、前の Excel を写す <code>setting/old/</code>）だけ。<code>setting/old/</code> は公開用コピーの許可リストにないので GitHub に上がらない。外に送る処理はない（ブラウザとの通信は <code>127.0.0.1</code> の中だけ）。</p></div></details><details id="spec-話者分離のモデルの選択" class="doc"><summary>仕様書：話者分離のモデルの選択</summary><div class="doc-body"><ul>
+<p>アプリが書くのは、設定と通知先の保存（<code>setting/setting.xlsx</code> と、前の Excel を写す <code>setting/old/</code>）と、会議体と保管の画面の操作（保管場所の中身：会議体の定義・会議の移動・台帳と履歴）だけ。保管場所の中身は GitHub に上げない（REQ-M02）。<code>setting/old/</code> は公開用コピーの許可リストにないので GitHub に上がらない。外に送る処理はない（ブラウザとの通信は <code>127.0.0.1</code> の中だけ）。</p></div></details><details id="spec-話者分離のモデルの選択" class="doc"><summary>仕様書：話者分離のモデルの選択</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-D01〜D06（<a href="#requirements">要件定義書</a> 5章）</li>
 <li>対象のコード：<code>src/setting.py</code>、<code>src/run_pipeline.py</code>、<code>src/diarize.py</code>、<code>src/diar_timing.py</code></li>
 <li>テスト：T-D01〜T-D07（<a href="#tests">テスト指示書</a> 5章）、<code>tests/test_diar_model.py</code></li>
@@ -4496,6 +4533,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
 <li>版数：Ver1.23（2026/12/20。1章の T-E12 の合格の条件に、必須のチェックとブランチを最新にすることを足した（GitHub Issue #49））</li>
 <li>前の版：Ver1.22（2026/12/20。11章に人が読む説明書の T-J01〜T-J07 を追加（GitHub Issue #18）。Ver1.18〜1.21 は、レビュー待ちの統合アプリの PR が使っているため飛ばした）</li>
+<li>前の版：Ver1.20（2026/12/14。10章に T-U20〜T-U24 を追加（GitHub Issue #71））</li>
 <li>前の版：Ver1.19（2026/12/14。10章に T-U15〜T-U19 を追加し、T-U09 を変更（GitHub Issue #71））</li>
 <li>前の版：Ver1.18（2026/12/14。10章に T-U11〜T-U14 を追加（GitHub Issue #71））</li>
 <li>前の版：Ver1.17（2026/12/14。2章に、約束の対応表の T-M89・T-M90 を追加し、T-M25・T-M29・T-M30・T-M74〜T-M78 を変更（GitHub Issue #76））</li>
@@ -5986,7 +6024,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tbody>
 </table>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08・T-U11〜T-U18）。REQ-U09〜U12・U14・U19 と、REQ-U13 のポップアップとメールの送信は未実装のため、できたときにテスト項目を足す。設定を変えるテストは、一時フォルダに写した <code>setting.xlsx</code> を使い、リポジトリの <code>setting/setting.xlsx</code> は変えない。</p>
+<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23）。REQ-U09〜U12・U14・U19 と、REQ-U13 のポップアップとメールの送信は未実装のため、できたときにテスト項目を足す。設定を変えるテストは、一時フォルダに写した <code>setting.xlsx</code> を使い、リポジトリの <code>setting/setting.xlsx</code> は変えない。</p>
 <table>
 <thead>
 <tr>
@@ -6058,8 +6096,8 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>T-U09</td>
 <td>REQ-U08</td>
 <td>Agent</td>
-<td><code>src/app.py</code>・<code>src/app_screens.py</code> と、画面から呼ぶ <code>setting.save</code> を読む</td>
-<td>外の宛先に送る処理がない。ファイルを書くのは設定の保存（<code>setting/setting.xlsx</code> と <code>setting/old/</code>）だけ</td>
+<td><code>src/app.py</code>・<code>src/app_screens.py</code> と、画面から呼ぶ <code>setting.save</code>・<code>archive.new_body</code>・<code>archive.move</code> を読む</td>
+<td>外の宛先に送る処理がない。ファイルを書くのは、設定の保存（<code>setting/setting.xlsx</code> と <code>setting/old/</code>）と、保管場所の中身（会議体・会議の移動・台帳）だけ</td>
 </tr>
 <tr>
 <td>T-U10</td>
@@ -6130,6 +6168,41 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>人</td>
 <td>記録者が自分の PC で、設定の画面と通知先の画面を開き、値を変えて保存し、Excel を開いて確かめる</td>
 <td>画面で項目と説明が分かり、保存した値が Excel に入っている。外れた値では理由が分かる</td>
+</tr>
+<tr>
+<td>T-U20</td>
+<td>REQ-U20・U02</td>
+<td>自動</td>
+<td>一時フォルダの保管場所に、会議体2つ（会議あり・なし）と「その他」の会議を作る。会議体と保管の画面と、コマンドの <code>archive.py bodies</code> で一覧を出す。会議体を選んで開く</td>
+<td>会議体ごとの目的・頻度・会議の数・最後の会議の日が、画面とコマンドで同じに出る。選んだ会議体の会議だけが出る。開くだけではファイルが変わらない</td>
+</tr>
+<tr>
+<td>T-U21</td>
+<td>REQ-U20</td>
+<td>自動</td>
+<td>画面のサーバーに、会議体を作る・会議を移すフォームを送る。同じ名前の会議体、使えない文字の名前、同期を止めていない同期フォルダの中の保管場所、合言葉の違う送信も送る</td>
+<td>作った会議体が定義付きででき、管理台帳に出る。移した会議は移す先にあり、ファイルの数が同じで、会議情報の会議体が変わり、管理台帳も変わる。受け付けない送信は理由（U303・S401）を出すか 404 で、ファイルは変わらない</td>
+</tr>
+<tr>
+<td>T-U22</td>
+<td>REQ-U21・U02</td>
+<td>自動</td>
+<td>一時フォルダの保管場所に、2つの会議体の会議の決定台帳（有効・置き換え済み・保留、決定事項・TODO）を作る。画面を、絞り込みなし・会議体・種類・状態「すべて」で開き、コマンドの <code>archive.py decisions</code> と比べる</td>
+<td>既定では有効な行だけが出る。絞り込みどおりの行が出る。画面とコマンドで同じ行。有効な行の数が種類ごとに出る。全体の決定一覧（CSV）と同じ行。ファイルは変わらない</td>
+</tr>
+<tr>
+<td>T-U23</td>
+<td>REQ-U07・U20・U21</td>
+<td>自動</td>
+<td>会議体の名前に <code>&amp;</code>、会議体の目的と決定の内容に <code>&lt;b&gt;</code> や <code>&lt;i&gt;</code> を入れて、両方の画面を開く（<code>&lt;</code> <code>&gt;</code> はフォルダ名に使えない）</td>
+<td>そのままの文字で出て、タグとして動かない</td>
+</tr>
+<tr>
+<td>T-U24</td>
+<td>REQ-U20・U21</td>
+<td>人</td>
+<td>記録者が自分の PC で、会議体と保管の画面で会議体を作り、会議を移し、決定・課題・TODO の画面で絞り込む</td>
+<td>画面だけで、会議体ができ、会議が移り、今、正しい決定・課題・TODO が分かる</td>
 </tr>
 </tbody>
 </table>
