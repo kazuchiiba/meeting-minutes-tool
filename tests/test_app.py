@@ -1,5 +1,6 @@
-"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44）。"""
+"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46）。"""
 
+import html
 import json
 import os
 import re
@@ -1125,3 +1126,42 @@ def test_T_U42_minutes_start_without_the_recording(ready, inbox, monkeypatch):
         with pytest.raises(ToolError) as e:
             new_meeting.find_for_minutes(bad, inbox, t)
         assert e.value.error_code == "U101"
+
+
+def test_T_U46_status_links_to_minutes_check(tmp_path, monkeypatch, capsys):
+    t, m = tmp_path / "transcripts", tmp_path / "minutes"
+    me, done3 = run_status.process_id(), [step("① 文字起こし", "済"), step("③ 抜けの補完", "済")]
+    records_ = {"済の録音": [run([*done3, step("④ 議事録の作成", "済")])],
+                "作り直し中の録音": [run([*done3, step("④ 議事録の作成", "処理中")], me, end=None)],
+                "④待ちの録音": [run(done3)], "Wordだけの録音": [run(done3)], "<b>&録音": [run([*done3, step("④ 議事録の作成", "済")])]}
+    for name, runs in records_.items():
+        write_json(t / name / f"{name}.status.json", {"runs": runs})
+    for name in ("済の録音", "作り直し中の録音", "<b>&録音"):
+        md = minutes_check.draft_of(m / name)
+        md.parent.mkdir(parents=True)
+        md.write_text(f"# {name}\n- 決まったこと\n", encoding="utf-8")
+    (m / "Wordだけの録音").mkdir()
+    (m / "Wordだけの録音" / "Wordだけの録音_議事録.docx").write_bytes(b"PK")
+    places, view = app.Places(transcripts=t, minutes=m, input=tmp_path / "input"), app.View("tok", USER, "status")
+    before = snapshot(tmp_path)
+    page = app.run_status_page(places, view)
+    assert "<th>議事録</th>" in page
+    rows = re.findall(r"<tr>(.*?)</tr>", page)
+    linked = {re.search(r"<td>(.*?)</td>", r).group(1) for r in rows if "議事録の確認で見る" in r}
+    assert linked == {"済の録音", "作り直し中の録音", "&lt;b&gt;&amp;録音"}  # 状態によらず、叩きがあるものだけ
+    for name in ("済の録音", "&lt;b&gt;&amp;録音"):
+        row = next(r for r in rows if f"<td>{name}</td>" in r)
+        href = html.unescape(re.search(r"<a href='(.*?)'>議事録の確認で見る", row).group(1))
+        query = {k: v[0] for k, v in urllib.parse.parse_qs(href.lstrip("?")).items()}
+        assert query["t"] == "tok" and query["p"] == "minutes"
+        picked = app.minutes_page(places, app.View("tok", USER, "minutes", query={"m": query["m"]}))  # リンクの先
+        real = html.unescape(name)
+        assert query["m"] == real and f"<h2>{app.esc(real)}</h2>" in picked and app.esc(f"# {real}") in picked
+    assert "<b>&" not in page
+    orig = run_status.overview
+    monkeypatch.setattr(run_status, "overview", lambda: orig(t, m))
+    monkeypatch.setattr(sys, "argv", ["run_status.py", "--all"])
+    run_status.main()
+    out = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
+    assert {len(line) for line in out} == {len(run_status.OVERVIEW_COLUMNS)}  # コマンドの列は変わらない
+    assert snapshot(tmp_path) == before
