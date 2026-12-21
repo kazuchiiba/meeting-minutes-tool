@@ -210,8 +210,9 @@ def states(rows) -> dict:
     return {r["録音"]: r for r in rows}
 
 
-def test_T_U11_status_screen_and_command(transcripts, monkeypatch, capsys):
-    rows = states(run_status.overview(transcripts))
+def test_T_U11_status_screen_and_command(transcripts, tmp_path, monkeypatch, capsys):
+    minutes = tmp_path / "minutes"  # 本物の output_MeetingMinutes/ を見ない
+    rows = states(run_status.overview(transcripts, minutes))
     assert {k: v["状態"] for k, v in rows.items()} == {"a録音": "処理中", "b録音": "止まった", "c録音": "エラー", "d<b>&録音": "④待ち",
                                                      "i録音": "済"}  # ①〜③だけでは済にならない（REQ-U15）
     assert rows["a録音"]["工程"] == "② 話者分離" and rows["a録音"]["済んだ工程"] == "1 / 3"  # ④も数える
@@ -219,12 +220,12 @@ def test_T_U11_status_screen_and_command(transcripts, monkeypatch, capsys):
     assert rows["d<b>&録音"]["実行の回数"] == "2"
     assert rows["d<b>&録音"]["工程"] == "④ 議事録の作成" and rows["d<b>&録音"]["済んだ工程"] == "2 / 3"
     assert rows["i録音"]["済んだ工程"] == "2 / 2"
-    page = app.run_status_page(app.Places(transcripts=transcripts), app.View())
+    page = app.run_status_page(app.Places(transcripts=transcripts, minutes=minutes), app.View())
     for name, row in rows.items():
         assert app.esc(name) in page and f"st-{row['状態']}" in page
     assert "<div class=n>1</div><div class=l>④待ち</div>" in page  # 上の件数
     orig = run_status.overview
-    monkeypatch.setattr(run_status, "overview", lambda: orig(transcripts))
+    monkeypatch.setattr(run_status, "overview", lambda: orig(transcripts, minutes))
     monkeypatch.setattr(sys, "argv", ["run_status.py", "--all"])
     run_status.main()
     out = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
@@ -665,8 +666,8 @@ def test_T_U27_new_meeting_starts_one_pipeline(inbox_server, inbox, monkeypatch)
     started = []
     monkeypatch.setattr(new_meeting.subprocess, "Popen", lambda cmd, **kw: started.append(cmd))
     page = get(f"{url}&p=new_meeting&f={urllib.parse.quote('20261210_定例.m4a')}")[1]
-    assert "見込み" in page and "① 文字起こし 約" in page and "④議事録を作る" in page and "name='model'" in page
-    base = {"t": token, "r": USER, "p": "new_meeting", "op": "start"}
+    assert "見込み" in page and "① 文字起こし 約" in page and "name='model'" in page
+    base = {"t": token, "r": USER, "p": "new_meeting", "op": "run", "scope": "until3"}
     page = post(url, base | {"f": "20261211_打合せ.vtt"})[1]
     assert "（U201）" in page and not started
     page = post(url, base | {"f": "20261210_定例.m4a"})[1]
@@ -729,7 +730,7 @@ def test_T_U31_minutes_button_runs_claude_code_with_chosen_model(inbox_server, i
 
     monkeypatch.setattr(new_meeting.subprocess, "Popen", lambda cmd, **kw: started.append(cmd) or Proc())
     monkeypatch.setattr(new_meeting.shutil, "which", lambda name: "/usr/local/bin/claude" if name == "claude" else None)
-    base = {"t": token, "r": USER, "p": "new_meeting", "op": "minutes", "f": "20261210_定例.m4a", "model": "sonnet"}
+    base = {"t": token, "r": USER, "p": "new_meeting", "op": "run", "scope": "only4", "f": "20261210_定例.m4a", "model": "sonnet"}
     record = places.transcripts / "20261210_定例" / "20261210_定例.status.json"
     assert "（A102）" in post(url, base)[1] and not started  # ①〜③がまだ
     write_json(record, {"runs": [run([step("① 文字起こし", "済"), step("③ 抜けの補完", "失敗")], error={"code": "A101", "message": "x"})]})
@@ -748,9 +749,8 @@ def test_T_U31_minutes_button_runs_claude_code_with_chosen_model(inbox_server, i
     cmd = new_meeting.claude_command(inbox / "20261210_定例.m4a", "sonnet")  # 入口が起動する Claude Code
     assert cmd[0] == "/usr/local/bin/claude" and cmd[cmd.index("--model") + 1] == "sonnet" and "20261210_定例 の議事録を作って（議事録作成スキル）" in cmd[2]  # REQ-U14：スキルで作る
     assert "--allowedTools" in cmd and "--permission-mode" in cmd
-    job = new_meeting.minutes_job(inbox / "20261210_定例.m4a", places.transcripts)
-    assert job["model"] == "sonnet" and job["process"]["pid"] == 4321
-    monkeypatch.setattr(new_meeting, "alive", lambda *a: True)
+    write_json(new_meeting.job_path(inbox / "20261210_定例.m4a", places.transcripts), {"model": "sonnet", "start": "x", "log": "x", "process": {"pid": 1, "started": 1}})
+    monkeypatch.setattr(new_meeting, "alive", lambda *a: True)  # ④の入口が動いている
     assert "（R103）" in post(url, base)[1] and len(started) == 1
     monkeypatch.setattr(new_meeting, "alive", lambda *a: False)
     for minutes_state, error in (("済", None), ("失敗", {"code": "A101", "message": "x"})):  # ④が済んだ・失敗したものも、④だけ作り直せる
@@ -899,6 +899,8 @@ def test_T_U37_minutes_step_is_recorded(ready, monkeypatch):
     assert one == {**first["steps"][0], "reused": True} and three["reused"] and three["state"] == "済"
     assert four["step"] == "④ 議事録の作成" and four["state"] == "済" and four["settings"] == {"モデル": "sonnet"} and four["start"] and four["end"]
     assert runs[1]["command"] == [] and "error" not in runs[1]
+    job = new_meeting.minutes_job(path, t)  # 実行の記録は④の入口が書く
+    assert job["model"] == "sonnet" and job["process"] == run_status.process_id() and job["log"] == "20261210_定例.minutes.log"
     assert seen[0][1] == "処理中" and seen[0][0][0] == "/usr/local/bin/claude" and "sonnet" in seen[0][0]
     row = states(run_status.overview(t, m))["20261210_定例"]
     assert row["状態"] == "済" and row["済んだ工程"] == "3 / 3"
@@ -925,6 +927,16 @@ def test_T_U37_minutes_step_is_recorded(ready, monkeypatch):
     write_json(t / "20261210_定例" / "20261210_定例.status.json", {"runs": [first, stopped | {"process": me}]})
     assert new_meeting.busy(t) == []  # ④の実行中も、ほかの録音の①〜③は始められる
     assert "（R103）" in str(pytest.raises(ToolError, new_meeting.run_minutes, path, "sonnet", t, m).value)  # 同じ録音の④が動いている
+    assert "（R103）" in str(pytest.raises(ToolError, new_meeting.start, path, t).value)  # 同じ録音の①〜③も始めない
+    orphan = stopped | {"child": {"pid": 2**22 + 1, "started": 1}}  # 入口だけが止まり、Claude Code は最後まで動いた
+    orphan["steps"][-1]["start"] = "2026-12-14T09:55:00"
+    write_json(t / "20261210_定例" / "20261210_定例.status.json", {"runs": [first, orphan]})
+    word = m / "20261210_定例" / "20261210_定例_議事録.docx"
+    word.write_bytes(b"PK")
+    assert states(run_status.overview(t, m))["20261210_定例"]["状態"] == "済"  # Word ができていれば済
+    os.utime(word, (1, 1))
+    assert states(run_status.overview(t, m))["20261210_定例"]["状態"] == "止まった"  # Word が前のものなら止まった
+    assert run_status.RunStatus(t / "20261210_定例" / "20261210_定例").pipeline_run() == first  # ①〜③の判断は④の実行を見ない
     write_json(t / "20261210_定例" / "20261210_定例.status.json", {"runs": [first, stopped]})
     assert new_meeting.ready_for_minutes(new_meeting.status_of(path, t))  # 止まった④は、もう一度始められる
 
@@ -949,3 +961,105 @@ def test_T_U38_word_without_minutes_record(ready, tmp_path):
         row = states(run_status.overview(t, m))[name]
         assert row["状態"] == "済" and row["済んだ工程"] == {"20261210_定例": "3 / 3", "20261211_打合せ": "2 / 2"}[name]  # ④も済に数える
         assert snapshot(tmp_path) == before  # ファイルは変わらない
+
+
+def test_T_U39_one_to_four_runs_pipeline_then_minutes(ready, inbox_server, monkeypatch):
+    url, token, places = inbox_server
+    started = []
+
+    class Proc:
+        pid = 4321
+
+    monkeypatch.setattr(new_meeting.subprocess, "Popen", lambda cmd, **kw: started.append(cmd) or Proc())
+    base = {"t": token, "r": USER, "p": "new_meeting", "op": "run", "scope": "all", "f": "20261210_定例.m4a", "model": "sonnet"}
+    assert "（S103）" in post(url, base | {"model": "ないモデル"})[1] and not started
+    monkeypatch.setattr(new_meeting.shutil, "which", lambda name: None)
+    assert "（S103）" in post(url, base)[1] and not started  # Claude Code がない：①〜③も始めない
+    monkeypatch.setattr(new_meeting.shutil, "which", lambda name: "/usr/local/bin/claude" if name == "claude" else None)
+    page = post(url, base)[1]
+    assert "①〜④を始めました" in page and "pipeline.log" in page
+    assert started == [[sys.executable, str(ROOT / "src" / "new_meeting.py"), "run-all", "20261210_定例.m4a", "sonnet"]]
+
+    path, t, m, _ = ready
+    calls = []
+
+    def pipeline(state: str, returncode: int, name: str = "20261210_定例"):
+        def fake(cmd, **kw):  # 偽の一括実行：記録を書いて終わる
+            calls.append(cmd)
+            error = {"code": "A202", "message": "③が合わない"} if state == "失敗" else None
+            write_json(t / name / f"{name}.status.json", {"runs": [run([step("① 文字起こし", "済"), step("③ 抜けの補完", state)], error=error)]})
+            return subprocess.CompletedProcess(cmd, returncode)
+        monkeypatch.setattr(new_meeting.subprocess, "run", fake)
+
+    claude = []
+
+    class Claude:
+        pid = 2**22 + 54321
+
+        def __init__(self, cmd, **kw):
+            claude.append(cmd)
+
+        def wait(self):
+            for name in ("20261210_定例", "20261211_打合せ"):
+                (m / name).mkdir(parents=True, exist_ok=True)
+                (m / name / f"{name}_議事録.docx").write_bytes(b"PK")
+            return 0
+
+    monkeypatch.setattr(new_meeting.subprocess, "Popen", Claude)
+    pipeline("済", 0)
+    assert new_meeting.run_all(path, "sonnet", t, m, places.logs) is None
+    assert calls[-1] == [sys.executable, str(ROOT / "src" / "run_pipeline.py"), str(path)] and len(claude) == 1
+    steps = json.loads((t / "20261210_定例" / "20261210_定例.status.json").read_text(encoding="utf-8"))["runs"][-1]["steps"]
+    assert [s["step"] for s in steps] == ["① 文字起こし", "③ 抜けの補完", "④ 議事録の作成"] and states(run_status.overview(t, m))["20261210_定例"]["状態"] == "済"
+    for state, returncode, code in (("失敗", 1, "A202"), ("処理中", 0, "A101")):
+        pipeline(state, returncode)
+        with pytest.raises(ToolError) as e:
+            new_meeting.run_all(path, "sonnet", t, m, places.logs)
+        assert e.value.error_code == code and "④は始めません" in e.value.message and len(claude) == 1  # ④を始めない
+    text = path.with_name("20261211_打合せ.vtt")
+    pipeline("済", 0, "20261211_打合せ")
+    assert new_meeting.run_all(text, "sonnet", t, m, places.logs) is None and len(claude) == 2
+
+
+def test_T_U40_new_meeting_has_one_start_with_scope(ready, inbox_server, archive_root):
+    url, _, _ = inbox_server
+    path, t, *_ = ready  # 画面も同じ一時フォルダの記録を見る
+    record = t / "20261210_定例" / "20261210_定例.status.json"
+    kept = record.read_bytes()
+    write_json(record, {"runs": [run([step("① 文字起こし", "処理中")], end=None)]})  # ①〜③がまだ
+    page = get(f"{url}&p=new_meeting&f={urllib.parse.quote(path.name)}")[1]
+    assert page.count("<button>始める</button>") == 1 and "①〜③を始める" not in page and "④議事録を作る" not in page
+    assert "value=all checked" in page and "value=until3" in page and "value=only4 disabled" in page
+    assert all(n in page for n, _ in new_meeting.claude_models())
+    record.write_bytes(kept)  # ④待ち
+    page = get(f"{url}&p=new_meeting&f={urllib.parse.quote(path.name)}")[1]
+    assert "value=only4>" in page and "value=only4 disabled" not in page
+    page = get(f"{url}&p=new_meeting&f={urllib.parse.quote('20261211_打合せ.vtt')}")[1]
+    assert "value=only4>" in page  # テキストはいつも選べる
+    home = app.home(app.Places(archive=archive_root), app.View())
+    assert "「①〜④」のまま「始める」" in home and "①〜③で止める" in home
+
+
+def test_T_U41_status_screen_starts_minutes_for_waiting(inbox_server, monkeypatch):
+    url, token, places = inbox_server
+    started = []
+
+    class Proc:
+        pid = 4321
+
+    monkeypatch.setattr(new_meeting.subprocess, "Popen", lambda cmd, **kw: started.append(cmd) or Proc())
+    monkeypatch.setattr(new_meeting.shutil, "which", lambda name: "/usr/local/bin/claude" if name == "claude" else None)
+    tr = places.transcripts
+    write_json(tr / "20261210_定例" / "20261210_定例.status.json", {"runs": [run([step("① 文字起こし", "済")])]})  # ④待ち
+    write_json(tr / "録音なし" / "録音なし.status.json", {"runs": [run([step("① 文字起こし", "済")])]})  # ④待ちだが元の録音がない
+    write_json(tr / "20261211_打合せ" / "20261211_打合せ.status.json",
+               {"runs": [run([step("テキストの取り込み", "済", reused=True), step("④ 議事録の作成", "済")])]})  # 済
+    page = get(f"{url}&p=status")[1]
+    assert page.count("<button>④を始める</button>") == 1 and "name=f value='20261210_定例.m4a'" in page
+    base = {"t": token, "r": USER, "p": "status", "op": "minutes", "f": "20261210_定例.m4a"}
+    assert "（S103）" in post(url, base | {"model": "ないモデル"})[1] and not started
+    write_json(tr / "b" / "b.status.json", {"runs": [run([step("① 文字起こし", "処理中")], run_status.process_id(), end=None)]})
+    assert "（R103）" in post(url, base | {"model": "sonnet"})[1] and not started
+    (tr / "b" / "b.status.json").unlink()
+    page = post(url, base | {"model": "sonnet"})[1]
+    assert "④を始めました" in page and started == [[sys.executable, str(ROOT / "src" / "new_meeting.py"), "run-minutes", "20261210_定例.m4a", "sonnet"]]
