@@ -262,11 +262,15 @@ def summary(name: str, status: RunStatus | None, minutes: Path = MINUTES) -> dic
                   "知らせる相手": error.get("notify", ""), "実行の回数": str(len(status.runs))}
 
 
+def record_files(transcripts: Path = TRANSCRIPTS) -> list[Path]:
+    """処理の記録（transcripts/*/*.status.json）のファイル（名前の順）。"""
+    return sorted(transcripts.glob("*/*.status.json")) if transcripts.is_dir() else []
+
+
 def overview(transcripts: Path = TRANSCRIPTS, minutes: Path = MINUTES) -> list[dict]:
     """記録のある録音すべての今の状態（統合アプリの録音ステータス確認と、--all が使う）。"""
-    found = sorted(transcripts.glob("*/*.status.json")) if transcripts.is_dir() else []
     rows = []
-    for path in found:
+    for path in record_files(transcripts):
         name = path.name.removesuffix(".status.json")
         rows.append(summary(name, RunStatus.peek(path.with_name(name)), minutes))
     return rows

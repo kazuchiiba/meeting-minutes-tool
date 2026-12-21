@@ -28,7 +28,16 @@ from pathlib import Path
 
 from errors import ToolError, code_of, code_of_exit, failure
 from meeting_info import FIELDS, audio_seconds, info_path, parse, position, template
-from paths import AUDIO_EXT, INPUT, LOGS, MINUTES, ROOT, TEXT_EXT, TRANSCRIPTS
+from paths import (
+    AUDIO_EXT,
+    INPUT,
+    LOGS,
+    MINUTES,
+    ROOT,
+    TEXT_EXT,
+    TRANSCRIPTS,
+    pipeline_log,
+)
 from run_status import (
     DONE,
     FAILED,
@@ -210,7 +219,7 @@ def start(path: Path, transcripts: Path | None = None, logs: Path | None = None,
         raise ToolError("U201", "会議情報がありません。先に会議情報を入れて保存してください")
     if model:
         claude_command(path, model_call(model))  # ①〜③の後で止まらないよう、始める前に確かめる
-    log = (logs or LOGS) / f"{path.stem}.pipeline.log"
+    log = pipeline_log(path.stem, logs or LOGS)
     spawn(entry_command("run-all", path, model) if model else pipeline_command(path), log)
     return log
 

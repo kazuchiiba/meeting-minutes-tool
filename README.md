@@ -212,6 +212,7 @@ SPEAKER_00: 氏名
 .venv\Scripts\python src\app.py list     # ホームと同じ会議の一覧をコマンドで出す
 .venv\Scripts\python src\run_status.py --all  # 録音ステータス確認と同じ一覧
 .venv\Scripts\python src\records.py      # 処理の記録と精度と同じ一覧
+.venv\Scripts\python src\records.py <名前>  # 録音ステータス確認の「①〜③の記録」と同じ中身（工程ごとの記録・数・実行ログ・話者付き文字起こし）
 .venv\Scripts\python src\setting.py show  # 設定の一覧
 .venv\Scripts\python src\setting.py set gap_min_span_sec 4  # 設定を変える（前の設定は setting\old\ に残る）
 .venv\Scripts\python src\archive.py bodies      # 会議体と保管と同じ一覧
@@ -317,7 +318,7 @@ docs/                          要件定義書・仕様書・テスト指示書�
 | `src/app_screens.py` | 統合アプリケーションの画面の一覧 |
 | `src/new_meeting.py` | 新しい会議と録音の範囲（画面とコマンドで共通） |
 | `src/minutes_check.py` | 議事録の確認（画面とコマンドで共通） |
-| `src/records.py` | 処理の記録と精度の一覧（画面とコマンドで共通） |
+| `src/records.py` | 処理の記録と精度の一覧と、1つの録音の①〜③の処理の記録（画面とコマンドで共通） |
 | `src/ledger_review.py` | 会議のたびに候補を確かめて台帳を育てる共通の仕組み（候補の決め方の読み取りと、変更の履歴） |
 | `src/glossary_book.py` | 用語集の一覧・足す・直す・使わないにする・追加候補の確定（画面とコマンドで共通） |
 | `src/people_ledger.py` | 人と声の台帳の一覧・足す・直す・使わないにする・声の候補の確定・声の録音を消す（画面とコマンドで共通） |

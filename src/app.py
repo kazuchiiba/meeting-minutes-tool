@@ -81,11 +81,12 @@ from new_meeting import find as find_input
 from paths import GLOSSARY, INPUT, LOGS, MINUTES, TRANSCRIPTS
 from patterns import DEFINITIONS, GENERIC, PATTERNS, label
 from records import COLUMNS as RECORD_COLUMNS
-from records import records
+from records import STEP_COLUMNS, records, run_detail
 from run_status import (
     MINUTES_WAITING,
     OVERVIEW_COLUMNS,
     OVERVIEW_STATES,
+    UNREADABLE,
     alive,
     overview,
 )
@@ -163,7 +164,8 @@ input.wide{width:100%;max-width:560px}button{font:inherit;font-weight:600;backgr
 .tile{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink);text-decoration:none}
 .tile:hover{border-color:var(--accent)}.tile .t{font-weight:600;display:flex;justify-content:space-between;gap:6px}.tile .d{font-size:12px;color:var(--sub)}
 .tile.wip{opacity:.65}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 18px}.grid .wide{width:100%}.grid .span2{grid-column:span 2}.mline{padding:3px 0;font-size:14px;border-bottom:1px dashed var(--line)}details.mline summary{cursor:pointer}details.mline summary::marker{color:var(--accent)}
-button[type=button]{background:#eef2f7;color:var(--ink);font-weight:500;padding:5px 12px}.msg{border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}.msg.ok{background:#d1fae5;color:#065f46}.msg.ng{background:#fee2e2;color:#b91c1c}"""
+button[type=button]{background:#eef2f7;color:var(--ink);font-weight:500;padding:5px 12px}.msg{border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}.msg.ok{background:#d1fae5;color:#065f46}.msg.ng{background:#fee2e2;color:#b91c1c}
+pre.log{white-space:pre-wrap;max-height:420px;overflow:auto;background:#f9fafb;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px}"""
 
 
 def show_cell(r: dict, c: str) -> str:
@@ -177,7 +179,7 @@ def cell(r: dict, c: str) -> str:
 
 def cards(items: list[tuple[str, int]]) -> str:
     return "<div class=cards>" + "".join(
-        f"<div class=card><div class=n>{n}</div><div class=l>{esc(label)}</div></div>" for label, n in items) + "</div>"
+        f"<div class=card><div class=n>{esc(str(n))}</div><div class=l>{esc(label)}</div></div>" for label, n in items) + "</div>"
 
 
 def table(rows: list[dict], columns: list[str], show=None) -> str:
@@ -221,8 +223,31 @@ NO_RECORDS = "処理の記録がある録音はありません。"
 MINUTES_COLUMN = "議事録"  # 録音ステータス確認の画面だけの列（コマンドの一覧には出さない）
 
 
+RUN_RECORD = "①〜③の記録"
+
+
+def run_detail_box(places: Places, view: View, name: str) -> str:
+    """1つの録音の①〜③の処理の記録（REQ-U29）。記録のある録音の名前でなければ、何も開かない。"""
+    detail = run_detail(name, places.transcripts, places.logs)
+    if detail is None:
+        return f"<div class='msg ng' role=alert>{esc(name)} の処理の記録がありません。</div>"
+
+    def text_box(title: str) -> str:
+        body = detail[title]
+        return (f"<details class=mline><summary>{esc(title)}</summary><pre class=log>{esc(body)}</pre></details>"
+                if body is not None else f"<p class=lead>{esc(title)}：ありません</p>")
+
+    steps = table(detail["工程"], STEP_COLUMNS) if detail["工程"] else empty("①〜③の工程の記録はありません。")
+    reason = (f"<div class='msg ng'>止まった理由：{esc(detail['止まった理由'])}"
+              f"{'　知らせる相手：' + esc(detail['知らせる相手']) if detail['知らせる相手'] else ''}</div>" if detail["止まった理由"] else "")
+    return (f"<div class='panel pad'><h2>{esc(name)} の①〜③の記録</h2><p><a href='{esc(view.href())}'>閉じる</a></p>" + reason + steps
+            + cards([(c, v or "ありません") for c, v in detail["数"].items()])
+            + "<p class=lead>実行ログには、前の実行の分も続けて残っています（最後の実行は下の方）。</p>"
+            + text_box("実行ログ") + text_box("話者付き文字起こし") + "</div><h2>一覧</h2>")
+
+
 def run_status_page(places: Places, view: View) -> str:
-    """録音ステータス確認（REQ-U15）。記録は読むだけ。"""
+    """録音ステータス確認（REQ-U15・U29）。記録は読むだけ。"""
     rows = overview(places.transcripts, places.minutes)
     if not rows:
         return empty(NO_RECORDS)
@@ -231,6 +256,8 @@ def run_status_page(places: Places, view: View) -> str:
     models = model_select()  # 設定を開くのは1回だけ
 
     def show(r: dict, c: str) -> str:
+        if c == RUN_RECORD:
+            return "" if r["状態"] == UNREADABLE else f"<a href='{esc(view.href(m=r['録音']))}'>開く</a>"
         if c == MINUTES_COLUMN:  # 叩きがあれば、状態によらず議事録の確認で開く（REQ-U30）
             return minutes_link(view, r["録音"]) if has_draft(r["録音"], places.minutes) else ""
         if c == "④":  # ④待ちの行から、その場で④だけを始める。input/ に録音がなくてもよい（REQ-U15・U25）
@@ -238,10 +265,12 @@ def run_status_page(places: Places, view: View) -> str:
             return view.form(models, "④を始める", op="minutes", f=name) if r["状態"] == MINUTES_WAITING else ""
         return f"<span class='st st-{esc(r[c])}'>{esc(r[c])}</span>" if c == "状態" else esc(r[c])
 
-    return (view.message() + cards([(state, sum(r["状態"] == state for r in rows)) for state in OVERVIEW_STATES])
+    picked = view.query.get("m")
+    return (view.message() + (run_detail_box(places, view, picked) if picked else "") + cards([(state, sum(r["状態"] == state for r in rows)) for state in OVERVIEW_STATES])
             + "<p class=lead>止まった録音は、同じ録音をもう一度始めると続きから行います。「④待ち」の録音は、モデルを選んでその場で④を始められます。"
-            "議事録の叩きができた録音は、「議事録の確認で見る」から開けます。残り時間と順番待ちは、これから足します。</p>"
-            + table(rows, [*OVERVIEW_COLUMNS, MINUTES_COLUMN, "④"], show))
+            "議事録の叩きができた録音は、「議事録の確認で見る」から開けます。"
+            "「①〜③の記録」の「開く」で、工程ごとの記録・実行ログ・話者付き文字起こしを見られます。残り時間と順番待ちは、これから足します。</p>"
+            + table(rows, [*OVERVIEW_COLUMNS, RUN_RECORD, MINUTES_COLUMN, "④"], show))
 
 
 def model_select() -> str:
