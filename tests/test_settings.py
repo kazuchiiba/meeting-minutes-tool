@@ -76,6 +76,8 @@ FIXED = {
     "check.KNOWN_GAPS": "要件とテストの対応で、今は抜けていてよいものの一覧（理由付き）。運用で変える値ではなく、抜けを直したら消す（REQ-Q05）",
     "errors.EXIT_NO_MEMORY": "Windows が決めた終了コード（メモリ不足）。調整する値ではない",
     "errors.EXIT_CTRL_C": "Windows が決めた終了コード（Ctrl+C）。調整する値ではない",
+    "run_queue.JUST_STARTED_SEC": "ボタンの二度押しで二重に始めないための待ち（REQ-U22・U31）。始めた処理が記録に「処理中」と出るまでの時間で決まり、PC の負荷の調整は queue_check_sec で行う",
+    "run_queue.CPU_SAMPLE_SEC": "CPU の使用率を測る長さ（1秒）。使ってよい上限は parallel_max_cpu で変える",
     "resume.STAGE": "工程の番号。名前そのもので、調整する値ではない",
     "setting.DEFAULTS": "設定の既定値そのもの（REQ-V04）",
     "setting.RANGES": "設定の入力できる値そのもの（REQ-V04）",
