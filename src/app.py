@@ -63,6 +63,7 @@ from new_meeting import (
     INPUT_COLUMNS,
     claude_models,
     estimate_of,
+    find_for_minutes,
     input_files,
     inputs,
     kind_of,
@@ -256,9 +257,9 @@ def run_status_page(places: Places, view: View) -> str:
     def show(r: dict, c: str) -> str:
         if c == RUN_RECORD:
             return "" if r["状態"] == UNREADABLE else f"<a href='{esc(view.href(m=r['録音']))}'>開く</a>"
-        if c == "④":  # ④待ちの行から、その場で④だけを始める（REQ-U15・U25）
-            name = files.get(r["録音"]) if r["状態"] == MINUTES_WAITING else None
-            return view.form(models, "④を始める", op="minutes", f=name) if name else ""
+        if c == "④":  # ④待ちの行から、その場で④だけを始める。input/ に録音がなくてもよい（REQ-U15・U25）
+            name = files.get(r["録音"], f"{r['録音']}.m4a")
+            return view.form(models, "④を始める", op="minutes", f=name) if r["状態"] == MINUTES_WAITING else ""
         return f"<span class='st st-{esc(r[c])}'>{esc(r[c])}</span>" if c == "状態" else esc(r[c])
 
     picked = view.query.get("m")
@@ -278,7 +279,7 @@ def run_status_action(places: Places, form: dict, _screen_id: str) -> str:
     """録音ステータス確認の「④待ち」の行から④を始める（新しい会議の「④だけ」と同じ関数）。"""
     if form.get("op") != "minutes":
         raise ToolError("U101", "何をするかが分かりません")
-    return started_minutes(find_input(form.get("f", ""), places.input), form.get("model", ""), places)
+    return started_minutes(find_for_minutes(form.get("f", ""), places.input, places.transcripts), form.get("model", ""), places)
 
 
 def started_minutes(path: Path, model: str, places: Places) -> str:

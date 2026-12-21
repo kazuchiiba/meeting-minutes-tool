@@ -79,6 +79,16 @@ def find(name: str, input_dir: Path | None = None) -> Path:
     return path
 
 
+def find_for_minutes(name: str, input_dir: Path | None = None, transcripts: Path | None = None) -> Path:
+    """④を行うファイルを探す。④は文字起こしから作るので、input/ に録音がなくても、処理の記録があればよい（REQ-U25）。"""
+    path = (input_dir or INPUT) / name
+    if Path(name).name != name or kind_of(path) != "録音" or path.exists():
+        return find(name, input_dir)
+    if not Path(f"{record_stem(path, transcripts)}.status.json").exists():
+        raise ToolError("U101", f"「{name}」の録音が input/ になく、処理の記録もありません")
+    return path
+
+
 def input_files(input_dir: Path | None = None) -> list[Path]:
     """input/ の録音・テキスト（名前の順）。"""
     input_dir = input_dir or INPUT
@@ -256,6 +266,9 @@ MINUTES_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "Agent", "Skill", "Bas
                  "PowerShell(.venv/Scripts/python:*)", "PowerShell(.venv\\Scripts\\python:*)"]
 MINUTES_PROMPT = ("{name} の議事録を作って（議事録作成スキル）。録音は input/{file} で、①〜③はもう終わっているので、②話者対応表の確認から始める。"
                   "記録者はその場にいないので、聞き返すことは推定で進めて【推定】を付け、声の確認画面は開かず、最後の報告にまとめる。")
+MINUTES_PROMPT_NO_INPUT = ("{name} の議事録を作って（議事録作成スキル）。①〜③はもう終わっていて、文字起こしは transcripts/{name}/ にある。"
+                           "input/ に同じ名前の録音はないので、録音は探さず、文字起こしだけで作る。{source}会議情報は{info}②話者対応表の確認から始める。"
+                           "記録者はその場にいないので、聞き返すことは推定で進めて【推定】を付け、声の確認画面は開かず、最後の報告にまとめる。")
 
 
 def job_path(path: Path, transcripts: Path | None = None) -> Path:
@@ -299,7 +312,7 @@ def write_minutes(path: Path, model: str, transcripts: Path | None = None, logs:
     running = busy(transcripts)
     if running or alive(minutes_job(path, transcripts).get("process")):
         raise ToolError("R103", f"処理中のものがあります（{'、'.join(running) or path.stem + ' の④'}）。終わってから始めてください")
-    claude_command(path, model_call(model))  # 選べないモデル・Claude Code がなければ、ここで止める
+    claude_command(path, model_call(model), transcripts)  # 選べないモデル・Claude Code がなければ、ここで止める
     log = minutes_log(path, logs)
     spawn(entry_command("run-minutes", path, model), log)
     return log
@@ -313,12 +326,25 @@ def model_call(model: str) -> str:
     return calls[model]
 
 
-def claude_command(path: Path, call: str) -> list[str]:
+def minutes_prompt(path: Path, transcripts: Path | None = None) -> str:
+    """④で Claude Code に頼む文。input/ に録音がなければ、文字起こしと、元のファイルの会議情報から作るように頼む。"""
+    if path.exists():
+        return MINUTES_PROMPT.format(name=path.stem, file=path.name)
+    status = status_of(path, transcripts)
+    command = status.pipeline_run().get("command") if status else None
+    source = Path(command[0]) if command else path
+    info = next((i for i in (info_path(path), info_path(source)) if i.exists()), None)
+    return MINUTES_PROMPT_NO_INPUT.format(
+        name=path.stem, source=f"元のファイルは {source.name}。" if command else "",
+        info=f" {f'input/{info.name}' if info.parent == path.parent else info} を使う（レビュー担当にも、このファイルを伝える）。" if info else "ないので、作らずに、会議名・日時・参加者は名前と文字起こしから推定する。")
+
+
+def claude_command(path: Path, call: str, transcripts: Path | None = None) -> list[str]:
     """④を行う Claude Code のコマンド。Claude Code がなければ止める。"""
     claude = shutil.which("claude")
     if not claude:
         raise ToolError("S103", "この PC で Claude Code（claude コマンド）が見つかりません。Claude Code を入れてから始めてください")
-    return [claude, "-p", MINUTES_PROMPT.format(name=path.stem, file=path.name), "--model", call,
+    return [claude, "-p", minutes_prompt(path, transcripts), "--model", call,
             "--permission-mode", "acceptEdits", "--allowedTools", *MINUTES_TOOLS]
 
 
@@ -343,7 +369,7 @@ def run_minutes(path: Path, model: str, transcripts: Path | None = None, minutes
     since = time.time()
     try:
         with log.open("a", encoding="utf-8") if log else nullcontext() as out:  # log がなければ、入口の出力のまま
-            claude = subprocess.Popen(claude_command(path, model_call(model)), cwd=ROOT, stdin=subprocess.DEVNULL,
+            claude = subprocess.Popen(claude_command(path, model_call(model), transcripts), cwd=ROOT, stdin=subprocess.DEVNULL,
                                       stdout=out, stderr=subprocess.STDOUT if out else None)
         status.runs[-1]["child"] = {"pid": claude.pid, "started": started_at(claude.pid)}  # 入口が止まっても、動いている間は処理中
         status.save()
@@ -378,9 +404,9 @@ def main() -> None:  # 出力の文字コードは、入り口の step_main が�
     elif args[:1] == ["range"] and len(args) == 4:
         print(f"書きました：{set_range(find(args[1]), args[2], args[3]).name}")
     elif args[:1] == ["minutes"] and len(args) == 3:
-        print(f"④を始めました（ログ：logs/{write_minutes(find(args[1]), args[2]).name}）")
+        print(f"④を始めました（ログ：logs/{write_minutes(find_for_minutes(args[1]), args[2]).name}）")
     elif args[:1] == ["run-minutes"] and len(args) == 3:
-        if error := run_minutes(find(args[1]), args[2]):
+        if error := run_minutes(find_for_minutes(args[1]), args[2]):
             raise ToolError(error["code"], error["message"])
         print("④が済みました", flush=True)
     elif args[:1] == ["run-all"] and len(args) == 3:
