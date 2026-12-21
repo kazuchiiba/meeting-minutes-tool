@@ -16,6 +16,7 @@ import argparse
 import json
 import secrets
 import shutil
+import tempfile
 import webbrowser
 from dataclasses import dataclass, field
 from html import escape as esc
@@ -724,6 +725,45 @@ TERM_FIELDS = ("正式表記", "意味", "誤変換例", "説明")
 PERSON_FIELDS = ("氏名", "所属", "役割")
 
 
+REVISED_FIELDS = ("正式表記", "誤変換例", "意味")
+REVISED_JS = """<script>
+document.getElementById('rev').onchange=async e=>{const f=e.target.files[0],m=document.getElementById('revmsg');if(!f)return;
+m.textContent='比べています…';const r=await fetch('revised?'+new URLSearchParams({t:TOKEN,m:document.querySelector('[name=revm]').value,name:f.name}),{method:'POST',body:f});
+m.textContent=await r.text()+' ';e.target.value='';if(r.ok){const a=document.createElement('a');a.href=NEXT;a.textContent='候補を見る';m.append(a)}}</script>"""
+
+
+def revised_box(view: View, waiting: list[dict], meetings: list[str]) -> str:
+    """見直した議事録から出た候補（REQ-G14・G17）。Word を置く欄と、1件ずつ OK か不要を押す欄。
+
+    候補ごとに別のフォームにするので、欄で Enter を押しても、その候補の OK になる。
+    """
+    upload = empty("比べられる下書きがまだありません。")
+    if meetings:
+        upload = ("<div class='panel pad'><label>会議 " + select("revm", [(m, m) for m in meetings]) + "</label> <input type=file id=rev accept='.docx'>"
+                  "<p class=lead style='margin:6px 0 0'>記録者が見直した議事録（Word）を置くと、AI の下書きと比べて、直した語を下の候補に出します。"
+                  "Word は比べるためだけに読み、残しません。確定版を保管したときも、同じ候補が出ます。</p><p id=revmsg role=status></p></div>"
+                  + REVISED_JS.replace("TOKEN", json.dumps(view.token)).replace("NEXT", json.dumps(view.href())))
+
+    def card(g: dict) -> str:
+        heard, official = g["文字起こしでの表記"], g["推定した表記"]
+        new = glossary.norm(heard) == glossary.norm(official)
+        values = {"正式表記": official, "誤変換例": "" if new else heard}
+        hidden = f"<input type=hidden name=c value='{esc(g['ID'])}'>"
+        title = f"新しい語：{official}" if new else f"{heard} → {official}"
+        fields = entry_fields(REVISED_FIELDS, values, "確定する人",
+                              f"<label>登録先<br>{select('sheet', [(s, s) for s in glossary.SHEETS], g['登録先'])}</label>")
+        return (f"<div class='panel pad' style='margin-bottom:10px'><b>{esc(title)}</b> <span class=st>見直した議事録から</span>"
+                f"<div class=lead style='margin:2px 0 6px'>登録先：{esc(g['登録先'])}　誤変換例：{esc(values['誤変換例'] or 'なし')}"
+                f"<br>{esc(g['議事録の該当箇所'])}<br>出た会議（{esc(g['出た会議の数'])}）：{esc(g['出た会議'])}</div>"
+                "<div style='display:flex;flex-wrap:wrap;gap:0 12px;align-items:end'>"
+                + view.form(f"{hidden}<details><summary class=lead style='margin:0'>直してから OK にする</summary>{fields}</details>", "OK", op="revised")
+                + view.form(hidden, "不要", op="unneeded") + "</div></div>")
+
+    return ("<h2>見直した議事録から出た候補</h2>" + upload
+            + ("<p class=lead style='margin:10px 0'>合っていれば OK を押すだけで、用語集に入ります。違うところは直してから OK を押してください。押すまで用語集は変わりません。</p>"
+               + "".join(card(g) for g in waiting) if waiting else empty("見直した議事録から出た候補はありません。")))
+
+
 def glossary_page(places: Places, view: View) -> str:
     """用語集（REQ-G04・G05）。追加の候補の確定、用語・人名の一覧、直す・消す（使わない）・戻す・足す、変更の履歴。"""
     if not places.glossary.exists():
@@ -736,10 +776,11 @@ def glossary_page(places: Places, view: View) -> str:
               "詳しく": [f"推定した表記：{g['推定した表記']}" if g["推定した表記"] else "", g["議事録の該当箇所"],
                        f"出た会議（{g['出た会議の数']}）：{g['出た会議']}"],
               "おすすめ": g["AIのおすすめ"], "おすすめの値": glossary.suggested_target(g["AIのおすすめ"]),
-              "値": {"正式表記": g["推定した表記"] or g["文字起こしでの表記"]}} for g in waiting]
+              "値": {"正式表記": g["推定した表記"] or g["文字起こしでの表記"]}} for g in waiting if g["種類"] != glossary.REVISED]
+    page += revised_box(view, [g for g in waiting if g["種類"] == glossary.REVISED], [r["名前"] for r in drafts(places.minutes)])
     page += "<h2>追加の候補を確定する</h2>" + (review_box(
         view, items, "confirm", [(s, s) for s in glossary.SHEETS] + [(glossary.NOT_NEEDED, glossary.NOT_NEEDED)],
-        [("正式表記", "正式表記", None), ("意味", "意味・所属", None)]) if items else empty("未確認の候補はありません。"))
+        [("正式表記", "正式表記", None), ("意味", "意味・所属", None)]) if items else empty("ほかに未確認の候補はありません。"))
     show_all = view.query.get("all") == "1"
     listed = [{**r, "_key": glossary.key_of(r), "操作": ""} for r in (rows if show_all else used)]
     toggle = (f"<a href='{esc(view.href())}'>使っている語だけを出す</a>" if show_all else f"<a href='{esc(view.href(all='1'))}'>使わない語も出す</a>")
@@ -762,6 +803,12 @@ def glossary_action(places: Places, form: dict, _screen_id: str) -> str:
             return "決めた候補がないので、何も変えませんでした。"
         count = glossary.confirm(picked, by_of(form), **where)
         return "確定しました（" + "、".join(f"{k} {n}" for k, n in count.items() if n) + "）。決めなかった候補は未確認のまま残っています。"
+    if form.get("op") == "revised":  # 見直した議事録から出た候補を1件だけ確定する（REQ-G17）
+        glossary.confirm({form.get("c", ""): {"choice": form.get("sheet", ""), **{n: form.get(n, "") for n in REVISED_FIELDS}}}, by_of(form), **where)
+        return f"「{form.get('正式表記', '').strip()}」を用語集に入れました。"
+    if form.get("op") == "unneeded":
+        glossary.confirm({form.get("c", ""): {"choice": glossary.NOT_NEEDED}}, by_of(form), **where)
+        return "不要にしました。用語集は変えていません。"
     if form.get("op") == "add":  # 用語集は足すシートも選ぶ
         glossary.add(form.get("sheet", ""), *(form.get(n, "") for n in TERM_FIELDS), by=by_of(form), **where)
         return f"「{form.get('正式表記', '').strip()}」を足しました。"
@@ -941,8 +988,8 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
             extra = {k: v[0] for k, v in q.items() if k not in ("t", "r", "p")}
             self.reply(200, render(places, token, role, screen_id, query=extra).encode(), "text/html; charset=utf-8")
 
-        def upload(self) -> None:
-            """新しい会議の録音・テキストを受け取って input/ に置く（REQ-U22）。合言葉は URL で確かめる。"""
+        def receive(self, keep) -> None:
+            """送られたファイルを keep(URL の値, 中身の並び) に渡し、その答えを返す。合言葉は URL で確かめる。"""
             q = parse_qs(self.path.partition("?")[2])
             size = int(self.headers.get("Content-Length") or 0)
             if not secrets.compare_digest(q.get("t", [""])[0], token) or size <= 0:
@@ -956,10 +1003,25 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
                     left -= len(data)
                     yield data
             try:
-                path = save_upload(q.get("name", [""])[0], chunks(), places.input)
+                answer = keep({k: v[0] for k, v in q.items()}, chunks())
             except ToolError as e:
                 return self.reply(400, f"置けませんでした：{e.message}（{e.error_code}）".encode())
-            self.reply(200, path.name.encode())
+            self.reply(200, answer.encode())
+
+        def upload(self, q: dict, chunks) -> str:
+            """新しい会議の録音・テキストを input/ に置く（REQ-U22）。"""
+            return save_upload(q.get("name", ""), chunks, places.input).name
+
+        def revised(self, q: dict, chunks) -> str:
+            """見直した議事録の Word を下書きと比べ、用語集の候補を出す（REQ-G14）。Word は一時フォルダで読み、残さない。"""
+            import glossary_revise  # Word を読む部品を、画面を開くたびに読み込まない
+
+            with tempfile.TemporaryDirectory() as tmp:
+                word = Path(tmp) / (Path(q.get("name", "")).name or "見直した議事録.docx")
+                with word.open("wb") as f:  # 断るときも、送られた中身は最後まで受け取る（途中で切ると、画面に理由が出ない）
+                    f.writelines(chunks)
+                folder = find_draft(q.get("m", ""), places.minutes)
+                return glossary_revise.message(glossary_revise.from_folder(folder, word, places.glossary, places.private))
 
         def media(self, q: dict) -> None:
             """録音の範囲の編集で聞く録音（input/ の録音だけ）。途中から聞けるように Range に答える（REQ-U23）。"""
@@ -1031,8 +1093,8 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
 
         def do_POST(self) -> None:
             """保存する画面のフォーム。合言葉はフォームの中で確かめる。その役割の、保存する画面でなければ答えない。"""
-            if self.path.partition("?")[0] == "/upload":
-                return self.upload()
+            if keep_file := {"/upload": self.upload, "/revised": self.revised}.get(self.path.partition("?")[0]):
+                return self.receive(keep_file)
             size = int(self.headers.get("Content-Length") or 0)
             if self.path.partition("?")[0] != "/" or not 0 < size <= 1_000_000:
                 return self.reply(404)

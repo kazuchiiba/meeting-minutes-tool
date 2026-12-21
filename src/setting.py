@@ -51,6 +51,8 @@ DEFAULTS = {
     "split_overlap_sec": 60,  # 議事録作成：次の区間の頭に重ねる長さ（秒）
     "split_window": 0.15,  # 議事録作成：切る位置を探す幅（区間の長さに対する割合）
     "glossary_frequent_min": 3,  # 議事録作成：文字起こしにこの回数以上出る語を、用語集の候補にする
+    "revise_max_chars": 20,  # 議事録作成：見直した議事録から用語の直しを拾うとき、これより長い語は言い回しの直しとみなす（REQ-G15）
+    "revise_min_similarity": 0.3,  # 議事録作成：同じ種類の文字の語どうしで、似ている度合いがこれ未満なら言い回しの直しとみなす
     "coverage_threshold": 0.5,  # 自己点検：内容語のうち議事録に含まれる割合がこれ未満なら「抜けの候補」
     "coverage_min_tokens": 2,  # 自己点検：内容語がこれより少ないセグメント（相づちなど）は対象外
     "evidence_min_shared": 2,  # 自己点検：行と発言に共通する内容語がこの数以上なら結び付ける（REQ-B02・B08）
@@ -135,6 +137,8 @@ RANGES = {
     "split_overlap_sec": (10, 300),  # 区間分けは前の区間の最後の発言を必ず1行以上重ねる
     "split_window": (0.05, 0.5),
     "glossary_frequent_min": (2, 20),
+    "revise_max_chars": (5, 40),
+    "revise_min_similarity": (0.0, 1.0),
     "coverage_threshold": (0.1, 0.9),
     "coverage_min_tokens": (1, 10),
     "evidence_min_shared": (1, 10),  # REQ-B08
