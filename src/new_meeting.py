@@ -1,7 +1,7 @@
 """新しい会議と録音の範囲（GitHub Issue #71、要件 REQ-U22・U23。統合アプリの「新しい会議」「録音の範囲の編集」と同じ関数）。
 
 録音やテキストを input/ に置き、会議情報ファイル（<名前>.会議情報.txt）を書き、①〜③の一括実行（run_pipeline.py）を始める。
-重い処理を同時に動かさないよう、ほかの録音を処理している間は始めない（REQ-U12 の順番待ちの列ができるまで）。
+ほかの録音を処理中でも必ず受け付け、PC に余裕があればすぐ並行で始め、なければ順番待ちの列（run_queue.py）に入れる（REQ-U12・U31・U34）。
 ④議事録の作成は、画面で選んだモデルで、この PC の Claude Code を裏で起動し、議事録作成スキルで行う（REQ-U25・U14。
 API で呼ぶ形にはしない）。裏で動くので、議事録作成に要る操作だけを許可して起動する。
 Claude Code は④の入口（run-minutes）から起動し、入口が終わるまで待って、④の始め・終わり・失敗を処理の記録に残す（REQ-R22）。
@@ -13,15 +13,13 @@ Claude Code は④の入口（run-minutes）から起動し、入口が終わる
     .venv/Scripts/python src/new_meeting.py start <ファイル名> sonnet     # ①〜④を、選んだモデルで続けて行う（終わるのを待たない）
     .venv/Scripts/python src/new_meeting.py start <ファイル名>     # ①〜③で止める（終わるのを待たない）
     .venv/Scripts/python src/new_meeting.py minutes <ファイル名> sonnet   # ④〜Word だけを、選んだモデルで始める（終わるのを待たない）
-    （run-all・run-minutes <ファイル名> <モデル> は、start・minutes が裏で動かす入口。人は打たない）
+    （run-all・run-minutes <ファイル名> <モデル> は、start・minutes が裏で動かす入口、run-queue は順番待ちの列の見張り。人は打たない）
 """
 
-import os
 import re
 import shutil
 import subprocess
 import sys
-import threading
 import time
 from contextlib import nullcontext
 from pathlib import Path
@@ -38,6 +36,18 @@ from paths import (
     TRANSCRIPTS,
     pipeline_log,
 )
+from run_queue import (
+    JUST_STARTED_SEC,
+    ensure_waiter,
+    just_started,
+    last_start,
+    launch,
+    locked,
+    mark_start,
+    pc_load,
+    read_queue,
+    write_queue,
+)
 from run_status import (
     DONE,
     FAILED,
@@ -46,16 +56,19 @@ from run_status import (
     RUNNING,
     RunStatus,
     alive,
+    lane,
     newest_word,
     now,
     overview,
     process_id,
     read_or_empty,
     ready_for_minutes,
+    recorded,
     started_at,
     write_json,
 )
 
+STARTED_NOW = "いま始めたところです。30秒ほど待ってから、状態を確かめてください"
 KINDS = (*AUDIO_EXT, *TEXT_EXT)
 INPUT_COLUMNS = ["ファイル", "種類", "長さ（分）", "会議情報", "会議の開始位置", "会議の終了位置", "処理の状態"]
 BAD_NAME = re.compile(r'[\\/:*?"<>|]|^\.|\.会議情報\.txt$')
@@ -178,50 +191,152 @@ def estimate_of(path: Path) -> tuple[bool, str, list[tuple[str, float]]]:
     return diarize, reason, estimate(seconds, diarize) if seconds else []
 
 
-def busy(transcripts: Path | None = None) -> list[str]:
-    """今、①〜③を処理中の録音（④は PC の中の重い処理ではないので数えない）。"""
-    return [r["録音"] for r in overview(transcripts or TRANSCRIPTS) if r["状態"] == RUNNING and r["工程"] != MINUTES_STEP]
+def busy(transcripts: Path | None = None, only4: bool = False) -> list[str]:
+    """今、①〜③を処理中の録音。only4 なら④を実行中の録音（④は PC の中の重い処理ではないので、分けて数える）。"""
+    return [name for name, status in recorded(transcripts or TRANSCRIPTS)
+            if status and status.running() and (status.current().get("step") == MINUTES_STEP) == only4]
 
 
-LAUNCH = threading.Lock()
+def spawn(command: list[str], log: Path, name: str) -> None:
+    """録音 name の処理を裏で始め、始めたことを残す（locked の中で、直前に始めたものがないことを確かめてから使う）。"""
+    mark_start(name, log.parent)
+    launch(command, log)
 
 
-def spawn(command: list[str], log: Path) -> subprocess.Popen:
-    """終わるのを待たずに裏で動かす。出力はログに足す。画面を閉じても処理は続く。
-
-    始めた直後は、まだ状態が書かれず処理中と分からないので、30秒の間は次を始めない（ボタンの二度押しで二重に動かさない）。
-    """
-    log.parent.mkdir(parents=True, exist_ok=True)
-    stamp = log.parent / ".last_start"
-    flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
-    with LAUNCH:
-        if stamp.exists() and time.time() - stamp.stat().st_mtime < 30:
-            raise ToolError("R103", "いま始めたところです。30秒ほど待ってから、状態を確かめてください")
-        stamp.touch()
-        if not log.exists() or not log.stat().st_size:  # Windows の PowerShell の Get-Content でも文字化けしないよう、先頭に BOM を付ける
-            log.write_bytes(b"\xef\xbb\xbf")
-        with log.open("a", encoding="utf-8") as out:
-            return subprocess.Popen(command, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                    env=os.environ | {"PYTHONUTF8": "1"}, creationflags=flags, start_new_session=os.name != "nt")
+def in_progress(path: Path, transcripts: Path) -> bool:
+    """この録音を処理中か（④を含む）。出力の名前が録音と違う処理（<名前>_話者分離なし など）も、始めたときの引数で見分ける。"""
+    return any(path.stem in (name, Path((status.pipeline_run().get("command") or [""])[0]).stem)
+               for name, status in recorded(transcripts) if status and status.running())
 
 
-def start(path: Path, transcripts: Path | None = None, logs: Path | None = None, model: str | None = None) -> Path:
-    """①〜③の一括実行を始める。model があれば、①〜③が済んだら続けて④をそのモデルで行う（REQ-U22）。
+def refuse_twice(path: Path, logs: Path) -> None:
+    """同じ録音を始めた直後なら止める。まだ状態が書かれず処理中と分からないので、ボタンの二度押しで二重に動かさない。"""
+    name, ago = last_start(logs)
+    if ago < JUST_STARTED_SEC and name == path.stem:
+        raise ToolError("R103", STARTED_NOW)
 
-    終わるのは待たない。ほかの録音を処理中なら始めない（REQ-U22・U12）。①〜④は、選べないモデル・Claude Code がないときも始めない。返すのはログ。
-    """
-    running = busy(transcripts)
-    if (status := status_of(path, transcripts)) and status.running():
-        raise ToolError("R103", "この録音は今も処理中です（④を含む）。終わってから始めてください")
-    if running:
-        raise ToolError("R103", f"ほかの録音（{'、'.join(running)}）を処理中です。PC の負荷を抑えるため、終わってから始めてください")
-    if not info_path(path).exists():
-        raise ToolError("U201", "会議情報がありません。先に会議情報を入れて保存してください")
-    if model:
-        claude_command(path, model_call(model))  # ①〜③の後で止まらないよう、始める前に確かめる
-    log = pipeline_log(path.stem, logs or LOGS)
-    spawn(entry_command("run-all", path, model) if model else pipeline_command(path), log)
+
+def room(transcripts: Path, logs: Path, only4: bool = False) -> bool:
+    """PC に、①〜③をもう1本始める余裕があるか（REQ-U31）。1本も動いていなければ、空きを見ずに始める。only4 なら、④の本数だけを見る。"""
+    from setting import load, number
+
+    if just_started(logs):
+        return False
+    running = len(busy(transcripts, only4))
+    if not running:
+        return True
+    values = load()
+    if only4:
+        return running < number("parallel_minutes_max", values)
+    if running >= number("parallel_max", values) or last_start(logs)[1] < number("queue_check_sec", values):
+        return False
+    pc = pc_load()
+    return pc is not None and pc[0] >= number("parallel_min_free_gb", values) and pc[1] <= number("parallel_max_cpu", values)
+
+
+def position_of(path: Path, items: list[dict]) -> int:
+    """順番待ちの何番目か（④だけの録音は、④だけの中で数える）。列になければ 0。"""
+    return next((i for only4 in (False, True) for i, item in enumerate(lane(items, only4), 1) if Path(item["path"]).stem == path.stem), 0)
+
+
+def waiting_number(path: Path, transcripts: Path, logs: Path) -> int:
+    """position_of と同じ。順番待ちなら、見張りが止まっていれば動かし直す（locked の中で使う。REQ-U34）。"""
+    data = read_queue(transcripts)
+    number = position_of(path, data["items"])
+    if number and ensure_waiter(data, logs):
+        write_queue(transcripts, data)
+    return number
+
+
+def start_item(item: dict, logs: Path) -> Path:
+    """受け付けた録音の処理を始める（only4 なら④だけ、model があれば①〜④、なければ①〜③）。返すのはログ。"""
+    path, model = Path(item["path"]), item["model"]
+    if item["only4"]:
+        command, log = entry_command("run-minutes", path, model), minutes_log(path, logs)
+    else:
+        command, log = entry_command("run-all", path, model) if model else pipeline_command(path), pipeline_log(path.stem, logs)
+    spawn(command, log, path.stem)
     return log
+
+
+def accept(path: Path, model: str | None, only4: bool, transcripts: Path, logs: Path) -> tuple[Path, int]:
+    """PC に余裕があればすぐ始め、なければ列の最後に入れる（locked の中で使う）。④だけの録音と、①〜③を行う録音は、別々に並ぶ。
+    返すのは、ログと、順番待ちの何番目か（すぐ始めたら 0）。"""
+    data = read_queue(transcripts)
+    item = {"path": str(path.resolve()), "model": model, "only4": only4, "added": now()}
+    if not lane(data["items"], only4) and room(transcripts, logs, only4):
+        return start_item(item, logs), 0
+    data["items"].append(item)
+    ensure_waiter(data, logs)
+    write_queue(transcripts, data)
+    return minutes_log(path, logs) if only4 else pipeline_log(path.stem, logs), len(lane(data["items"], only4))
+
+
+def start(path: Path, transcripts: Path | None = None, logs: Path | None = None, model: str | None = None) -> tuple[Path, int]:
+    """①〜③を受け付ける。model があれば、①〜③が済んだら続けて④をそのモデルで行う（REQ-U22）。
+
+    PC に余裕があればすぐ始め、なければ順番待ちの列に入れる（REQ-U12）。終わるのは待たない。同じ録音が処理中・順番待ちのとき、
+    会議情報がないとき、①〜④で選べないモデル・Claude Code がないときは受け付けない。返すのは、ログと順番待ちの何番目か（すぐ始めたら 0）。
+    """
+    transcripts, logs = transcripts or TRANSCRIPTS, logs or LOGS
+    with locked(transcripts):
+        if in_progress(path, transcripts):
+            raise ToolError("R103", "この録音は今も処理中です（④を含む）。終わってから始めてください")
+        if number := waiting_number(path, transcripts, logs):
+            raise ToolError("R103", f"この録音はもう順番待ちに入っています（{number}番目）。順番が来ると自動で始まります")
+        refuse_twice(path, logs)
+        if not info_path(path).exists():
+            raise ToolError("U201", "会議情報がありません。先に会議情報を入れて保存してください")
+        if model:
+            claude_command(path, model_call(model))  # ①〜③の後で止まらないよう、受け付ける前に確かめる
+        return accept(path, model, False, transcripts, logs)
+
+
+def begin_next(transcripts: Path, logs: Path) -> bool:
+    """見張りの1回分：余裕があれば、④だけの先頭か、①〜③を行う先頭の録音を1本始める。列が空なら、見張りの記録を消して False（見張りを終える）。"""
+    with locked(transcripts):
+        data = read_queue(transcripts)
+        if not data["items"]:
+            data.pop("waiter", None)  # 鍵の中で消すので、このあと列に入れる側が新しい見張りを起動する
+            write_queue(transcripts, data)
+            return False
+        heads = [(items[0], only4) for only4 in (True, False) if (items := lane(data["items"], only4))]
+        item = next((i for i, only4 in heads if not in_progress(Path(i["path"]), transcripts) and room(transcripts, logs, only4)), None)
+        if not item:
+            return True
+        rest = [i for i in data["items"] if i is not item]
+        write_queue(transcripts, data | {"items": rest})  # 先に外す（始めたあとに外せないと、同じ録音をもう一度始めてしまう）
+        try:
+            start_item(item, logs)
+        except BaseException:
+            write_queue(transcripts, data)
+            raise
+        print(f"{now()} 順番待ちの録音を始めました：{Path(item['path']).name}（残り {len(rest)} 本）", flush=True)
+        return True
+
+
+def watch_queue(transcripts: Path | None = None, logs: Path | None = None) -> None:
+    """順番待ちの列の見張り：列が空になるまで、一定の間隔で begin_next を行う（REQ-U12）。待つ間も PC のスリープを止める。"""
+    from run_pipeline import keep_awake
+    from setting import DEFAULTS, load, number
+
+    wait, awake = DEFAULTS["queue_check_sec"], None
+    try:
+        while True:
+            try:
+                values = load()
+                wait = number("queue_check_sec", values)
+                if awake is None:
+                    keep_awake(True, values)
+                    awake = values  # 始めと同じ設定で戻す
+                if not begin_next(transcripts or TRANSCRIPTS, logs or LOGS):
+                    return
+            except (Exception, ToolError) as e:  # noqa: BLE001  何の誤りでも終わらず、次の間隔で見直す（書きかけの設定や記録など）
+                print(f"{now()} 順番待ちの列を進められませんでした（{wait}秒後にもう一度見ます）：{e}", flush=True)
+            time.sleep(wait)
+    finally:
+        if awake is not None:
+            keep_awake(False, awake)
 
 
 def pipeline_command(path: Path) -> list[str]:
@@ -251,14 +366,20 @@ def run_all(path: Path, model: str, transcripts: Path | None = None, minutes: Pa
 
     一括実行が失敗した・①〜③が済んでいないときは④を始めず、一括実行の記録のコードで止める。
     """
-    returncode = subprocess.run(pipeline_command(path), cwd=ROOT, stdin=subprocess.DEVNULL, check=False).returncode
+    from setting import DO, choice
+
+    returncode = subprocess.run([*pipeline_command(path), "--then-minutes"], cwd=ROOT, stdin=subprocess.DEVNULL, check=False).returncode
     status = status_of(path, transcripts)
     if returncode or not minutes_ready(path, status):
         error = (status.pipeline_run().get("error") if status else None) or {}
         raise ToolError(error.get("code", "A101"), f"①〜③が済まなかったので、④は始めません（{error.get('message', f'終了コード {returncode}')}）")
     log = minutes_log(path, logs)
     print(f"①〜③が済んだので、④を始めます（ログ：logs/{log.name}）", flush=True)
-    return run_minutes(path, model, transcripts, minutes, log)
+    try:
+        return run_minutes(path, model, transcripts, minutes, log)
+    finally:  # 止まったままのほかの録音の再開（REQ-R17）。④の前に行うと、待つ間に同じ録音の④を二重に始められる
+        if choice("auto_resume") == DO:
+            launch([sys.executable, str(ROOT / "src" / "run_pipeline.py"), "--resume"], (logs or LOGS) / "resume.log")
 
 
 # 裏で動く Claude Code に許す操作（議事録作成スキルが使うものだけ。ほかの操作は確認が出せないので止まる）
@@ -298,24 +419,27 @@ def status_of(path: Path, transcripts: Path | None = None) -> RunStatus | None:
     return RunStatus.peek(record_stem(path, transcripts))
 
 
-def write_minutes(path: Path, model: str, transcripts: Path | None = None, logs: Path | None = None) -> Path:
-    """④議事録の作成〜Word の出力を、選んだモデルの Claude Code で始める。終わるのは待たない（REQ-U25）。返すのはログ。
+def write_minutes(path: Path, model: str, transcripts: Path | None = None, logs: Path | None = None) -> tuple[Path, int]:
+    """④議事録の作成〜Word の出力を、選んだモデルの Claude Code で行う（REQ-U25）。ほかの録音の処理中でも受け付ける。
 
-    ①〜③が済んでいない・何かを処理中・選べないモデル・Claude Code がないときは始めない。
+    ④の本数が上限なら順番待ちの列に入れる（REQ-U12・U31）。終わるのは待たない。返すのは、ログと順番待ちの何番目か（すぐ始めたら 0）。
+    ①〜③が済んでいない・同じ録音を処理中か順番待ち・選べないモデル・Claude Code がないときは受け付けない。
     Claude Code は④の入口（run_minutes）が起動し、終わり・失敗を処理の記録に残す（REQ-R22）。
     """
-    status = status_of(path, transcripts)
-    if kind_of(path) == "録音" and status is None:
-        raise ToolError("A102", "処理の記録を読めません。録音ステータス確認で「記録を読めない」になっていれば、①〜③を始め直してください")
-    if not minutes_ready(path, status):
-        raise ToolError("A102", NOT_READY)
-    running = busy(transcripts)
-    if running or alive(minutes_job(path, transcripts).get("process")):
-        raise ToolError("R103", f"処理中のものがあります（{'、'.join(running) or path.stem + ' の④'}）。終わってから始めてください")
-    claude_command(path, model_call(model), transcripts)  # 選べないモデル・Claude Code がなければ、ここで止める
-    log = minutes_log(path, logs)
-    spawn(entry_command("run-minutes", path, model), log)
-    return log
+    transcripts, logs = transcripts or TRANSCRIPTS, logs or LOGS
+    with locked(transcripts):
+        status = status_of(path, transcripts)
+        if kind_of(path) == "録音" and status is None:
+            raise ToolError("A102", "処理の記録を読めません。録音ステータス確認で「記録を読めない」になっていれば、①〜③を始め直してください")
+        if not minutes_ready(path, status):
+            raise ToolError("A102", NOT_READY)
+        if waiting_number(path, transcripts, logs):
+            raise ToolError("R103", "この録音は順番待ちに入っています。順番が来ると自動で始まります")
+        if in_progress(path, transcripts) or alive(minutes_job(path, transcripts).get("process")):
+            raise ToolError("R103", "この録音は今も処理中です（④を含む）。終わってから始めてください")
+        refuse_twice(path, logs)
+        claude_command(path, model_call(model), transcripts)  # 選べないモデル・Claude Code がなければ、ここで止める
+        return accept(path, model, True, transcripts, logs)
 
 
 def model_call(model: str) -> str:
@@ -404,7 +528,8 @@ def main() -> None:  # 出力の文字コードは、入り口の step_main が�
     elif args[:1] == ["range"] and len(args) == 4:
         print(f"書きました：{set_range(find(args[1]), args[2], args[3]).name}")
     elif args[:1] == ["minutes"] and len(args) == 3:
-        print(f"④を始めました（ログ：logs/{write_minutes(find_for_minutes(args[1]), args[2]).name}）")
+        log, number = write_minutes(find_for_minutes(args[1]), args[2])
+        print(f"{f'④を順番待ちの{number}番目に入れました。順番が来ると自動で始まります' if number else '④を始めました'}（ログ：logs/{log.name}）")
     elif args[:1] == ["run-minutes"] and len(args) == 3:
         if error := run_minutes(find_for_minutes(args[1]), args[2]):
             raise ToolError(error["code"], error["message"])
@@ -414,8 +539,11 @@ def main() -> None:  # 出力の文字コードは、入り口の step_main が�
             raise ToolError(error["code"], error["message"])
         print("①〜④が済みました", flush=True)
     elif args[:1] == ["start"] and len(args) in (2, 3):
-        log = start(find(args[1]), model=args[2] if len(args) == 3 else None)
-        print(f"始めました（ログ：logs/{log.name}）。状態は run_status.py --all で見られます")
+        log, number = start(find(args[1]), model=args[2] if len(args) == 3 else None)
+        did = f"順番待ちの{number}番目に入れました。PC に余裕ができると自動で始まります" if number else "始めました"
+        print(f"{did}（ログ：logs/{log.name}）。状態は run_status.py --all で見られます")
+    elif args == ["run-queue"]:
+        watch_queue()
     else:
         raise ToolError("U101", "使い方：new_meeting.py list | estimate <ファイル名> | range <ファイル名> <開始> <終了> | start <ファイル名> [<モデル>] | minutes <ファイル名> <モデル>")
 
