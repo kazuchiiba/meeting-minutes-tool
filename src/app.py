@@ -737,6 +737,23 @@ def voice_items(view: View, meeting: str, data: dict) -> list[dict]:
     return items
 
 
+def registered_voices(view: View, person_id: str, voices: Path) -> str:
+    """選んだ人の登録した声を、会議・区間・音の種類と並べ、その場で聞けるようにする（REQ-G12）。"""
+    rows = people_book.samples_of(person_id, voices)
+    if not rows:
+        return f"<h2>{esc(person_id)} の登録した声</h2>" + empty("登録した声はまだありません。会議の声の候補を確定すると登録されます。")
+
+    def show(r: dict, c: str) -> str:
+        if c == "声":
+            src = "voice?" + urlencode({"t": view.token, "p": person_id, "f": r["file"]})
+            return f"<audio controls preload=none src='{esc(src)}'></audio>"
+        return esc(f"{fmt_ts(r['開始'])}〜{fmt_ts(r['終了'])}" if c == "区間" else r[c])
+
+    return (f"<h2>{esc(person_id)} の登録した声（{len(rows)}）</h2><p class=lead>照合で比べる相手に使っている声です。"
+            "違う人の声が入っていたら、その会議の声を声の確認画面で確定し直すと外せます。</p>"
+            + table(rows, ["会議", "区間", "音の種類", "声"], show))
+
+
 def people_page(places: Places, view: View) -> str:
     """人と声の台帳（REQ-G07〜G09）。声の候補の確定、人の一覧、直す・消す（使わない）・戻す・声の録音を消す・足す、変更の履歴。"""
     rows, waiting = people_book.people(places.voices), people_book.reviews(places.voices)
@@ -755,6 +772,7 @@ def people_page(places: Places, view: View) -> str:
     page += "<h2>人の一覧</h2>" + (table(listed, [*people_book.PEOPLE_COLUMNS, "操作"], edit_link(view)) if listed else empty("まだ人がいません。"))
     if picked := next((r for r in rows if r["ID"] == view.query.get("e")), None):
         pid = picked["ID"]
+        page += registered_voices(view, pid, places.voices)
         page += (entry_forms(view, pid, pid, PERSON_FIELDS, picked, picked["状態"] == people_book.ACTIVE,
                              "使わないにすると、声の照合で比べる相手にせず、名前の候補にも出しません。声と履歴は残り、戻せます。")
                  + "<h3>本人の求めで声の録音を消す</h3>" + view.form(
@@ -863,12 +881,14 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
             path, _, query = self.path.partition("?")
             q = parse_qs(query, keep_blank_values=True)
             given = q.get("t", [""])[0]
-            if path not in ("/", "/media", "/file", "/clip") or not secrets.compare_digest(given, token):
+            if path not in ("/", "/media", "/file", "/clip", "/voice") or not secrets.compare_digest(given, token):
                 return self.reply(404)
             if path == "/media":
                 return self.media(q)
             if path == "/clip":
                 return self.clip(q)
+            if path == "/voice":
+                return self.voice(q)
             if path == "/file":
                 return self.word(q)
             role, screen_id = q.get("r", [USER])[0], q.get("p", [""])[0]
@@ -932,12 +952,19 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
                     self.wfile.write(chunk)
                     left -= len(chunk)
 
-        def clip(self, q: dict) -> None:
-            """人と声の台帳で聞く声の音声（その会議の声の候補にある音声だけ。REQ-G08）。"""
-            path = people_book.clip_path(q.get("m", [""])[0], q.get("f", [""])[0], places.voices)
+        def wav(self, path: Path | None) -> None:
+            """人と声の台帳で聞く短い声。呼ぶ側が、聞かせてよいファイルだけを渡す（なければ 404）。"""
             if not path or not path.is_file():
                 return self.reply(404)
             self.reply(200, path.read_bytes(), "audio/wav")
+
+        def clip(self, q: dict) -> None:
+            """声の候補の音声（その会議の候補にある音声だけ。REQ-G08）。"""
+            self.wav(people_book.clip_path(q.get("m", [""])[0], q.get("f", [""])[0], places.voices))
+
+        def voice(self, q: dict) -> None:
+            """登録した声（その人の台帳にある声だけ。REQ-G12）。"""
+            self.wav(people_book.sample_path(q.get("p", [""])[0], q.get("f", [""])[0], places.voices))
 
         def word(self, q: dict) -> None:
             """議事録の確認の、最新の Word のダウンロード（output_MeetingMinutes/<名前>/ の直下の Word だけ。REQ-U26）。"""
