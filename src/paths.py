@@ -44,6 +44,11 @@ def transcript_stem(name: str) -> Path:
     return folder / name
 
 
+def pipeline_log(name: str, logs: Path = LOGS) -> Path:
+    """画面から始めた①〜③の一括実行のログ（logs/<名前>.pipeline.log）。"""
+    return logs / f"{name}.pipeline.log"
+
+
 def minutes_dir(name: str) -> Path:
     folder = MINUTES / name
     folder.mkdir(parents=True, exist_ok=True)

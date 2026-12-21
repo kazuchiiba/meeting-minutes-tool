@@ -1,4 +1,4 @@
-"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37・T-U38）。"""
+"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37・T-U38・T-U43・T-U44）。"""
 
 import json
 import os
@@ -269,6 +269,7 @@ def test_T_U13_records_screen_and_command(tmp_path, monkeypatch, capsys):
     assert "123.7" in page and "81%" in page
     orig = records.records
     monkeypatch.setattr(records, "records", lambda: orig(t, m))
+    monkeypatch.setattr(sys, "argv", ["records.py"])
     records.main()
     out = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
     assert out == [[r[c] for c in records.COLUMNS] for r in rows.values()]
@@ -280,6 +281,81 @@ def test_T_U14_status_and_records_escape_text(transcripts, tmp_path):
     assert "<b>&" not in page and "d&lt;b&gt;&amp;録音" in page
     write_json(tmp_path / "t2" / "<i>" / "<i>.meta.json", {})
     assert "&lt;i&gt;" in app.records_page(app.Places(transcripts=tmp_path / "t2", minutes=tmp_path / "m2"), app.View())
+
+
+@pytest.fixture
+def run_records(tmp_path):
+    """①〜③が済んだ録音（あとに④の実行もある）、③で止まった録音、壊れた記録の録音（REQ-U29）。"""
+    t, logs = tmp_path / "transcripts", tmp_path / "logs"
+    done = [step("① 文字起こし", "済", reused=True, end="2026-12-14T09:30:00", settings={"model": "large-v3"}),
+            step("② 話者分離", "済", end="2026-12-14T10:15:00"), step("③ 抜けの補完", "済", end="2026-12-14T10:18:00")]
+    minutes_run = run([*done, step("④ 議事録の作成", "済")]) | {"how": run_status.MINUTES_RUN}
+    write_json(t / "s録音" / "s録音.status.json", {"runs": [run(done), minutes_run]})
+    write_json(t / "s録音" / "s録音.meta.json", {"suspect": {"marked": 4, "omitted": 1}, "gap_fill": {"segments_from_refill": 7}})
+    (t / "s録音" / "s録音.speakers.txt").write_text("[00:00:01] A：はじめます\n", encoding="utf-8")
+    logs.mkdir()
+    (logs / "s録音.pipeline.log").write_text("\ufeff① 文字起こし 開始\n③ 抜けの補完 完了\n", encoding="utf-8")
+    write_json(t / "r録音" / "r録音.status.json", {"runs": [run([done[0], step("③ 抜けの補完", "処理中")], end=None)]})
+    err = {"code": "U201", "message": "会議情報がありません", "notify": "ユーザー"}
+    write_json(t / "q録音" / "q録音.status.json", {"runs": [run(done), run([], error=err)]})  # 工程を始める前に止まった
+    (t / "e録音").mkdir()
+    (t / "e録音" / "e録音.status.json").write_text("{壊れている", encoding="utf-8")
+    return app.Places(transcripts=t, logs=logs, minutes=tmp_path / "minutes")
+
+
+def test_T_U43_status_screen_opens_records_of_steps_1_to_3(run_records, tmp_path, monkeypatch, capsys):
+    before = snapshot(tmp_path)
+    view = app.View(token="tok", screen_id="status")
+    page = app.run_status_page(run_records, view)
+    assert f"<th>{app.RUN_RECORD}</th>" in page
+    rows = re.findall(r"<tr>(.*?)</tr>", page)
+    link = {name: ">開く</a>" in next(r for r in rows if f"<td>{name}</td>" in r) for name in ("s録音", "r録音", "e録音")}
+    assert link == {"s録音": True, "r録音": True, "e録音": False}  # 読めない記録には出さない
+    assert app.esc(view.href(m="s録音")) in page
+    opened = app.run_status_page(run_records, app.View(token="tok", screen_id="status", query={"m": "s録音"}))
+    detail = opened.split("<h2>一覧</h2>")[0]
+    assert "s録音 の①〜③の記録" in detail and "④" not in detail
+    assert "<td>① 文字起こし</td><td>済</td><td>2026-12-14T09:00:00</td><td>2026-12-14T09:30:00</td>" in detail
+    for text in ("① 文字起こし", "② 話者分離", "③ 抜けの補完", "30.0", "75.0", "使う", "model=large-v3",
+                 "<div class=n>7</div><div class=l>補った文</div>", "<div class=n>4</div><div class=l>作られた文の印</div>",
+                 "<div class=n>1</div><div class=l>議事録に渡さなかった文</div>", "③ 抜けの補完 完了", "[00:00:01] A：はじめます"):
+        assert text in detail, text
+    assert "<th>処理時間（分）</th>" in detail and "<details" in detail  # ログと文字起こしは開いて見る
+    stopped = app.run_status_page(run_records, app.View(query={"m": "r録音"})).split("<h2>一覧</h2>")[0]
+    assert "R101" in stopped and "③ 抜けの補完" in stopped  # 止まった理由
+    before_steps = app.run_status_page(run_records, app.View(query={"m": "q録音"})).split("<h2>一覧</h2>")[0]
+    assert "止まった理由：会議情報がありません（U201）" in before_steps and "知らせる相手：ユーザー" in before_steps
+    assert "③ 抜けの補完" in before_steps  # 工程は、工程を始めた最後の実行のもの
+    monkeypatch.setattr(records, "run_detail", lambda name, f=records.run_detail: f(name, run_records.transcripts, run_records.logs))
+    monkeypatch.setattr(sys, "argv", ["records.py", "s録音"])
+    records.main()
+    out = capsys.readouterr().out
+    assert out.splitlines()[0].split("\t") == records.STEP_COLUMNS
+    for text in ("① 文字起こし\t済\t2026-12-14T09:00:00\t2026-12-14T09:30:00\t30.0\t使う", "② 話者分離\t済", "③ 抜けの補完\t済",
+                 "model=large-v3", "補った文：7", "作られた文の印：4", "議事録に渡さなかった文：1", "③ 抜けの補完 完了",
+                 "[00:00:01] A：はじめます"):
+        assert text in out, text
+    assert "④ 議事録の作成" not in out
+    assert snapshot(tmp_path) == before
+
+
+@pytest.mark.parametrize("name", ["ない録音", "../s録音", "s録音/../s録音", "空のフォルダ", "e録音"])
+def test_T_U44_unknown_names_open_nothing_and_text_is_escaped(run_records, name):
+    (run_records.transcripts / "空のフォルダ").mkdir()
+    (run_records.transcripts / "空のフォルダ" / "空のフォルダ.speakers.txt").write_text("見せない", encoding="utf-8")
+    assert records.run_detail(name, run_records.transcripts, run_records.logs) is None
+    page = app.run_status_page(run_records, app.View(query={"m": name}))
+    assert "処理の記録がありません" in page and "はじめます" not in page and "見せない" not in page
+    write_json(run_records.transcripts / "x" / "x.status.json", {"runs": [run([step("① 文字起こし", "済", end="壊れた時刻")])]})
+    bare = app.run_status_page(run_records, app.View(query={"m": "x"})).split("<h2>一覧</h2>")[0]
+    for title in ("補った文", "作られた文の印", "議事録に渡さなかった文"):
+        assert f"<div class=n>ありません</div><div class=l>{title}</div>" in bare
+    assert "実行ログ：ありません" in bare and "話者付き文字起こし：ありません" in bare
+    (run_records.logs / "x.pipeline.log").write_text("<script>alert(1)</script> & 終わり", encoding="utf-8")
+    (run_records.transcripts / "x" / "x.speakers.txt").write_text("<b>A</b>：はい & いいえ", encoding="utf-8")
+    shown = app.run_status_page(run_records, app.View(query={"m": "x"}))
+    assert "<script>" not in shown and "&lt;script&gt;alert(1)&lt;/script&gt; &amp; 終わり" in shown
+    assert "<b>A</b>" not in shown and "&lt;b&gt;A&lt;/b&gt;：はい &amp; いいえ" in shown
 
 
 @pytest.fixture

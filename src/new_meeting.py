@@ -26,7 +26,16 @@ from pathlib import Path
 
 from errors import ToolError, code_of_exit, failure
 from meeting_info import FIELDS, audio_seconds, info_path, parse, position, template
-from paths import AUDIO_EXT, INPUT, LOGS, MINUTES, ROOT, TEXT_EXT, TRANSCRIPTS
+from paths import (
+    AUDIO_EXT,
+    INPUT,
+    LOGS,
+    MINUTES,
+    ROOT,
+    TEXT_EXT,
+    TRANSCRIPTS,
+    pipeline_log,
+)
 from run_status import (
     DONE,
     FAILED,
@@ -184,7 +193,7 @@ def start(path: Path, transcripts: Path | None = None, logs: Path | None = None)
         raise ToolError("R103", f"ほかの録音（{'、'.join(running)}）を処理中です。PC の負荷を抑えるため、終わってから始めてください")
     if not info_path(path).exists():
         raise ToolError("U201", "会議情報がありません。先に会議情報を入れて保存してください")
-    log = (logs or LOGS) / f"{path.stem}.pipeline.log"
+    log = pipeline_log(path.stem, logs or LOGS)
     spawn([sys.executable, str(ROOT / "src" / "run_pipeline.py"), str(path)], log)
     return log
 
