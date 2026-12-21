@@ -208,6 +208,7 @@ def home(places: Places, view: View) -> str:
 
 
 NO_RECORDS = "処理の記録がある録音はありません。"
+MINUTES_COLUMN = "議事録"  # 録音ステータス確認の画面だけの列（コマンドの一覧には出さない）
 
 
 def run_status_page(places: Places, view: View) -> str:
@@ -217,11 +218,28 @@ def run_status_page(places: Places, view: View) -> str:
         return empty(NO_RECORDS)
 
     def show(r: dict, c: str) -> str:
+        if c == MINUTES_COLUMN:  # 叩きがあれば、状態によらず議事録の確認で開く（REQ-U30）
+            return minutes_link(view, r["録音"]) if has_draft(r["録音"], places.minutes) else ""
         return f"<span class='st st-{esc(r[c])}'>{esc(r[c])}</span>" if c == "状態" else esc(r[c])
 
     return (cards([(state, sum(r["状態"] == state for r in rows)) for state in OVERVIEW_STATES])
-            + "<p class=lead>止まった録音は、同じ録音をもう一度始めると続きから行います。残り時間と順番待ちは、これから足します。</p>"
-            + table(rows, OVERVIEW_COLUMNS, show))
+            + "<p class=lead>止まった録音は、同じ録音をもう一度始めると続きから行います。議事録の叩きができた録音は、「議事録の確認で見る」から開けます。"
+            "残り時間と順番待ちは、これから足します。</p>"
+            + table(rows, [*OVERVIEW_COLUMNS, MINUTES_COLUMN], show))
+
+
+def has_draft(name: str, minutes: Path) -> bool:
+    """議事録の確認の画面で開ける叩きがあるか。"""
+    try:
+        find_draft(name, minutes)
+    except ToolError:
+        return False
+    return True
+
+
+def minutes_link(view: View, name: str) -> str:
+    """議事録の確認の画面で、その会議を選んだ状態で開くリンク（録音ステータス確認と新しい会議）。"""
+    return f"<a href='{esc(View(view.token, view.role, 'minutes').href(m=name))}'>議事録の確認で見る</a>"
 
 
 def records_page(places: Places, view: View) -> str:
@@ -417,8 +435,7 @@ def new_meeting_page(places: Places, view: View) -> str:
         state = f"前回の④：{esc(job['model'])}、{esc(job['start'])} に開始（ログ：logs/{esc(job['log'])}）。"
     word = latest_word(places.minutes / path.stem) if (places.minutes / path.stem).is_dir() else None
     if word:
-        done = (f"できた叩き：{esc(places.minutes.name)}/{esc(path.stem)}/{esc(word.name)}"
-                f"（<a href='{esc(View(view.token, view.role, 'minutes').href(m=path.stem))}'>議事録の確認で見る</a>）")
+        done = f"できた叩き：{esc(places.minutes.name)}/{esc(path.stem)}/{esc(word.name)}（{minutes_link(view, path.stem)}）"
     models = claude_models()
     page += ("<h2>5. 議事録を作る（④〜Word）</h2>" + (f"<p class=lead>{state} {done}</p>" if state or done else "") + view.form(
         f"<div class='panel pad'><label>使うモデル {select('model', [(n, f'{n}（{c}）') for n, c in models])}</label>"

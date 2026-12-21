@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/20 16:42 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.38（2026/12/20。17章に、登録してある人の声を台帳の画面で聞く REQ-G12 を追加（GitHub Issue #116））</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/21 12:21 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.39（2026/12/21。10章に、録音ステータス確認から、できた議事録を議事録の確認の画面で開くリンクの REQ-U30 を追加（GitHub Issue #122））</li>
+<li>前の版：Ver1.38（2026/12/20。17章に、登録してある人の声を台帳の画面で聞く REQ-G12 を追加（GitHub Issue #116））</li>
 <li>前の版：Ver1.37（2026/12/20。9章に、④議事録の作成も処理の記録に工程として残す REQ-R22 を追加し、10章の REQ-U15（④まで終わったものだけを「済」、①〜③だけのものは「④待ち」）と REQ-U25 を変更（GitHub Issue #109））</li>
 <li>前の版：Ver1.36（2026/12/20。18章 PR のレビューの段階（REQ-Z01〜Z07）を追加（GitHub Issue #112））</li>
 <li>前の版：Ver1.35（2026/12/20。15章に、評価の資料にも同じ決まりを当てる REQ-L05・L06 を追加し、15.1 を変更（GitHub Issue #103））</li>
@@ -2220,7 +2221,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </table>
 <p>4つ目の分類 R を設けることは、2026/12/14 に記録者が決めた。</p>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）と、設定と通知先の画面（REQ-U17・U18）と、会議体と保管・決定・課題・TODO の画面の最初の範囲（REQ-U20・U21）と、新しい会議・録音の範囲の編集の画面（REQ-U22・U23）、ホームの説明（REQ-U24）、④を画面から始める仕組み（REQ-U25）と、議事録の確認の画面（REQ-U26）、録音の範囲の編集を先にする変更（REQ-U27）を実装した。2026/12/20 に、用語集と人と声の台帳の画面と、候補を確定する共通の部品（REQ-U09）・論理削除（REQ-U10）を 17章の形で実装した。REQ-U28 は次に作る。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U11・U12・U14・U19 は未実装。REQ-U20・U21 は見る・作る・移すまで。REQ-U13 は通知先の登録だけ実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
+<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）と、設定と通知先の画面（REQ-U17・U18）と、会議体と保管・決定・課題・TODO の画面の最初の範囲（REQ-U20・U21）と、新しい会議・録音の範囲の編集の画面（REQ-U22・U23）、ホームの説明（REQ-U24）、④を画面から始める仕組み（REQ-U25）と、議事録の確認の画面（REQ-U26）、録音の範囲の編集を先にする変更（REQ-U27）を実装した。2026/12/21 に、録音ステータス確認から議事録の確認へのリンク（REQ-U30）を実装した。2026/12/20 に、用語集と人と声の台帳の画面と、候補を確定する共通の部品（REQ-U09）・論理削除（REQ-U10）を 17章の形で実装した。REQ-U28 は次に作る。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U11・U12・U14・U19 は未実装。REQ-U20・U21 は見る・作る・移すまで。REQ-U13 は通知先の登録だけ実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
 <p>ツールの機能を1つのアプリケーションの画面から使えるようにする。機能は今までどおり単独でも（コマンドからも）動き、アプリはそれを呼ぶ入口にする。機能は次の3つの機能群に分ける：議事録を作る機能、会議情報から正しい情報を取り出す機能、ツール全体を正しい状態に維持管理する機能。</p>
 <table>
 <thead>
@@ -2391,6 +2392,11 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>REQ-U28</td>
 <td>①〜③は、会議情報の会議の開始・終了の範囲の中だけを文字起こし・話者分離する（今は録音の全体を処理し、範囲の外の文を議事録に渡さない）。時刻は元の録音の時刻のままにする。未実装（次に作る）。2026/12/14 記録者の指示</td>
 <td>2026/12/14</td>
+</tr>
+<tr>
+<td>REQ-U30</td>
+<td>録音ステータス確認の一覧に「議事録」の列を足し、<code>output_MeetingMinutes/&lt;名前&gt;/</code> に議事録の叩き（議事録 md）がある録音には、議事録の確認の画面（REQ-U26）でその会議を選んだ状態で開くリンクを出す。状態が「済」でなくても（④を作り直している途中など）、叩きがあればリンクを出す。叩きがない録音は空欄にし、開けないリンクは出さない。コマンドの一覧（<code>run_status.py --all</code>）の列は変えない（2026/12/21 記録者の指示。できた議事録を確かめるのに、議事録の確認の画面で会議を探し直す必要があったため。GitHub Issue #122）</td>
+<td>2026/12/21</td>
 </tr>
 <tr>
 <td>REQ-U14</td>
@@ -5399,7 +5405,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details><details id="spec-統合アプリケーション" class="doc"><summary>仕様書：統合アプリケーション</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-U01〜U08・U15〜U18・U20・U21（見る・作る・移すまで）・U22〜U25、REQ-U13 のうち通知先の登録（<a href="#requirements">要件定義書</a> 10章）。REQ-U09〜U12・U14・U19 は未実装（画面ができたときにこの仕様書に足す）</li>
+<li>満たす要件：REQ-U01〜U08・U15〜U18・U20・U21（見る・作る・移すまで）・U22〜U25・U30、REQ-U13 のうち通知先の登録（<a href="#requirements">要件定義書</a> 10章）。REQ-U09〜U12・U14・U19 は未実装（画面ができたときにこの仕様書に足す）</li>
 <li>対象のコード：<code>src/app.py</code>（画面のサーバーとコマンド）、<code>src/app_screens.py</code>（画面の一覧）、<code>src/archive.py</code> の <code>meeting_list</code>（ホームの会議の一覧）、<code>src/run_status.py</code> の <code>overview</code>（録音ステータス確認）、<code>src/records.py</code>（処理の記録と精度）、<code>src/setting.py</code> の <code>items</code>・<code>validate</code>・<code>save</code>（設定と通知先）、<code>src/new_meeting.py</code>（新しい会議と録音の範囲）、<code>src/minutes_check.py</code>（議事録の確認）、<code>src/archive.py</code> の <code>body_list</code>・<code>new_body</code>・<code>move</code>・<code>decision_list</code>（会議体と保管、決定・課題・TODO）</li>
 <li>テスト：T-U01〜T-U31（<a href="#tests">テスト指示書</a> 10章）、テストコード <code>tests/test_app.py</code></li>
 </ul>
@@ -5470,6 +5476,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <li>状態：プログラム（①〜③の一括実行か④の入口）が動いていれば「処理中」。動いていなければ、9章の判断（<code>close_stopped</code>。メモリの中だけで、書かない）のあと、エラーが R101・R102 なら「止まった」、ほかのコードなら「エラー」。全工程が済なら、工程に「④ 議事録の作成」があれば「済」、なければ「④待ち」。ただし④の工程がなくても、<code>output_MeetingMinutes/&lt;名前&gt;/</code> の直下に、最後の工程が終わった時刻より後に更新された Word（<code>.docx</code>。Word が開いている間にできる <code>~$</code> のファイルは除く）があれば「済」とする（④を画面から始める前に作った会議と、記録者がスキルを直接頼んで作った会議のため）。記録が読めなければ「記録を読めない」。</li>
 <li>列：録音・状態・工程（処理中か失敗した工程。「④待ち」は「④ 議事録の作成」。ほかは最後の工程）・済んだ工程（済の数 / 工程の数。④の工程がなければ④を1つ足して数え、Word があって「済」としたものは④も済に数える）・始め・終わり・理由（メッセージとコード）・知らせる相手・実行の回数。</li>
 <li>上に、処理中・④待ち・止まった・エラー・済の件数をカードで出す。</li>
+<li>画面だけ「議事録」の列を足す（REQ-U30）。<code>output_MeetingMinutes/&lt;名前&gt;/evidence_log/&lt;名前&gt;_議事録.md</code>（<code>minutes_check.draft_of</code>）があれば、状態によらず「議事録の確認で見る」のリンクを出す。リンクの先は議事録の確認の画面で、<code>m=&lt;名前&gt;</code> を付けてその会議を選んだ状態で開く（新しい会議の画面の「議事録の確認で見る」と同じ URL）。叩きがなければ空欄。コマンドの列（<code>OVERVIEW_COLUMNS</code>）は変えない。</li>
 <li>コマンド：<code>run_status.py --all</code>（同じ関数、同じ列をタブ区切りで出す）。</li>
 </ul>
 <h2>処理の記録と精度（REQ-U16）</h2>
@@ -6071,7 +6078,8 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.37（2026/12/20。17章に T-G12 を追加（GitHub Issue #116））</li>
+<li>版数：Ver1.38（2026/12/21。10章に、録音ステータス確認から議事録の確認へのリンクの T-U42 を追加（GitHub Issue #122））</li>
+<li>前の版：Ver1.37（2026/12/20。17章に T-G12 を追加（GitHub Issue #116））</li>
 <li>前の版：Ver1.36（2026/12/20。10章の T-U11・T-U31 を、④まで終わったものだけを「済」とする変更に合わせて変え、④の記録の T-U37 と、④の記録のない録音の見え方の T-U38 を追加（GitHub Issue #109））</li>
 <li>前の版：Ver1.35（2026/12/20。18章に PR のレビューの段階の T-Z01〜T-Z07 を追加（GitHub Issue #112））</li>
 <li>前の版：Ver1.34（2026/12/20。15章に評価の資料の T-L05・T-L06 を追加（GitHub Issue #103））</li>
@@ -7586,7 +7594,7 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tbody>
 </table>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37・T-U38）。REQ-U11・U12・U19 と、REQ-U13 のポップアップとメールの送信は未実装のため、できたときにテスト項目を足す。REQ-U09・U10（候補の確定の共通の部品と論理削除）は 17章の T-G01〜T-G11 で確かめる。設定を変えるテストは、一時フォルダに写した <code>setting.xlsx</code> を使い、リポジトリの <code>setting/setting.xlsx</code> は変えない。</p>
+<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37・T-U38・T-U42）。REQ-U11・U12・U19 と、REQ-U13 のポップアップとメールの送信は未実装のため、できたときにテスト項目を足す。REQ-U09・U10（候補の確定の共通の部品と論理削除）は 17章の T-G01〜T-G11 で確かめる。設定を変えるテストは、一時フォルダに写した <code>setting.xlsx</code> を使い、リポジトリの <code>setting/setting.xlsx</code> は変えない。</p>
 <table>
 <thead>
 <tr>
@@ -7863,6 +7871,13 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>自動</td>
 <td>①〜③だけ済んだ記録の録音について、<code>output_MeetingMinutes/&lt;名前&gt;/</code> に Word がないとき、最後の工程より後にできた Word があるとき、最後の工程より前の Word しかないとき、Word が開いている間にできる <code>~$</code> のファイルだけがあるときに一覧を出す。テキストから作った会議でも同じことをする</td>
 <td>Word がない・前の Word だけ・<code>~$</code> だけなら「④待ち」、後にできた Word があれば「済」で、済んだ工程は④も数える。テキストの会議も同じ。ファイルは変わっていない</td>
+</tr>
+<tr>
+<td>T-U42</td>
+<td>REQ-U30・U26</td>
+<td>自動</td>
+<td>一時フォルダに、叩きのある「済」の録音、叩きのある「処理中」の録音（④の作り直し）、叩きのない「④待ち」の録音、<code>output_MeetingMinutes/&lt;名前&gt;/</code> に Word だけがあり叩きのない録音、名前に <code>&lt;b&gt;</code> と <code>&amp;</code> を入れた叩きのある録音の記録を作り、録音ステータス確認の画面とコマンドの <code>run_status.py --all</code> で一覧を出す。リンクの先の議事録の確認の画面も開く</td>
+<td>画面に「議事録」の列があり、叩きのある録音（状態によらない）だけに「議事録の確認で見る」のリンクが出る。リンクの先は議事録の確認の画面で、その会議が選ばれ、会議の名前と叩きが出る。叩きのない録音（Word だけのものも）にはリンクが出ない。名前はそのままの文字で出て、リンクの先の名前も崩れない。コマンドの列は今までと同じ。ファイルは変わっていない</td>
 </tr>
 </tbody>
 </table>
