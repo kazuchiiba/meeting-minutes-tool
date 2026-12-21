@@ -96,4 +96,5 @@ Excel 版：[Issue一覧.xlsx](Issue一覧.xlsx)（ID 列から各 md を開け�
 | [ISSUE-062](ISSUE-062_閉じ忘れのIssue.md) | 閉じ忘れの Issue | 要件 | 決定 |
 | [ISSUE-063](ISSUE-063_PRのレビューの段階.md) | PR のレビューの段階 | 要件 | 決定 |
 | [ISSUE-064](ISSUE-064_①〜③だけで済と出る.md) | 録音ステータス確認で、①〜③だけ終わった録音が「済」と出る | 誤り | 済 |
+| [ISSUE-065](ISSUE-065_①〜④を続けて行う.md) | 議事録づくりを①〜④まで続けて行えない | 要件 | 済 |
 <!-- ISSUE-LIST:END -->
