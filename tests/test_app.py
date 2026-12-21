@@ -1,4 +1,4 @@
-"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U42）。"""
+"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U42・T-U46）。"""
 
 import html
 import json
@@ -979,8 +979,10 @@ def test_T_U41_status_screen_starts_minutes_for_waiting(inbox_server, monkeypatc
     write_json(tr / "録音なし" / "録音なし.status.json", {"runs": [run([step("① 文字起こし", "済")])]})  # ④待ちだが元の録音がない
     write_json(tr / "20261211_打合せ" / "20261211_打合せ.status.json",
                {"runs": [run([step("テキストの取り込み", "済", reused=True), step("④ 議事録の作成", "済")])]})  # 済
+    write_json(tr / "失敗" / "失敗.status.json", {"runs": [run([step("① 文字起こし", "失敗")], error={"code": "A101", "message": "x"})]})  # エラー
     page = get(f"{url}&p=status")[1]
-    assert page.count("<button>④を始める</button>") == 1 and "name=f value='20261210_定例.m4a'" in page
+    assert page.count("<button>④を始める</button>") == 2 and "name=f value='20261210_定例.m4a'" in page and "name=f value='録音なし.m4a'" in page
+    assert page.count("<select name='model'>") == 2
     base = {"t": token, "r": USER, "p": "status", "op": "minutes", "f": "20261210_定例.m4a"}
     assert "（S103）" in post(url, base | {"model": "ないモデル"})[1] and not started
     write_json(tr / "b" / "b.status.json", {"runs": [run([step("① 文字起こし", "処理中")], run_status.process_id(), end=None)]})
@@ -988,9 +990,69 @@ def test_T_U41_status_screen_starts_minutes_for_waiting(inbox_server, monkeypatc
     (tr / "b" / "b.status.json").unlink()
     page = post(url, base | {"model": "sonnet"})[1]
     assert "④を始めました" in page and started == [[sys.executable, str(ROOT / "src" / "new_meeting.py"), "run-minutes", "20261210_定例.m4a", "sonnet"]]
+    (places.logs / ".last_start").unlink()  # 二度押しの30秒の待ちを飛ばす
+    assert "④を始めました" in post(url, base | {"f": "録音なし.m4a", "model": "sonnet"})[1]  # input/ に録音がない行からも始められる
+    assert len(started) == 2 and started[1][-2:] == ["録音なし.m4a", "sonnet"]
 
 
-def test_T_U42_status_links_to_minutes_check(tmp_path, monkeypatch, capsys):
+def test_T_U42_minutes_start_without_the_recording(ready, inbox, monkeypatch):
+    path, t, m, first = ready
+    name = "定例_確認2.5"  # 別の名前を付けて処理したもの（点を含む）
+    record = t / name / f"{name}.status.json"
+    write_json(record, {"runs": [first | {"command": [str(path), "--name", name]}]})
+    started = []
+
+    class Proc:
+        pid = 2**22 + 54321  # 動いていない番号
+
+        def __init__(self, cmd, **kw):
+            started.append(cmd)
+
+        def wait(self):
+            (m / name).mkdir(parents=True, exist_ok=True)
+            (m / name / f"{name}_議事録.docx").write_bytes(b"PK")
+            os.utime(m / name / f"{name}_議事録.docx", (new_meeting.time.time() + 5,) * 2)
+            return 0
+
+    monkeypatch.setattr(new_meeting.subprocess, "Popen", Proc)
+    monkeypatch.setattr(new_meeting, "INPUT", inbox)
+    monkeypatch.setattr(new_meeting, "TRANSCRIPTS", t)
+    monkeypatch.setattr(new_meeting, "MINUTES", m)
+    monkeypatch.setattr(new_meeting, "LOGS", t.parent / "logs")
+
+    for verb in ("minutes", "run-minutes"):  # コマンドと④の入口
+        monkeypatch.setattr(sys, "argv", ["new_meeting.py", verb, f"{name}.m4a", "sonnet"])
+        new_meeting.main()
+    assert started[0][-3:] == ["run-minutes", f"{name}.m4a", "sonnet"]
+    prompt = started[1][2]
+    assert all(s in prompt for s in (f"{name} の議事録を作って（議事録作成スキル）", f"transcripts/{name}/", "同じ名前の録音はない",
+                                     "元のファイルは 20261210_定例.m4a", "input/20261210_定例.会議情報.txt を使う", "【推定】"))
+    assert f"input/{name}" not in prompt and states(run_status.overview(t, m))[name]["状態"] == "済"
+
+    missing = new_meeting.find_for_minutes(f"{name}.m4a", inbox, t)
+    meeting_info.info_path(path).rename(meeting_info.info_path(missing))  # 同じ名前の会議情報があれば、それを使う
+    assert f"input/{name}.会議情報.txt を使う" in new_meeting.minutes_prompt(missing, t)
+    meeting_info.info_path(missing).rename(inbox / "別.txt")
+    other = t.parent / "別の場所" / "元.m4a"  # input/ の外の録音から処理したもの：隣の会議情報を使う
+    other.parent.mkdir()
+    meeting_info.info_path(other).write_text("", encoding="utf-8")
+    write_json(record, {"runs": [first | {"command": [str(other)]}]})
+    assert f"{meeting_info.info_path(other)} を使う" in new_meeting.minutes_prompt(missing, t)
+    meeting_info.info_path(other).rename(other)
+    assert "会議情報はないので、作らずに" in new_meeting.minutes_prompt(missing, t)
+    assert "録音は input/20261210_定例.m4a で" in new_meeting.minutes_prompt(path, t)  # 録音があれば、今までと同じ文
+
+    write_json(record, {"runs": [run([step("① 文字起こし", "失敗")], error={"code": "A101", "message": "x"})]})
+    with pytest.raises(ToolError) as e:
+        new_meeting.write_minutes(missing, "sonnet", t)
+    assert e.value.error_code == "A102" and len(started) == 2
+    for bad in ("記録なし.m4a", f"../{name}.m4a", f"{name}.txt", ""):
+        with pytest.raises(ToolError) as e:
+            new_meeting.find_for_minutes(bad, inbox, t)
+        assert e.value.error_code == "U101"
+
+
+def test_T_U46_status_links_to_minutes_check(tmp_path, monkeypatch, capsys):
     t, m = tmp_path / "transcripts", tmp_path / "minutes"
     me, done3 = run_status.process_id(), [step("① 文字起こし", "済"), step("③ 抜けの補完", "済")]
     records_ = {"済の録音": [run([*done3, step("④ 議事録の作成", "済")])],
