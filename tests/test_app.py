@@ -1158,7 +1158,7 @@ def test_T_U46_status_links_to_minutes_check(tmp_path, monkeypatch, capsys):
         assert query["t"] == "tok" and query["p"] == "minutes"
         picked = app.minutes_page(places, app.View("tok", USER, "minutes", query={"m": query["m"]}))  # リンクの先
         real = html.unescape(name)
-        assert query["m"] == real and f"<h2>{app.esc(real)}</h2>" in picked and app.esc(f"# {real}") in picked
+        assert query["m"] == real and f"<h2 id=picked>{app.esc(real)}</h2>" in picked and app.esc(f"# {real}") in picked
     assert "<b>&" not in page
     orig = run_status.overview
     monkeypatch.setattr(run_status, "overview", lambda: orig(t, m))
