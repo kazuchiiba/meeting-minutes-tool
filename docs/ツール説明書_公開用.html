@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/21 21:50 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.43（2026/12/21。10章に、左のメニューを画面に固定する REQ-U32 を追加（GitHub Issue #121）。REQ-U31 は、作業中のほかの変更が使っているため飛ばした）</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/21 22:08 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.44（2026/12/21。17章に、用語集の件数を押してその分の語だけを出す REQ-G13 を追加し、REQ-G04 の一覧の切り替えを件数に合わせて変更（GitHub Issue #124））</li>
+<li>前の版：Ver1.43（2026/12/21。10章に、左のメニューを画面に固定する REQ-U32 を追加（GitHub Issue #121）。REQ-U31 は、作業中のほかの変更が使っているため飛ばした）</li>
 <li>前の版：Ver1.42（2026/12/21。10章に、録音ステータス確認から①〜③の処理の記録を開く REQ-U29 を追加（GitHub Issue #123））</li>
 <li>前の版：Ver1.41（2026/12/21。10章に、録音ステータス確認から、できた議事録を議事録の確認の画面で開くリンクの REQ-U30 を追加（GitHub Issue #122））</li>
 <li>前の版：Ver1.40（2026/12/21。10章の REQ-U15・U25 を、「④待ち」なら input/ に元の録音がなくても④を始められるように変更（GitHub Issue #119））</li>
@@ -2887,8 +2888,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 </tbody>
 </table>
-<h2>17. 会議のたびに確認して育てる仕組み（GitHub Issue #36・#34・#101）</h2>
-<p>状態：2026/12/20 に、共通の確認の部品と履歴（REQ-G01〜G03）、用語集の画面（REQ-G04〜G06。GitHub Issue #34）、人と声の台帳の画面（REQ-G07〜G09。GitHub Issue #101）を実装した（記録者の指示「Issue 36 もやれるところをやってほしい」）。同じ日に、登録してある人の声を画面で聞く REQ-G12 を足した（GitHub Issue #116）。統合アプリの REQ-U09・U10 は、この章の形で作った。仕様書：<a href="#spec-会議のたびに確認して育てる仕組み">会議のたびに確認して育てる仕組み</a></p>
+<h2>17. 会議のたびに確認して育てる仕組み（GitHub Issue #36・#34・#101・#116・#124）</h2>
+<p>状態：2026/12/20 に、共通の確認の部品と履歴（REQ-G01〜G03）、用語集の画面（REQ-G04〜G06。GitHub Issue #34）、人と声の台帳の画面（REQ-G07〜G09。GitHub Issue #101）を実装した（記録者の指示「Issue 36 もやれるところをやってほしい」）。同じ日に、登録してある人の声を画面で聞く REQ-G12 を足した（GitHub Issue #116）。2026/12/21 に、用語集の件数を押してその分の語だけを出す REQ-G13 を足した（GitHub Issue #124）。統合アプリの REQ-U09・U10 は、この章の形で作った。仕様書：<a href="#spec-会議のたびに確認して育てる仕組み">会議のたびに確認して育てる仕組み</a></p>
 <p>声・用語集など、会議を重ねるほど正しくしていく台帳を、どれも同じ流れで育てる。<strong>AI やツールは候補を出すだけで、台帳を変えるのは記録者が決めたものだけ</strong>（決定台帳の REQ-M16 と同じ考え方）。</p>
 <table>
 <thead>
@@ -2943,8 +2944,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-G04</td>
-<td>用語集の画面で、用語・人名の一覧（正式表記・意味・誤変換例・説明・状態）を見て、語を足す・直す・使わないにする（消す）・使うに戻すことができる。一覧は既定で使っている語だけを出し、切り替えると使わない語も出す。同じ正式表記（全角・半角、大文字・小文字の違いは同じとみなす）を使っている行があれば、足さない・その表記に直さない・戻さない（U306）。正式表記が空なら書かない。直す・消す・戻す行は、画面を開いたときの正式表記と今の正式表記が違えば（Excel で行が動いたなど）書かない（U306）。状態が空の行は、空のまま出す（Whisper に渡す語は確認済の行だけのため）。書く前に、今の用語集を <code>private/old/</code> に日時付きの名前で写す。Excel のほかのシート・セルは変えない。Excel で開いていて書けなければ、理由を出す（U305）</td>
-<td>2026/12/20</td>
+<td>用語集の画面で、用語・人名の一覧（正式表記・意味・誤変換例・説明・状態）を見て、語を足す・直す・使わないにする（消す）・使うに戻すことができる。一覧は既定で使っている語だけを出し、使わない語は、上の「使わない語」の件数を押して出す（REQ-G13）。同じ正式表記（全角・半角、大文字・小文字の違いは同じとみなす）を使っている行があれば、足さない・その表記に直さない・戻さない（U306）。正式表記が空なら書かない。直す・消す・戻す行は、画面を開いたときの正式表記と今の正式表記が違えば（Excel で行が動いたなど）書かない（U306）。状態が空の行は、空のまま出す（Whisper に渡す語は確認済の行だけのため）。書く前に、今の用語集を <code>private/old/</code> に日時付きの名前で写す。Excel のほかのシート・セルは変えない。Excel で開いていて書けなければ、理由を出す（U305）</td>
+<td>2026/12/21（変更）</td>
 </tr>
 <tr>
 <td>REQ-G05</td>
@@ -2985,6 +2986,11 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>REQ-G12</td>
 <td>人と声の台帳の画面で人を選ぶと、その人の登録した声（照合で比べる相手に使う声）を、会議・区間の時刻・音の種類と一緒に新しい会議から並べ、それぞれその場で聞けるようにする（2026/12/20 記録者の指示「もう登録してある人の声を確認したい」）。聞ける音声は、選んだ人の台帳にある声のファイルだけにする（ほかの人の声・台帳のほかのファイルは返さない）。声がなければ、まだないと出す。聞いて違う声を外すときは、今までどおりその会議の声を確定し直す（画面から外す操作は作らない）</td>
 <td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-G13</td>
+<td>用語集の画面の上に並ぶ4つの件数（使っている用語・使っている人名・使わない語・未確認の候補）を押すと、その件数に当たるものだけを出す（2026/12/21 記録者の指示「集計値を押したら、その集計値分の用語集だけ出る」）。使っている用語・使っている人名・使わない語は一覧をその分だけに絞り、未確認の候補は候補の欄だけを出す。絞り込んでいる間は、ほかの欄（語を足す・変更の履歴など）を出さない。件数と、押して出る行の数は同じにする（未確認の候補の件数は、同じ表記を1つにまとめた後の数。REQ-G05）。押した件数は見た目を変え、何を何件出しているかを文でも出す。押した件数をもう一度押すか「全部を出す」を押すと、元の画面に戻る。絞り込んだまま、候補の確定、語を直す・使わないにする・戻すができ、書いた後（書けずに理由を出すときも）同じ絞り込みのまま戻る。ほかの画面の件数は押せるようにしない</td>
+<td>2026/12/21</td>
 </tr>
 </tbody>
 </table>
@@ -3616,9 +3622,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </ul>
 <h2>いつ作るか</h2>
 <p>md を1つでも変えたら、その作業の中で作り直す。2つは必ず一緒にできる（REQ-J06）。</p></div></details><details id="spec-会議のたびに確認して育てる仕組み" class="doc"><summary>仕様書：会議のたびに確認して育てる仕組み</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-G01〜G12、REQ-U09・U10（<a href="#requirements">要件定義書</a> 17章・10章）</li>
+<li>満たす要件：REQ-G01〜G13、REQ-U09・U10（<a href="#requirements">要件定義書</a> 17章・10章）</li>
 <li>対象のコード：<code>src/ledger_review.py</code>（共通の決め方の読み取りと履歴）、<code>src/glossary_book.py</code>（用語集）、<code>src/people_ledger.py</code>（人と声の台帳）、<code>src/app.py</code>（<code>review_box</code>・<code>history_box</code>・<code>glossary_page</code>・<code>people_page</code>・<code>GET /clip</code>）、<code>src/voice_store.py</code>（人の状態 <code>in_use</code>）、<code>src/voice_match.py</code>・<code>src/voice_review.py</code>（使わない人を除く）、<code>src/glossary_tool.py</code>・<code>src/check_coverage.py</code>（使わない語を除く）</li>
-<li>テスト：T-G01〜T-G12（<a href="#tests">テスト指示書</a> 17章）、<code>tests/test_ledgers.py</code></li>
+<li>テスト：T-G01〜T-G14（<a href="#tests">テスト指示書</a> 17章）、<code>tests/test_ledgers.py</code></li>
 </ul>
 <h2>流れ（REQ-G01）</h2>
 <table>
@@ -3674,7 +3680,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>一覧</td>
 <td><code>entries(path)</code></td>
-<td>正式表記のある行を、シート・Excel の行・各列・状態で返す。画面は既定で使わない語を除き、<code>all=1</code> で全部</td>
+<td>正式表記のある行を、シート・Excel の行・各列・状態で返す。画面は既定で使わない語を除く（使わない語は、下の絞り込みで出す）</td>
 </tr>
 <tr>
 <td>足す</td>
@@ -3735,8 +3741,48 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 </tbody>
 </table>
+<p>件数を押して絞り込む（REQ-G13）</p>
+<table>
+<thead>
+<tr>
+<th>件数</th>
+<th>URL の値</th>
+<th>出すもの</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>使っている用語</td>
+<td><code>f=用語</code></td>
+<td>「用語」シートの、使わないでない行の一覧</td>
+</tr>
+<tr>
+<td>使っている人名</td>
+<td><code>f=人名</code></td>
+<td>「人名」シートの、使わないでない行の一覧</td>
+</tr>
+<tr>
+<td>使わない語</td>
+<td><code>f=使わない</code></td>
+<td>両方のシートの、使わない行の一覧</td>
+</tr>
+<tr>
+<td>未確認の候補</td>
+<td><code>f=候補</code></td>
+<td>候補を確定する欄（<code>pending</code> の結果。同じ表記は1つにまとめた後）</td>
+</tr>
+</tbody>
+</table>
 <ul>
-<li>書く前に <code>save_book</code> が、今の用語集を <code>private/old/&lt;名前&gt;_&lt;日時&gt;.xlsx</code> に写す（同じ秒なら <code>_2</code> を付ける）。書けなければ（Excel で開いているなど）U305。</li>
+<li><code>glossary_page</code> は、件数ごとの行を1つの辞書（<code>groups</code>）に入れ、件数はその長さ、絞り込んだ画面はその行をそのまま出す。同じ行から作るので、件数と出る行の数はずれない。</li>
+<li><code>f</code> がないか、上の値でなければ、全部の欄（候補の確定・使っている語の一覧・語を足す・変更の履歴）を出す。絞り込んでいる間は、候補の欄か一覧（と、選んだ語を直すフォーム）だけを出す。</li>
+<li>件数は <code>app.cards</code> の項目に、リンクと「今押しているか」を足すと押せるリンクになり、押している件数は枠と地の色を変えて <code>aria-current</code> を付ける。リンクのないほかの画面の件数は今までどおり。押している件数のリンクは、絞り込みのない画面（もう一度押すと戻る）。</li>
+<li>
+<p>絞り込みの値は、一覧の「直す」のリンクと、候補の確定・直す・使わないにする・戻すのフォームに入れて送り返す（<code>View.keep</code>。<code>View.href</code> と <code>View.form</code> が入れる）ので、書いた後も同じ絞り込みで出る。</p>
+</li>
+<li>
+<p>書く前に <code>save_book</code> が、今の用語集を <code>private/old/&lt;名前&gt;_&lt;日時&gt;.xlsx</code> に写す（同じ秒なら <code>_2</code> を付ける）。書けなければ（Excel で開いているなど）U305。</p>
+</li>
 <li>画面の操作は同時に1つずつ（<code>threading.Lock</code>）。</li>
 <li>使わない語（REQ-G06）：<code>glossary_tool.dump</code>（④に渡す用語集）と <code>check_coverage.load_glossary</code>（自己点検の誤変換の補正）は状態が「使わない」の行を飛ばす。Whisper に渡す語（<code>setting.whisper_hotwords</code>）は、もともと確認済の行だけを使う。</li>
 </ul>
@@ -6119,7 +6165,8 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.42（2026/12/21。10章に、左のメニューの固定の T-U51・T-U52 を追加（GitHub Issue #121）。T-U47〜T-U50 は、作業中のほかの変更のために空けた）</li>
+<li>版数：Ver1.43（2026/12/21。17章に、用語集の件数を押した絞り込みの T-G13・T-G14 を追加し、T-G03 を変更（GitHub Issue #124））</li>
+<li>前の版：Ver1.42（2026/12/21。10章に、左のメニューの固定の T-U51・T-U52 を追加（GitHub Issue #121）。T-U47〜T-U50 は、作業中のほかの変更のために空けた）</li>
 <li>前の版：Ver1.41（2026/12/21。10章に、録音ステータス確認から①〜③の処理の記録を開く T-U43〜T-U45 を追加（GitHub Issue #123））</li>
 <li>前の版：Ver1.40（2026/12/21。10章に、録音ステータス確認から議事録の確認へのリンクの T-U46 を追加（GitHub Issue #122））</li>
 <li>前の版：Ver1.39（2026/12/21。10章の T-U41 を、「④待ち」の行すべてに④を始めるボタンが出る形に変え、input/ に録音がないときに④を始める T-U42 を追加（GitHub Issue #119））</li>
@@ -8405,7 +8452,7 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tbody>
 </table>
 <h2>17. 会議のたびに確認して育てる仕組み（GitHub Issue #36・#34・#101）</h2>
-<p>テストコード：<code>tests/test_ledgers.py</code>（T-G01〜T-G09・T-G12）。用語集・人の台帳・声の候補は、一時フォルダに架空のものを作って確かめ、手元の用語集と声は使わない。</p>
+<p>テストコード：<code>tests/test_ledgers.py</code>（T-G01〜T-G09・T-G12・T-G13）。用語集・人の台帳・声の候補は、一時フォルダに架空のものを作って確かめ、手元の用語集と声は使わない。</p>
 <table>
 <thead>
 <tr>
@@ -8435,8 +8482,8 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>T-G03</td>
 <td>REQ-G04・U10</td>
 <td>自動</td>
-<td>架空の用語集で用語集の画面を開く（既定と、使わない語も出す）。画面から語を足す・直す・使わないにする・戻す。同じ語、全角・半角だけ違う語、空の正式表記、ない行、画面を開いた後に別の語になった行も送る</td>
-<td>既定では使わない語が出ず、切り替えると出る。足した行は確認済で入り、直した値が入り、状態が使わない・確認済に変わる（行は残る）。受け付けない送信は U306 で、用語集が変わらない。ほかのシートは変わらない。書くたびに前の用語集が <code>private/old/</code> に残る。履歴に操作と確定した人が残り、画面に出る</td>
+<td>架空の用語集で用語集の画面を開く（既定と、使わない語だけ）。画面から語を足す・直す・使わないにする・戻す。同じ語、全角・半角だけ違う語、空の正式表記、ない行、画面を開いた後に別の語になった行も送る</td>
+<td>既定では使わない語が出ず、「使わない語」の件数を押した画面には出る。足した行は確認済で入り、直した値が入り、状態が使わない・確認済に変わる（行は残る）。受け付けない送信は U306 で、用語集が変わらない。ほかのシートは変わらない。書くたびに前の用語集が <code>private/old/</code> に残る。履歴に操作と確定した人が残り、画面に出る</td>
 </tr>
 <tr>
 <td>T-G04</td>
@@ -8500,6 +8547,20 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>自動</td>
 <td>声を登録した人と、声のない人を選んで画面を開く。画面のサーバーから、その人の声、ほかの人の声、台帳のほかのファイル、フォルダの外を指す名前、いない人、合言葉の違う取り出しをする</td>
 <td>声のある人は、登録した声の数と、会議・区間・音の種類・聞く欄が出る。その人の声だけが取り出せ（200・同じ中身）、ほかは 404。声のない人は「まだありません」と出る</td>
+</tr>
+<tr>
+<td>T-G13</td>
+<td>REQ-G13・G04・G05</td>
+<td>自動</td>
+<td>使っている用語2・使っている人名1・使わない語1・未確認の候補4（候補シートの行は5。同じ表記が2行）の架空の用語集で用語集の画面を開き、4つの件数のリンクを順に開く。絞り込んだ画面のフォームをそのまま送って、候補の確定（受け付けない確定も）、語を直す・使わないにする・戻すをする。決まっていない絞り込みの値、当てはまる語が0件の絞り込み、人と声の台帳の画面も開く</td>
+<td>件数のリンクを開くと、その分の行だけが出て、行の数が件数と同じ。ほかの欄は出ない。押した件数だけに印が付き、そのリンクと「全部を出す」で元の画面に戻る。書いた後も、受け付けなかったときも、同じ絞り込みのままで、件数と行の数が合う。決まっていない値では元の画面、0件なら「ありません」と出る。人と声の台帳の件数は押せない</td>
+</tr>
+<tr>
+<td>T-G14</td>
+<td>REQ-G13</td>
+<td>Agent</td>
+<td>実際の画面（統合アプリの用語集）で、4つの件数を順に押し、もう一度押す・「全部を出す」で戻す。一覧の「直す」を押す。用語集には書かない</td>
+<td>押すとその分だけが出て、件数と行の数が同じ。押した件数が見た目で分かり、元に戻れる。直すフォームが、絞り込んだまま一覧の下に出る</td>
 </tr>
 </tbody>
 </table>

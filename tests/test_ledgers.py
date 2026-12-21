@@ -1,14 +1,16 @@
-"""会議のたびに確認して育てる仕組み（GitHub Issue #36・#34・#101。テスト指示書 17章 T-G01〜T-G09）。
+"""会議のたびに確認して育てる仕組み（GitHub Issue #36・#34・#101。テスト指示書 17章 T-G01〜T-G09・T-G12・T-G13）。
 
 用語集・人の台帳・声の候補は、一時フォルダに架空のものを作って確かめる（実際の用語集・声は使わない）。
 """
 
 import json
+import re
 import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from html import unescape
 from pathlib import Path
 
 import pytest
@@ -159,7 +161,7 @@ def test_T_G03_glossary_screen_add_edit_unuse_restore(served, places):
     url, token = served
     body = page(url, "glossary")
     assert "サポートデスク" in body and "古い語" not in body and "作成中" not in body.split("<main>")[1]
-    assert "古い語" in page(url, "glossary", all="1")
+    assert "古い語" in page(url, "glossary", f="使わない")
     memo = sheet_rows(places.glossary, "メモ")
 
     assert "「新語」を足しました" in post(url, token, "glossary", op="add", sheet="用語", 正式表記="新語", 意味="意味", 誤変換例="しんご", 説明="", by="記録者B")
@@ -228,6 +230,97 @@ def test_T_G04_candidate_adds_misread_to_existing_entry(places):
     ids = {g["文字起こしでの表記"]: g["ID"] for g in glossary_book.pending(places.glossary)}  # もう一方のシートにある語
     glossary_book.confirm({ids["ノイズ語"]: {"choice": "人名", "正式表記": "サポートデスク", "意味": ""}}, path=places.glossary, private=places.private)
     assert sheet_rows(places.glossary, "用語")[0][3] == "サポデス、ノイズ語" and len(sheet_rows(places.glossary, "人名")) == 2
+
+
+def glossary_cards(body: str) -> dict[str, tuple[int, str, bool]]:
+    """用語集の画面の件数：{見せる文字: (件数, リンク, 今押しているか)}。"""
+    found = re.findall(r"<a class=card href='([^']*)'( aria-current=true)?><div class=n>(\d+)</div><div class=l>([^<]*)</div></a>", body)
+    return {label: (int(n), unescape(href), bool(on)) for href, on, n, label in found}
+
+
+def first_column(body: str) -> list[str]:
+    """画面に出ている表の、行ごとの最初のセル（変更の履歴も含む）。"""
+    return re.findall(r"<tr><td>(.*?)</td>", body.split("<main>")[1])
+
+
+def form_values(body: str, op: str) -> dict[str, str]:
+    """画面にあるフォーム（op で見分ける）の、隠した値。画面から送るのと同じものを送るために使う。"""
+    form = next(f for f in re.findall(r"<form .*?</form>", body, re.S) if f"name=op value='{op}'" in f)
+    return {k: unescape(v) for k, v in re.findall(r"<input type=hidden name=(\w+) value='([^']*)'>", form) if k not in ("t", "r", "p")}
+
+
+SECTIONS = ("追加の候補を確定する", "用語・人名の一覧", "語を足す", "変更の履歴")
+
+
+def sections(body: str) -> list[str]:
+    return [s for s in SECTIONS if f"<h2>{s}</h2>" in body]
+
+
+def test_T_G13_glossary_counts_open_only_their_rows(served, places):
+    url, _ = served
+    glossary_book.add("用語", "新語", path=places.glossary, private=places.private)
+    base = url.partition("?")[0]
+    top = page(url, "glossary")
+    assert sections(top) == list(SECTIONS)
+    counts = glossary_cards(top)
+    assert {k: v[0] for k, v in counts.items()} == {"使っている用語": 2, "使っている人名": 1, "使わない語": 1, "未確認の候補": 4}
+    assert not any(on for _, _, on in counts.values())
+    words = {"使っている用語": ("サポートデスク", "新語"), "使っている人名": ("山田",), "使わない語": ("古い語",),
+             "未確認の候補": ("クラウドワン", "やまだ", "ノイズ語", "あとで")}
+    for label, (n, href, _) in counts.items():
+        body = get(base + href)[1]
+        assert len(first_column(body)) == n  # 件数と、出る行の数が同じ
+        assert sections(body) == ["追加の候補を確定する" if label == "未確認の候補" else "用語・人名の一覧"]
+        for owner, expected in words.items():
+            for w in expected:
+                cell = f"<b>{w}（" if owner == "未確認の候補" else f"<td>{w}</td>"
+                assert (cell in body) == (owner == label), (label, w)
+        assert f"「{label}」の {n} 件だけを出しています" in body
+        now = glossary_cards(body)
+        assert {k: v[0] for k, v in now.items()} == {k: v[0] for k, v in counts.items()}
+        assert [k for k, v in now.items() if v[2]] == [label]
+        assert sections(get(base + now[label][1])[1]) == list(SECTIONS)  # もう一度押すと元の画面
+        back = unescape(re.search(r"<a href='([^']*)'>全部を出す</a>", body)[1])
+        assert sections(get(base + back)[1]) == list(SECTIONS)
+    assert sections(page(url, "glossary", f="ない値")) == list(SECTIONS)
+    assert glossary_cards(page(url, "people")) == {} and "<div class=card>" in page(url, "people")
+
+
+def test_T_G13_filter_stays_after_saving(served, places):
+    url, token = served
+
+    def check(body: str, label: str, n: int) -> None:
+        assert [(k, v[0]) for k, v in glossary_cards(body).items() if v[2]] == [(label, n)]
+        assert len(first_column(body)) == n and len(sections(body)) == 1
+
+    body = page(url, "glossary", f="候補")
+    form = form_values(body, "confirm")
+    failed = post(url, token, "glossary", **form, **{"c:C2": "用語", "正式表記:C2": ""})  # 受け付けない確定
+    assert "U306" in failed
+    check(failed, "未確認の候補", 4)
+    saved = post(url, token, "glossary", **form, **{"c:C2": "用語", "正式表記:C2": "CloudOne"})
+    assert "確定しました" in saved
+    check(saved, "未確認の候補", 3)
+
+    body = page(url, "glossary", f="用語")
+    edit = unescape(re.search(r"サポートデスク</td>.*?<a href='([^']*)'>直す</a>", body)[1])
+    body = get(url.partition("?")[0] + edit)[1]  # 一覧の「直す」を押しても、絞り込みが残る
+    check(body, "使っている用語", 2)
+    values = {"正式表記": "サポートデスク", "意味": "窓口", "誤変換例": "", "説明": ""}
+    saved = post(url, token, "glossary", **form_values(body, "edit"), **values)
+    assert "直しました" in saved
+    check(saved, "使っている用語", 2)
+    saved = post(url, token, "glossary", **form_values(body, "unuse"))
+    assert "使わないにしました" in saved
+    check(saved, "使っている用語", 1)
+    saved = post(url, token, "glossary", **form_values(saved, "restore"))
+    assert "使うに戻しました" in saved
+    check(saved, "使っている用語", 2)
+
+    post(url, token, "glossary", op="restore", e="用語:3:古い語")
+    none = page(url, "glossary", f="使わない")
+    check(none, "使わない語", 0)
+    assert "使わない語はありません。" in none
 
 
 def test_T_G05_unused_terms_are_not_used(places, monkeypatch, capsys):
@@ -371,8 +464,8 @@ def test_T_G09_commands_print_same_rows_as_screens(served, places, monkeypatch, 
         lines = capsys.readouterr().out.splitlines()
         assert lines[0].split("\t") == columns
         if command != "candidates":  # 候補は表ではなく確定の部品に並ぶので、値だけを比べる
-            assert all(f"<th>{c}</th>" in page(url, screen, all="1") for c in columns)
-        shown = page(url, screen, all="1")
+            assert all(f"<th>{c}</th>" in page(url, screen) for c in columns)
+        shown = page(url, screen) + page(url, screen, f="使わない")  # 使わない語は、その件数を押した画面に出る
         values = [line.split("\t")[columns.index(key)] for line in lines[1:]]
         assert values and all(v in shown for v in values)
     assert len(glossary_book.entries(places.glossary)) == 3
