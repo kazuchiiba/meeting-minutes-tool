@@ -1,4 +1,4 @@
-"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46）。"""
+"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46・T-U51）。"""
 
 import html
 import json
@@ -1165,3 +1165,16 @@ def test_T_U46_status_links_to_minutes_check(tmp_path, monkeypatch, capsys):
     out = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
     assert {len(line) for line in out} == {len(run_status.OVERVIEW_COLUMNS)}  # コマンドの列は変わらない
     assert snapshot(tmp_path) == before
+
+
+def test_T_U51_menu_stays_while_page_scrolls(tmp_path):
+    empty = app.Places(**{f: tmp_path / f for f in app.Places.__dataclass_fields__ if f != "setting"})
+    for role in ROLES:
+        for screen in app_screens.screens_of(role):
+            page = app.render(empty, "tok", role, screen["id"])
+            assert f"<h1>{screen['名前']}</h1>" in page
+            rules = re.findall(r"([^{}]+)\{([^{}]*)\}", page[page.index("<style>") + len("<style>"):page.index("</style>")])
+            menu = dict(d.split(":", 1) for sel, body in rules if sel.strip() == "nav" for d in body.split(";") if d)
+            assert (menu["position"], menu["top"], menu["height"], menu["overflow-y"]) == ("sticky", "0", "100vh", "auto")
+            # body・html に overflow があると、貼り付けが効かなくなることがある
+            assert not [body for sel, body in rules if {"body", "html"} & set(sel.strip().split(",")) and "overflow" in body]

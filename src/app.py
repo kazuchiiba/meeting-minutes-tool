@@ -137,7 +137,7 @@ class View:
 
 STYLE = """:root{--ink:#1f2937;--sub:#6b7280;--line:#e5e7eb;--bg:#f5f7fb;--side:#14213d;--side2:#1d2d50;--accent:#3b82f6;--ok:#059669}
 *{box-sizing:border-box}body{font:15px/1.7 "Yu Gothic UI","Segoe UI",Meiryo,sans-serif;margin:0;color:var(--ink);background:var(--bg);display:flex;min-height:100vh}
-nav{width:250px;flex:none;background:var(--side);color:#cbd5e1;padding:20px 14px}nav .brand{color:#fff;font-weight:700;font-size:17px;padding:0 8px 14px}
+nav{width:250px;flex:none;position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--side);color:#cbd5e1;padding:20px 14px}nav .brand{color:#fff;font-weight:700;font-size:17px;padding:0 8px 14px}
 .roles{display:flex;background:var(--side2);border-radius:8px;padding:3px;margin-bottom:8px}.roles a,.roles span{flex:1;text-align:center;font-size:12px;padding:5px 4px;border-radius:6px;color:#cbd5e1;text-decoration:none}
 .roles span{background:var(--accent);color:#fff;font-weight:600}nav h3{font-size:11px;letter-spacing:.08em;color:#8b9bb8;margin:18px 8px 4px;font-weight:600}
 nav a.m{display:flex;justify-content:space-between;align-items:center;color:#e2e8f0;text-decoration:none;padding:6px 10px;border-radius:6px;font-size:14px}
