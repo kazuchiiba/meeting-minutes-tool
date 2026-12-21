@@ -1151,7 +1151,7 @@ def test_T_U46_status_links_to_minutes_check(tmp_path, monkeypatch, capsys):
     assert linked == {"済の録音", "作り直し中の録音", "&lt;b&gt;&amp;録音"}  # 状態によらず、叩きがあるものだけ
     for name in ("済の録音", "&lt;b&gt;&amp;録音"):
         row = next(r for r in rows if f"<td>{name}</td>" in r)
-        href = html.unescape(re.search(r"<a href='(.*?)'>議事録の確認で見る", row).group(1))
+        href = html.unescape(re.search(r"<a href='([^']*)'>議事録の確認で見る", row).group(1))
         query = {k: v[0] for k, v in urllib.parse.parse_qs(href.lstrip("?")).items()}
         assert query["t"] == "tok" and query["p"] == "minutes"
         picked = app.minutes_page(places, app.View("tok", USER, "minutes", query={"m": query["m"]}))  # リンクの先
