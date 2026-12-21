@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/21 21:59 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.43（2026/12/21。17章に、用語集の件数を押してその分の語だけを出す REQ-G13 を追加し、REQ-G04 の一覧の切り替えを件数に合わせて変更（GitHub Issue #124））</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/21 22:08 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.44（2026/12/21。17章に、用語集の件数を押してその分の語だけを出す REQ-G13 を追加し、REQ-G04 の一覧の切り替えを件数に合わせて変更（GitHub Issue #124））</li>
+<li>前の版：Ver1.43（2026/12/21。10章に、左のメニューを画面に固定する REQ-U32 を追加（GitHub Issue #121）。REQ-U31 は、作業中のほかの変更が使っているため飛ばした）</li>
 <li>前の版：Ver1.42（2026/12/21。10章に、録音ステータス確認から①〜③の処理の記録を開く REQ-U29 を追加（GitHub Issue #123））</li>
 <li>前の版：Ver1.41（2026/12/21。10章に、録音ステータス確認から、できた議事録を議事録の確認の画面で開くリンクの REQ-U30 を追加（GitHub Issue #122））</li>
 <li>前の版：Ver1.40（2026/12/21。10章の REQ-U15・U25 を、「④待ち」なら input/ に元の録音がなくても④を始められるように変更（GitHub Issue #119））</li>
@@ -6164,7 +6165,8 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.42（2026/12/21。17章に、用語集の件数を押した絞り込みの T-G13・T-G14 を追加し、T-G03 を変更（GitHub Issue #124））</li>
+<li>版数：Ver1.43（2026/12/21。17章に、用語集の件数を押した絞り込みの T-G13・T-G14 を追加し、T-G03 を変更（GitHub Issue #124））</li>
+<li>前の版：Ver1.42（2026/12/21。10章に、左のメニューの固定の T-U51・T-U52 を追加（GitHub Issue #121）。T-U47〜T-U50 は、作業中のほかの変更のために空けた）</li>
 <li>前の版：Ver1.41（2026/12/21。10章に、録音ステータス確認から①〜③の処理の記録を開く T-U43〜T-U45 を追加（GitHub Issue #123））</li>
 <li>前の版：Ver1.40（2026/12/21。10章に、録音ステータス確認から議事録の確認へのリンクの T-U46 を追加（GitHub Issue #122））</li>
 <li>前の版：Ver1.39（2026/12/21。10章の T-U41 を、「④待ち」の行すべてに④を始めるボタンが出る形に変え、input/ に録音がないときに④を始める T-U42 を追加（GitHub Issue #119））</li>
