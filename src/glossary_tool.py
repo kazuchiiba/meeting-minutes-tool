@@ -14,6 +14,7 @@
     推定        議事録で【推定：「元の語」】とした語（文字起こしの誤変換と、Claude が推定した正式表記の組）
     聞き取り不明  議事録で【聞き取り不明：「元の語」】とした語（正式表記を人に確認したい）
     人名        議事録で 氏名【要確認：人名】 とした、名簿にない人名
+    見直しの直し  記録者が見直した議事録で直した語（glossary_revise.py が出す。REQ-G14）
     頻出語      文字起こしに一定の回数（setting.xlsx の glossary_frequent_min。既定3回）以上出るカタカナ・英字の語で、用語集にないもの
 候補は「候補」シートに「未確認」で追記する。記録者が確認し、登録先（用語 / 人名 / 不要）を選ぶ。
 """
@@ -115,6 +116,21 @@ def candidates(transcript: Path, minutes: Path) -> None:
     for f in found:
         unique.setdefault((f["種類"], f["文字起こしでの表記"]), f)
 
+    source = f"{minutes.relative_to(ROOT).as_posix()}\n{transcript.relative_to(ROOT).as_posix()}"
+    start = append_candidates(wb, list(unique.values()), source)
+    wb.save(GLOSSARY)
+
+    print(f"用語集の追加候補：{len(unique)} 件（「{CANDIDATE_SHEET}」シートの No.{start}〜 に追記）")
+    print("→ Claude が各候補の登録先のおすすめを recommend で「Claudeの推奨」列に書き、おすすめを記録者に伝える")
+    for kind in ("推定", "聞き取り不明", "人名", "頻出語"):
+        items = [f["文字起こしでの表記"] + (f"→{f['推定した表記']}" if f["推定した表記"] else "")
+                 for f in unique.values() if f["種類"] == kind]
+        if items:
+            print(f"- {kind}（{len(items)}）：{'、'.join(items[:30])}{' …' if len(items) > 30 else ''}")
+
+
+def append_candidates(wb, rows: list[dict], source: str) -> int:
+    """「候補」シートに、未確認の候補を足す（なければシートを作る）。rows は CANDIDATE_HEADER の見出しの値。返すのは最初の No.。保存は呼ぶ側で行う。"""
     ws = wb[CANDIDATE_SHEET] if CANDIDATE_SHEET in wb.sheetnames else None
     if ws is None:
         ws = wb.create_sheet(CANDIDATE_SHEET, index=2)
@@ -131,22 +147,15 @@ def candidates(transcript: Path, minutes: Path) -> None:
         ws.freeze_panes = "C2"
     ensure_recommend_column(ws)
     start = ws.max_row
-    source = f"{minutes.relative_to(ROOT).as_posix()}\n{transcript.relative_to(ROOT).as_posix()}"
-    for i, f in enumerate(unique.values(), start=start):
-        ws.append([i, f["種類"], f["文字起こしでの表記"], f["推定した表記"], f["議事録の該当箇所"], source,
-                   date.today().isoformat(), "", "", "", "未確認", ""])
+    for no, f in enumerate(rows, start=start):
+        values = {**f, "No.": no, "出典": source, "抽出日": date.today().isoformat(), "確認": "未確認"}
+        ws.append([values.get(c, "") for c in CANDIDATE_HEADER])
         for cell in ws[ws.max_row]:
             cell.alignment = Alignment(wrap_text=True, vertical="top")
+            if cell.data_type == "f":  # 「=」で始まる文を、Excel の式にしない
+                cell.data_type = "s"
     ws.auto_filter.ref = ws.dimensions
-    wb.save(GLOSSARY)
-
-    print(f"用語集の追加候補：{len(unique)} 件（「{CANDIDATE_SHEET}」シートの No.{start}〜 に追記）")
-    print("→ Claude が各候補の登録先のおすすめを recommend で「Claudeの推奨」列に書き、おすすめを記録者に伝える")
-    for kind in ("推定", "聞き取り不明", "人名", "頻出語"):
-        items = [f["文字起こしでの表記"] + (f"→{f['推定した表記']}" if f["推定した表記"] else "")
-                 for f in unique.values() if f["種類"] == kind]
-        if items:
-            print(f"- {kind}（{len(items)}）：{'、'.join(items[:30])}{' …' if len(items) > 30 else ''}")
+    return start
 
 
 def ensure_recommend_column(ws) -> int:
