@@ -1,4 +1,4 @@
-"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46・T-U51）。"""
+"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46・T-U51・T-U56〜T-U61）。"""
 
 import html
 import json
@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import types
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -30,6 +31,7 @@ import setting
 from app_screens import ADMIN, ROLES, SCREENS, USER
 from archive import INFO_FILE, write_json
 from errors import ToolError
+from test_code_cleanup import write_wav
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIREMENTS = ROOT / "docs" / "design" / "要件定義書.md"
@@ -1152,7 +1154,7 @@ def test_T_U46_status_links_to_minutes_check(tmp_path, monkeypatch, capsys):
     for name in ("済の録音", "&lt;b&gt;&amp;録音"):
         row = next(r for r in rows if f"<td>{name}</td>" in r)
         href = html.unescape(re.search(r"<a href='([^']*)'>議事録の確認で見る", row).group(1))
-        query = {k: v[0] for k, v in urllib.parse.parse_qs(href.lstrip("?")).items()}
+        query = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(href).query).items()}
         assert query["t"] == "tok" and query["p"] == "minutes"
         picked = app.minutes_page(places, app.View("tok", USER, "minutes", query={"m": query["m"]}))  # リンクの先
         real = html.unescape(name)
@@ -1178,3 +1180,163 @@ def test_T_U51_menu_stays_while_page_scrolls(tmp_path):
             assert (menu["position"], menu["top"], menu["height"], menu["overflow-y"]) == ("sticky", "0", "100vh", "auto")
             # body・html に overflow があると、貼り付けが効かなくなることがある
             assert not [body for sel, body in rules if {"body", "html"} & set(sel.strip().split(",")) and "overflow" in body]
+
+
+def test_T_U56_every_screen_reacts_when_pressed(tmp_path):
+    empty = app.Places(**{f: tmp_path / f for f in app.Places.__dataclass_fields__ if f != "setting"})
+    for role in ROLES:
+        for screen in app_screens.screens_of(role):
+            page = app.render(empty, "tok", role, screen["id"])
+            assert f"<h1>{screen['名前']}</h1>" in page
+            style = page[page.index("<style>"):page.index("</style>")]
+            for rule in ("button:hover{", "button:active{", "main a:hover{", "main a:active{", "nav a.m:hover{", "nav a.m:active,", "button:disabled",
+                         "@view-transition{navigation:auto}", "@media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}"):
+                assert rule in style, rule
+            assert page.count("処理中…") == 1 and page.endswith(app.BUSY_JS + "</html>")
+    for word in ("'submit'", "b.disabled=true", "'pageshow'", "'navigateerror'", "b.disabled=false", "location.replace("):
+        assert word in app.BUSY_JS
+
+
+def opened_from_list(url: str, page: str, value: str) -> str:
+    """一覧で value を選ぶリンクの先の画面。リンクが #picked で終わることも確かめる。"""
+    hrefs = {html.unescape(h) for h in re.findall(r"<a href='([^']*)'", page)}
+    query, _, place = next(h for h in hrefs if urllib.parse.quote_plus(value) in h).partition("#")
+    assert place == "picked"
+    return get(url.partition("?")[0] + query)[1]
+
+
+@pytest.mark.parametrize(("screen", "value", "missing"), [
+    ("new_meeting", "20261210_定例.m4a", {"f": "ない.m4a"}), ("audio_range", "20261210_定例.m4a", {"f": "ない.m4a"}),
+    ("minutes", "20261210_定例", {"m": "ない"}), ("status", "20261210_定例", {"m": "ない"}), ("bodies", "週次の定例", {})])
+def test_T_U57_picked_content_is_marked(drafted, screen, value, missing):
+    url, _, places, _ = drafted
+    write_json(places.transcripts / "20261210_定例" / "20261210_定例.status.json", {"runs": [run([step("① 文字起こし", "済")])]})
+    if screen == "bodies":
+        shutil.copytree(ROOT / "MeetingMinutesFiles" / archive.TEMPLATE, places.archive / archive.TEMPLATE)
+        archive.create_body(places.archive, "週次の定例", "テスト")
+    page = get(f"{url}&p={screen}")[1]
+    assert "id=picked" not in page
+    assert opened_from_list(url, page, value).count("id=picked") == 1
+    if missing:
+        assert "id=picked" not in get(f"{url}&p={screen}&{urllib.parse.urlencode(missing)}")[1]
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def post_only(url: str, form: dict) -> tuple[int, str]:
+    """POST の答え（番号と行き先）。行き先には移らない。"""
+    try:
+        with urllib.request.build_opener(NoRedirect).open(url.partition("?")[0], urllib.parse.urlencode(form).encode()) as r:
+            return r.status, ""
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers.get("Location", "")
+
+
+def form_part(page: str, place: str) -> str:
+    """id が place のフォームの中身。"""
+    return page.split(f"<form method=post id={place}>")[1].split("</form>")[0]
+
+
+def test_T_U58_saving_moves_back_to_the_form(setting_copy, tmp_path):
+    root = tmp_path / "MeetingMinutesFiles"
+    shutil.copytree(ROOT / "MeetingMinutesFiles" / archive.TEMPLATE, root / archive.TEMPLATE)
+    server, url = app.make_server(app.Places(archive=root, setting=setting_copy))
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+    try:
+        token, base = url.partition("t=")[2], url.partition("/?")[0]
+        assert "<input type=hidden name=a value='form-save'>" in get(f"{url}&p=user_notice")[1]
+        form = {"t": token, "r": USER, "p": "user_notice", "a": "form-save"}
+        for mail, message in (("a@example.com", "保存しました"), ("違う形", "保存しませんでした")):
+            code, to = post_only(url, form | {"mail": mail})
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(to).query)
+            assert code == 303 and to.endswith("#form-save") and set(query) == {"t", "r", "p", "n"} and query["p"] == ["user_notice"]
+            page = get(base + to)[1]
+            assert page.count(message) == 1 and message in form_part(page, "form-save")
+            before = snapshot(setting_copy.parent)
+            assert message not in get(base + to)[1] and snapshot(setting_copy.parent) == before  # 再読み込み
+        code, to = post_only(url, {"t": token, "r": USER, "p": "bodies", "op": "create", "a": "form-create", "body": "定例&会議"})
+        assert "定例&amp;会議" in form_part(get(base + to)[1], "form-create")
+        code, to = post_only(url, {"t": token, "r": USER, "p": "bodies", "op": "create", "a": "form-create", "body": "<b>&"})
+        page = get(base + to)[1]
+        assert "msg ng" in form_part(page, "form-create") and "<b>&" not in page
+        places_ = [post_only(url, form | {"mail": ""})[1] for _ in range(app.FLASH_MAX + 1)]
+        assert "class='msg" not in get(base + places_[0])[1] and "変わる値はありませんでした" in get(base + places_[1])[1]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_T_U59_saving_keeps_the_choice_and_rejects_the_rest(inbox_server, inbox, ready, monkeypatch):
+    url, token, _ = inbox_server
+    base = url.partition("/?")[0]
+    form = {"t": token, "r": USER, "p": "new_meeting", "op": "info", "f": "20261210_定例.m4a", "k": "f", "会議名": "週次", "a": "form-info"}
+    page = get(base + post_only(url, form)[1])[1]
+    assert "3. 会議情報（20261210_定例.m4a）" in page and "会議情報を保存しました" in form_part(page, "form-info")
+    to = post_only(url, form | {"a": "\"><script>"})[1]
+    assert "#" not in to
+    page = get(base + to)[1]
+    assert "\"><script>" not in page and page.index("会議情報を保存しました") < page.index("<h2>1.")  # 位置が使えなければ一番上
+
+    monkeypatch.setattr(new_meeting.subprocess, "Popen", lambda cmd, **kw: types.SimpleNamespace(pid=4321))
+    status = get(f"{url}&p=status")[1]
+    place = re.search(r"<form method=post id=(minutes-[0-9a-f]+)>", status).group(1)
+    minutes = {"t": token, "r": USER, "p": "status", "op": "minutes", "f": "20261210_定例.m4a", "a": place}
+    assert "（S103）" in form_part(get(base + post_only(url, minutes | {"model": "ないモデル"})[1])[1], place)
+    to = post_only(url, minutes | {"model": "sonnet"})[1]
+    shutil.rmtree(ready[1])  # ④待ちでなくなり、フォームが消えた
+    page = get(base + to)[1]
+    assert f"id={place}" not in page and page.count("④を始めました") == 1
+
+    before = snapshot(inbox)
+    for wrong in ({"t": "wrong"}, {"p": "home"}, {"r": ADMIN}):
+        assert post_only(url, form | {"会議名": "別の名前"} | wrong) == (404, "")
+    assert snapshot(inbox) == before
+
+
+def test_T_U60_recording_is_opened_only_when_changed(tmp_path, monkeypatch, av):
+    opened, real = [], av.open
+    monkeypatch.setattr(av, "open", lambda path, *a, **k: opened.append(Path(path).name) or real(path, *a, **k))
+    path = write_wav(tmp_path / "input.wav", 2.0)
+    assert [meeting_info.audio_seconds(path) for _ in range(2)] == [pytest.approx(2.0, abs=0.05)] * 2 and len(opened) == 1
+    write_wav(path, 3.0)
+    assert meeting_info.audio_seconds(path) == pytest.approx(3.0, abs=0.05) and len(opened) == 2
+    os.utime(path, (1, 1))
+    assert meeting_info.audio_seconds(path) == pytest.approx(3.0, abs=0.05) and len(opened) == 3
+    broken = tmp_path / "broken.m4a"
+    broken.write_bytes(b"not audio" * 100)
+    assert [meeting_info.audio_seconds(broken) for _ in range(2)] == [None, None] and opened.count("broken.m4a") == 2
+    folder = tmp_path / "input"
+    folder.mkdir()
+    for n in (1, 2):
+        write_wav(folder / f"r{n}.wav", 60.0 * n)
+    first = new_meeting.inputs(folder, tmp_path / "t", tmp_path / "m")
+    seen = len(opened)
+    assert [r["長さ（分）"] for r in first] == ["1", "2"]
+    assert new_meeting.inputs(folder, tmp_path / "t", tmp_path / "m") == first and len(opened) == seen
+
+
+def test_T_U61_setting_is_opened_only_when_changed(setting_copy, inbox, ready, monkeypatch):
+    opened = []
+    monkeypatch.setattr(setting, "load_workbook", lambda path, **k: opened.append(Path(path)) or load_workbook(path, **k))
+    _, transcripts, minutes, _ = ready
+    places = app.Places(archive=inbox / "なし", transcripts=transcripts, minutes=minutes, input=inbox, logs=inbox / "logs", setting=setting_copy)
+    for role, screen, query in ((ADMIN, "settings", {}), (USER, "user_notice", {}), (USER, "new_meeting", {"f": "20261210_定例.m4a"}), (USER, "status", {})):
+        setting._read_book.cache_clear()
+        opened.clear()
+        for _ in range(2):
+            app.render(places, "tok", role, screen, query=query)
+        assert len(opened) == 1, screen
+    setting.save({"coverage_threshold": "0.61"}, setting_copy)
+    assert setting.load(setting_copy)["coverage_threshold"] == 0.61
+    wb = load_workbook(setting_copy)  # 別のプログラムで書き換える
+    row = next(r for r in wb["抜けの補完"].iter_rows() if r[0].value == "gap_merge_sec")
+    header = [c.value for c in next(wb["抜けの補完"].iter_rows())]
+    row[header.index("設定値")].value = 1.25
+    wb.save(setting_copy)
+    assert setting.load(setting_copy)["gap_merge_sec"] == 1.25
+    rows = setting.items(setting_copy)
+    rows[0]["設定値"] = "書き換え"
+    assert setting.items(setting_copy)[0]["設定値"] != "書き換え"

@@ -3,7 +3,9 @@
 用語集・人の台帳・声の候補は、一時フォルダに架空のものを作って確かめる（実際の用語集・声は使わない）。
 """
 
+import html
 import json
+import re
 import threading
 import time
 import urllib.error
@@ -382,3 +384,14 @@ def test_T_G10_files_are_written_only_locally():
     for name in ("ledger_review.py", "glossary_book.py", "people_ledger.py"):
         text = (Path(app.__file__).parent / name).read_text(encoding="utf-8")
         assert not any(word in text for word in ("urllib", "requests", "http", "socket", "smtplib"))
+
+
+def test_T_U57_picked_row_of_the_ledgers_is_marked(served):
+    url, token = served
+    for screen, keys in (("glossary", ("e",)), ("people", ("e", "v"))):
+        listed = page(url, screen)
+        assert "id=picked" not in listed
+        for key in keys:
+            query, _, place = html.unescape(re.search(rf"<a href='([^']*&amp;{key}=[^']*)'", listed).group(1)).partition("#")
+            assert place == "picked" and get(url.partition("?")[0] + query)[1].count("id=picked") == 1
+            assert "id=picked" not in page(url, screen, **{key: "ない"})

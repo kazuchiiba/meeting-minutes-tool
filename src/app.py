@@ -14,6 +14,7 @@
 
 import argparse
 import json
+import re
 import secrets
 import shutil
 import webbrowser
@@ -24,6 +25,7 @@ from itertools import groupby
 from operator import itemgetter
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlencode
+from zlib import crc32
 
 import glossary_book as glossary
 import people_ledger as people_book
@@ -121,19 +123,29 @@ class View:
     error: str = ""
     query: dict = field(default_factory=dict)  # URL の t・r・p 以外の値（絞り込みなど）
 
-    def form(self, body: str, button: str = "保存", method: str = "post", op: str = "", **keep: str) -> str:
-        """合言葉・役割・画面の ID を入れたフォーム。op は、1つの画面に保存のフォームが複数あるときの見分け。keep は送り返す値。"""
+    def form(self, body: str, button: str = "保存", method: str = "post", op: str = "", anchor: str = "", **keep: str) -> str:
+        """合言葉・役割・画面の ID を入れたフォーム。op は、1つの画面に保存のフォームが複数あるときの見分け。keep は送り返す値。
+
+        保存のフォームは id を持ち、保存した後はそこに戻る（REQ-U36）。anchor は、id を op と別にするとき。
+        """
         fields = [("t", self.token), ("r", self.role), ("p", self.screen_id)] + ([("op", op)] if op else []) + list(keep.items())
         fields += [("k", ",".join(keep))] if keep else []  # 保存の後の画面にも残す値の名前
+        place = anchor or f"form-{op or 'save'}" if method == "post" else ""
+        fields += [("a", place)] if place else []
         hidden = "".join(f"<input type=hidden name={k} value='{esc(v)}'>" for k, v in fields)
-        return f"<form method={method}>{hidden}{body}<p><button>{esc(button)}</button></p></form>"
+        return f"<form method={method}{f' id={place}' if place else ''}>{hidden}{body}<p><button>{esc(button)}</button></p></form>"
 
     def href(self, **extra) -> str:
         """この画面へのリンク（extra は絞り込みなどの値）。"""
         return "?" + urlencode({"t": self.token, "r": self.role, "p": self.screen_id, **extra})
 
+    def pick(self, **extra) -> str:
+        """一覧の行を選ぶリンク。選んだ中身（id=picked）の位置まで進めた状態で開く（REQ-U36）。"""
+        return self.href(**extra) + "#picked"
+
     def message(self) -> str:
         return "".join(f"<div class='msg {kind}' role=alert>{esc(text)}</div>" for kind, text in (("ok", self.notice), ("ng", self.error)) if text)
+
 
 STYLE = """:root{--ink:#1f2937;--sub:#6b7280;--line:#e5e7eb;--bg:#f5f7fb;--side:#14213d;--side2:#1d2d50;--accent:#3b82f6;--ok:#059669}
 *{box-sizing:border-box}body{font:15px/1.7 "Yu Gothic UI","Segoe UI",Meiryo,sans-serif;margin:0;color:var(--ink);background:var(--bg);display:flex;min-height:100vh}
@@ -165,7 +177,22 @@ input.wide{width:100%;max-width:560px}button{font:inherit;font-weight:600;backgr
 .tile:hover{border-color:var(--accent)}.tile .t{font-weight:600;display:flex;justify-content:space-between;gap:6px}.tile .d{font-size:12px;color:var(--sub)}
 .tile.wip{opacity:.65}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 18px}.grid .wide{width:100%}.grid .span2{grid-column:span 2}.mline{padding:3px 0;font-size:14px;border-bottom:1px dashed var(--line)}details.mline summary{cursor:pointer}details.mline summary::marker{color:var(--accent)}
 button[type=button]{background:#eef2f7;color:var(--ink);font-weight:500;padding:5px 12px}.msg{border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}.msg.ok{background:#d1fae5;color:#065f46}.msg.ng{background:#fee2e2;color:#b91c1c}
-pre.log{white-space:pre-wrap;max-height:420px;overflow:auto;background:#f9fafb;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px}"""
+pre.log{white-space:pre-wrap;max-height:420px;overflow:auto;background:#f9fafb;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px}
+button,main a,nav a{transition:background .1s}button:hover{background:#2563eb}button:active{background:#1d4ed8;transform:translateY(1px)}
+button[type=button]:hover{background:#dbe3ee}button[type=button]:active{background:#c3cfdf}button:disabled,button:disabled:hover{background:#94a3b8;cursor:progress;transform:none}
+main a{border-radius:4px}main a:hover{background:#e8f0fe}main a:active{background:#c7dbfd}main a.tile{border-radius:12px}nav a.m:active,.roles a:hover{background:#2b4170}.roles a:active{background:#3b5590}
+#picked{scroll-margin-top:16px}form{scroll-margin-top:56px}
+@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.12s}
+@media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}"""
+
+# 送ったフォームのボタンを「処理中…」にして、二度押しを止める。「戻る」で戻ったときと、送信を途中で止めたときは元に戻す（REQ-U35）。
+# 今と同じ画面を選ぶリンクは、位置が動くだけで読み直されないので、読み直す（REQ-U36）
+BUSY_JS = """<script>(()=>{
+const back=()=>document.querySelectorAll('button[data-label]').forEach(b=>{b.textContent=b.dataset.label;b.disabled=false});
+document.addEventListener('submit',e=>{const b=e.submitter;if(e.defaultPrevented||!b)return;b.dataset.label=b.textContent;b.textContent='処理中…';b.disabled=true});
+addEventListener('pageshow',e=>{if(e.persisted)back()});window.navigation?.addEventListener('navigateerror',back);
+document.addEventListener('click',e=>{const a=e.target.closest('a[href*="#"]');if(!a||e.button||e.ctrlKey||e.shiftKey||e.metaKey||a.href.split('#')[0]!==location.href.split('#')[0])return;
+e.preventDefault();location.replace(a.href.replace('#','&n=0#'))})})();</script>"""
 
 
 def show_cell(r: dict, c: str) -> str:
@@ -240,7 +267,7 @@ def run_detail_box(places: Places, view: View, name: str) -> str:
     steps = table(detail["工程"], STEP_COLUMNS) if detail["工程"] else empty("①〜③の工程の記録はありません。")
     reason = (f"<div class='msg ng'>止まった理由：{esc(detail['止まった理由'])}"
               f"{'　知らせる相手：' + esc(detail['知らせる相手']) if detail['知らせる相手'] else ''}</div>" if detail["止まった理由"] else "")
-    return (f"<div class='panel pad'><h2>{esc(name)} の①〜③の記録</h2><p><a href='{esc(view.href())}'>閉じる</a></p>" + reason + steps
+    return (f"<div class='panel pad'><h2 id=picked>{esc(name)} の①〜③の記録</h2><p><a href='{esc(view.href())}'>閉じる</a></p>" + reason + steps
             + cards([(c, v or "ありません") for c, v in detail["数"].items()])
             + "<p class=lead>実行ログには、前の実行の分も続けて残っています（最後の実行は下の方）。</p>"
             + text_box("実行ログ") + text_box("話者付き文字起こし") + "</div><h2>一覧</h2>")
@@ -257,12 +284,12 @@ def run_status_page(places: Places, view: View) -> str:
 
     def show(r: dict, c: str) -> str:
         if c == RUN_RECORD:
-            return "" if r["状態"] == UNREADABLE else f"<a href='{esc(view.href(m=r['録音']))}'>開く</a>"
+            return "" if r["状態"] == UNREADABLE else f"<a href='{esc(view.pick(m=r['録音']))}'>開く</a>"
         if c == MINUTES_COLUMN:  # 叩きがあれば、状態によらず議事録の確認で開く（REQ-U30）
             return minutes_link(view, r["録音"]) if has_draft(r["録音"], places.minutes) else ""
         if c == "④":  # ④待ちの行から、その場で④だけを始める。input/ に録音がなくてもよい（REQ-U15・U25）
             name = files.get(r["録音"], f"{r['録音']}.m4a")
-            return view.form(models, "④を始める", op="minutes", f=name) if r["状態"] == MINUTES_WAITING else ""
+            return view.form(models, "④を始める", op="minutes", anchor=f"minutes-{crc32(name.encode()):x}", f=name) if r["状態"] == MINUTES_WAITING else ""
         return f"<span class='st st-{esc(r[c])}'>{esc(r[c])}</span>" if c == "状態" else esc(r[c])
 
     picked = view.query.get("m")
@@ -302,7 +329,7 @@ def has_draft(name: str, minutes: Path) -> bool:
 
 def minutes_link(view: View, name: str) -> str:
     """議事録の確認の画面で、その会議を選んだ状態で開くリンク（録音ステータス確認と新しい会議）。"""
-    return f"<a href='{esc(View(view.token, view.role, 'minutes').href(m=name))}'>議事録の確認で見る</a>"
+    return f"<a href='{esc(View(view.token, view.role, 'minutes').pick(m=name))}'>議事録の確認で見る</a>"
 
 
 def records_page(places: Places, view: View) -> str:
@@ -370,16 +397,11 @@ def bodies_page(places: Places, view: View) -> str:
     rows = body_list(places.archive, listed)
     picked = view.query.get("b", "")
 
-    def show(r: dict, c: str) -> str:
-        if c != "会議体":
-            return esc(r[c])
-        return f"<a href='{esc(view.href(b=r[c]))}'>{esc(r[c])}</a>"
-
     page = (view.message() + cards([("会議体", sum(r["会議体"] != OTHER for r in rows)), ("保管されている会議", len(listed))])
-            + (table(rows, BODY_COLUMNS, show) if rows else empty("会議体はまだありません。")))
+            + (table(rows, BODY_COLUMNS, file_cell(view, "会議体", "b")) if rows else empty("会議体はまだありません。")))
     if picked:
         mine = [r for r in listed if r["会議体"] == picked]
-        page += f"<h2>{esc(picked)} の会議</h2>" + (table(mine, [c for c in HOME_COLUMNS if c != "会議体"], show_cell)
+        page += f"<h2 id=picked>{esc(picked)} の会議</h2>" + (table(mine, [c for c in HOME_COLUMNS if c != "会議体"], show_cell)
                                                     if mine else empty("この会議体に会議はありません。"))
     targets = select("to", [(r["会議体"], r["会議体"]) for r in rows if r["会議体"] != OTHER] + [(OTHER, OTHER)])
     chosen = select("meeting", [(Path(r["会議情報"]).parent.as_posix(), f"{r['会議体']} ／ {r['日付']} {r['会議名']}") for r in listed])
@@ -429,7 +451,7 @@ UPLOAD_JS = """<script>
 document.getElementById('up').onchange=async e=>{const f=e.target.files[0];if(!f)return;const m=document.getElementById('upmsg');
 m.textContent='置いています…（'+Math.round(f.size/1048576)+'MB）';
 const r=await fetch('upload?'+new URLSearchParams({t:TOKEN,name:f.name}),{method:'POST',body:f});const x=await r.text();
-if(r.ok){location.href=NEXT+'&f='+encodeURIComponent(f.name)}else{m.textContent=x}}</script>"""
+if(r.ok){location.href=NEXT+'&f='+encodeURIComponent(f.name)+'#picked'}else{m.textContent=x}}</script>"""
 
 
 def upload_box(view: View) -> str:
@@ -441,7 +463,7 @@ def upload_box(view: View) -> str:
 
 def file_cell(view: View, column: str = "ファイル", key: str = "f"):
     """一覧の欄。column の欄は、その行を選ぶリンク（?key=値）にする。"""
-    return lambda r, c: f"<a href='{esc(view.href(**{key: r[c]}))}'>{esc(r[c])}</a>" if c == column else esc(r[c])
+    return lambda r, c: f"<a href='{esc(view.pick(**{key: r[c]}))}'>{esc(r[c])}</a>" if c == column else esc(r[c])
 
 
 def kind_help() -> str:
@@ -480,8 +502,8 @@ def new_meeting_page(places: Places, view: View) -> str:
             + f"<label>Whisperに用語集を渡す<br>{choose('Whisperに用語集を渡す', ('渡す', '渡さない'))}</label>"
             + text_field("Whisperに渡す追加の語", True) + "</div>")
     range_note = (f"会議の開始位置：{info['会議の開始位置'] or '（録音の最初）'}　終了位置：{info['会議の終了位置'] or '（録音の最後）'}"
-                  f"　<a href='{esc(View(view.token, view.role, 'audio_range').href(f=picked))}'>録音の範囲の編集で決める</a>")
-    page += f"<h2>3. 会議情報（{esc(picked)}）</h2>" + view.form(form, "会議情報を保存", op="info", f=picked) + f"<p class=lead>{range_note}</p>"
+                  f"　<a href='{esc(View(view.token, view.role, 'audio_range').pick(f=picked))}'>録音の範囲の編集で決める</a>")
+    page += f"<h2 id=picked>3. 会議情報（{esc(picked)}）</h2>" + view.form(form, "会議情報を保存", op="info", f=picked) + f"<p class=lead>{range_note}</p>"
     try:
         diarize, reason, steps = estimate_of(path)
         plan = (f"話者分離：{'する' if diarize else 'しない'}（{esc(reason)}）。見込み：" + "、".join(f"{esc(s)} 約{m:.0f}分" for s, m in steps)
@@ -571,8 +593,8 @@ def audio_range_page(places: Places, view: View) -> str:
             " <button type=button id=setE>今の位置を終了に</button> <button type=button id=goE>終了の前から聞く</button></p>"
             "<p class=lead>空欄なら録音の最初・最後まで会議とみなします。範囲の外の雑音から作られたらしい文は、議事録に渡しません。"
             "処理しない区間と、1本に複数の会議があるときの区切りは、これから足します。</p></div>")
-    next_ = f"<p class=lead>範囲を保存したら、<a href='{esc(View(view.token, view.role, 'new_meeting').href(f=picked))}'>新しい会議</a>で会議情報を入れて処理を始めます。</p>"
-    return page + f"<h2>{esc(picked)}</h2>" + view.form(body, "範囲を会議情報に保存", op="range", f=picked) + next_ + RANGE_JS
+    next_ = f"<p class=lead>範囲を保存したら、<a href='{esc(View(view.token, view.role, 'new_meeting').pick(f=picked))}'>新しい会議</a>で会議情報を入れて処理を始めます。</p>"
+    return page + f"<h2 id=picked>{esc(picked)}</h2>" + view.form(body, "範囲を会議情報に保存", op="range", f=picked) + next_ + RANGE_JS
 
 
 def audio_range_action(places: Places, form: dict, _screen_id: str) -> str:
@@ -600,7 +622,7 @@ def minutes_page(places: Places, view: View) -> str:
                     for k in ("会議名", "日時", "場所", "会議の種類", "参加者"))
     file_link = "file?" + urlencode({"t": view.token, "m": picked})
     word_part = (f"最新の Word：<a href='{esc(file_link)}'>{esc(word.name)}</a>（ダウンロード）" if word else "Word はまだありません。")
-    page += (f"<h2>{esc(picked)}</h2><div class='panel pad'><table>{facts}</table><p>{word_part}</p></div>"
+    page += (f"<h2 id=picked>{esc(picked)}</h2><div class='panel pad'><table>{facts}</table><p>{word_part}</p></div>"
              + view.form("", "Word で開く（この PC の Word）", op="open", m=picked)
              + view.form("<p class=lead>下で直した叩きから、Word を作り直します。前の Word は old フォルダに残ります。</p>",
                          "叩きから Word を出し直す", op="docx", m=picked))
@@ -685,7 +707,7 @@ def history_box(rows: list[dict]) -> str:
 
 def edit_link(view: View, key: str = "e", column: str = "操作"):
     """一覧の「直す」の欄。"""
-    return lambda r, c: f"<a href='{esc(view.href(**{key: r['_key']}))}'>直す</a>" if c == column else esc(r[c])
+    return lambda r, c: f"<a href='{esc(view.pick(**{key: r['_key']}))}'>直す</a>" if c == column else esc(r[c])
 
 
 def entry_fields(names: tuple[str, ...], values: dict | None = None, who: str = "直す人", extra: str = "") -> str:
@@ -698,8 +720,8 @@ def entry_fields(names: tuple[str, ...], values: dict | None = None, who: str = 
 
 def entry_forms(view: View, title: str, key: str, names: tuple[str, ...], values: dict, used: bool, unuse_note: str) -> str:
     """選んだ台帳の行を直すフォームと、使わないにする（消す）・戻すフォーム（REQ-U10）。"""
-    state = (view.form(f"<p class=lead>{esc(unuse_note)}</p>", "使わないにする（消す）", op="unuse", e=key) if used
-             else view.form("", "使うに戻す", op="restore", e=key))
+    state = (view.form(f"<p class=lead>{esc(unuse_note)}</p>", "使わないにする（消す）", op="unuse", anchor="form-state", e=key) if used
+             else view.form("", "使うに戻す", op="restore", anchor="form-state", e=key))
     return f"<h2>直す：{esc(title)}</h2>" + view.form(entry_fields(names, values), "直す", op="edit", e=key) + state
 
 
@@ -746,7 +768,7 @@ def glossary_page(places: Places, view: View) -> str:
     page += (f"<h2>用語・人名の一覧</h2><p class=lead>{toggle}</p>"
              + (table(listed, [*glossary.ENTRY_COLUMNS, "操作"], edit_link(view)) if listed else empty("まだ語がありません。")))
     if picked := next((r for r in rows if glossary.key_of(r) == view.query.get("e")), None):
-        page += entry_forms(view, f"{picked['シート']} の {picked['正式表記']}", glossary.key_of(picked), TERM_FIELDS, picked,
+        page += "<div id=picked></div>" + entry_forms(view, f"{picked['シート']} の {picked['正式表記']}", glossary.key_of(picked), TERM_FIELDS, picked,
                             picked["状態"] != glossary.UNUSED, "使わないにすると、議事録の作成・誤変換の補正・Whisper に渡す語で使わなくなります。行は残り、戻せます。")
     page += "<h2>語を足す</h2>" + view.form(entry_fields(
         TERM_FIELDS, who="足す人", extra=f"<label>シート<br>{select('sheet', [(s, s) for s in glossary.SHEETS])}</label>"), "足す", op="add")
@@ -787,7 +809,7 @@ def registered_voices(view: View, person_id: str, voices: Path) -> str:
     """選んだ人の登録した声を、会議・区間・音の種類と並べ、その場で聞けるようにする（REQ-G12）。"""
     rows = people_book.samples_of(person_id, voices)
     if not rows:
-        return f"<h2>{esc(person_id)} の登録した声</h2>" + empty("登録した声はまだありません。会議の声の候補を確定すると登録されます。")
+        return f"<h2 id=picked>{esc(person_id)} の登録した声</h2>" + empty("登録した声はまだありません。会議の声の候補を確定すると登録されます。")
 
     def show(r: dict, c: str) -> str:
         if c == "声":
@@ -795,7 +817,7 @@ def registered_voices(view: View, person_id: str, voices: Path) -> str:
             return f"<audio controls preload=none src='{esc(src)}'></audio>"
         return esc(f"{fmt_ts(r['開始'])}〜{fmt_ts(r['終了'])}" if c == "区間" else r[c])
 
-    return (f"<h2>{esc(person_id)} の登録した声（{len(rows)}）</h2><p class=lead>照合で比べる相手に使っている声です。"
+    return (f"<h2 id=picked>{esc(person_id)} の登録した声（{len(rows)}）</h2><p class=lead>照合で比べる相手に使っている声です。"
             "違う人の声が入っていたら、その会議の声を声の確認画面で確定し直すと外せます。</p>"
             + table(rows, ["会議", "区間", "音の種類", "声"], show))
 
@@ -810,7 +832,7 @@ def people_page(places: Places, view: View) -> str:
                                          if waiting else empty("声の候補がある会議はありません（話者分離をした会議で、照合が終わると出ます）。"))
     if meeting := view.query.get("v", ""):
         _, data = people_book.review_of(meeting, places.voices)
-        page += (f"<h3>{esc(meeting)} の声</h3><p class=lead>音声を聞いて、その名前の人の声なら「この人の声」、違う人の声や雑音なら「使わない」を選びます。"
+        page += (f"<h3 id=picked>{esc(meeting)} の声</h3><p class=lead>音声を聞いて、その名前の人の声なら「この人の声」、違う人の声や雑音なら「使わない」を選びます。"
                  "音声を1つずつ分けて選びたいときは、声の確認画面（コマンドの voice_review.py）を使ってください。</p>"
                  + review_box(view, voice_items(view, meeting, data), "voices", [("use", "この人の声"), ("skip", "使わない")],
                               [("氏名", "氏名", None), ("音の種類", "音の種類", (LIVE, MIC))], required=True, button="この会議の声を確定", v=meeting))
@@ -880,8 +902,8 @@ def wip(screen: dict) -> str:
 
 
 def render(places: Places, token: str, role: str, screen_id: str, screens=SCREENS, notice: str = "", error: str = "",
-           query: dict | None = None) -> str:
-    """1枚の画面（メニュー・役割の切り替え・中身）を作る。screens はテストで画面の一覧を差し替えるときに使う。"""
+           query: dict | None = None, at: str = "") -> str:
+    """1枚の画面（メニュー・役割の切り替え・中身）を作る。screens はテストで画面の一覧を差し替えるときに使う。at は知らせを出すフォームの id で、空か、そのフォームがなければ画面の一番上に出す（REQ-U36）。"""
     role = role if role in ROLES else USER
     screen = find(role, screen_id, screens)
 
@@ -897,29 +919,39 @@ def render(places: Places, token: str, role: str, screen_id: str, screens=SCREEN
     switch = "<div class=roles>" + "".join(
         f"<span>{esc(name)}</span>" if r == role else f"<a href='{esc(link(r))}'>{esc(name)}</a>" for r, name in ROLES.items()
     ) + "</div>"
-    view = View(token, role, screen["id"], notice, error, query or {})
+    view = View(token, role, screen["id"], *(("", "") if at else (notice, error)), query or {})
     try:
         content = PAGES[screen["id"]](places, view) if screen["id"] in PAGES else wip(screen)
     except ToolError as e:  # 選んだものが開けないときは、選ぶ前の画面に理由を出す
+        at = ""
         view = View(token, role, screen["id"], notice, f"開けませんでした：{e.message}（{e.error_code}）", {})
         content = PAGES[screen["id"]](places, view)
+    if at:
+        box, form = View(notice=notice, error=error).message(), f"<form method=post id={at}>"
+        content = content.replace(form, form + box, 1) if form in content else box + content
     return (f"<!DOCTYPE html><html lang='ja'><meta charset='utf-8'><title>{esc(screen['名前'])}｜議事録叩き作成ツール</title>"
             f"<style>{STYLE}</style><nav><div class=brand>議事録叩き作成ツール</div>{switch}{nav}</nav>"
             f"<main><header><div class=g>{esc(ROLES[role])} ／ {esc(screen['機能群'])}</div><h1>{esc(screen['名前'])}</h1></header>"
-            f"{content}</main></html>")
+            f"{content}</main>{BUSY_JS}</html>")
+
+
+FLASH_MAX = 100  # 取り出されないまま置いておく知らせの数の上限
 
 
 def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
     """この PC の中だけで動く画面のサーバーと、開く URL を返す。URL の合言葉を知らない要求には答えない（REQ-U01）。"""
     token = secrets.token_urlsafe(16)
+    flashes: dict[str, tuple[str, str, str]] = {}  # 保存した後に移る画面で1回だけ出す (知らせ, エラー, フォームの id)（REQ-U36）
 
     class Handler(BaseHTTPRequestHandler):
-        def reply(self, code: int, body: bytes = b"", kind: str = "text/plain; charset=utf-8") -> None:
+        def reply(self, code: int, body: bytes = b"", kind: str = "text/plain; charset=utf-8", location: str = "") -> None:
             self.send_response(code)
             self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("Referrer-Policy", "no-referrer")
+            if location:
+                self.send_header("Location", location)
             self.end_headers()
             self.wfile.write(body)
 
@@ -938,8 +970,9 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
             if path == "/file":
                 return self.word(q)
             role, screen_id = q.get("r", [USER])[0], q.get("p", [""])[0]
-            extra = {k: v[0] for k, v in q.items() if k not in ("t", "r", "p")}
-            self.reply(200, render(places, token, role, screen_id, query=extra).encode(), "text/html; charset=utf-8")
+            extra = {k: v[0] for k, v in q.items() if k not in ("t", "r", "p", "n")}
+            notice, error, at = flashes.pop(q.get("n", [""])[0], ("", "", ""))
+            self.reply(200, render(places, token, role, screen_id, notice=notice, error=error, query=extra, at=at).encode(), "text/html; charset=utf-8")
 
         def upload(self) -> None:
             """新しい会議の録音・テキストを受け取って input/ に置く（REQ-U22）。合言葉は URL で確かめる。"""
@@ -1030,7 +1063,10 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
                 shutil.copyfileobj(f, self.wfile, 1 << 20)
 
         def do_POST(self) -> None:
-            """保存する画面のフォーム。合言葉はフォームの中で確かめる。その役割の、保存する画面でなければ答えない。"""
+            """保存する画面のフォーム。合言葉はフォームの中で確かめる。その役割の、保存する画面でなければ答えない。
+
+            保存した後は、送ったフォームの位置に GET で移す（再読み込みで二重に送らない。REQ-U36）。
+            """
             if self.path.partition("?")[0] == "/upload":
                 return self.upload()
             size = int(self.headers.get("Content-Length") or 0)
@@ -1042,7 +1078,13 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
                 return self.reply(404)
             notice, error = submit(places, screen_id, form)
             keep = {k: form[k] for k in form.get("k", "").split(",") if k in form}
-            self.reply(200, render(places, token, role, screen_id, notice=notice, error=error, query=keep).encode(), "text/html; charset=utf-8")
+            at = form.get("a", "") if re.fullmatch(r"[a-z0-9-]+", form.get("a", "")) else ""
+            number = secrets.token_hex(8)
+            flashes[number] = (notice, error, at)
+            for old in list(flashes)[:-FLASH_MAX]:
+                flashes.pop(old, None)
+            url = "/?" + urlencode({**keep, "t": token, "r": role, "p": screen_id, "n": number})
+            self.reply(303, location=url + (f"#{at}" if at else ""))
 
         def log_message(self, *args) -> None:
             """アクセスの記録は出さない。"""
