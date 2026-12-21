@@ -11,6 +11,7 @@ pyannote の .venv-diar・.venv-diar4 には openpyxl がないので、ここ�
 import re
 import shutil
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 
 from openpyxl import load_workbook
@@ -198,18 +199,35 @@ WINDOW_SEC = 10.0  # pyannote/segmentation-3.0 の窓の長さ
 RANGE_NOTES = {"publish_max_mb": "5MB より大きくできません。上限を大きくするときは、PR で記録者の OK を取ってからコードの範囲を変えてください"}
 
 
-def key_rows(wb, cells: bool = False):
-    """「キー」「設定値」の列があるシートの、設定の項目の行：(シート, 見出し, 行)。cells なら行はセルのまま。"""
-    for ws in wb.worksheets:
-        rows = ws.iter_rows(values_only=not cells)
-        value = (lambda c: c.value) if cells else (lambda c: c)
+@lru_cache(maxsize=8)
+def _read_book(path: Path, _mtime: int, _size: int) -> dict[str, list[tuple]]:
+    wb = load_workbook(path, read_only=True, data_only=True)
+    try:
+        return {ws.title: list(ws.iter_rows(values_only=True)) for ws in wb.worksheets}
+    finally:
+        wb.close()
+
+
+def book_rows(path: Path) -> dict[str, list[tuple]]:
+    """設定の Excel の全部のシート：名前 → 行の値。更新日時と大きさが同じ間は、一度読んだ値を使う（REQ-U37）。返った値は書き換えない。"""
+    stat = path.stat()
+    return _read_book(path, stat.st_mtime_ns, stat.st_size)
+
+
+def key_rows(sheets, value=lambda c: c):
+    """「キー」「設定値」の列があるシートの、設定の項目の行：(シートの名前, 見出し, 行)。
+
+    sheets は (シートの名前, 行の並び) の並び。行がセルのときは、value でセルから値を取り出す。
+    """
+    for name, sheet in sheets:
+        rows = iter(sheet)
         header = [str(value(c)).strip() if value(c) is not None else "" for c in next(rows, [])]
         if "キー" not in header or "設定値" not in header:
             continue
         k = header.index("キー")
         for row in rows:
             if value(row[k]) in DEFAULTS:
-                yield ws, header, row
+                yield name, header, row
 
 
 def load(path: Path = SETTING) -> dict:
@@ -283,13 +301,10 @@ def _sheet_rows(path: Path, sheet: str) -> list[tuple] | None:
     """一覧のシートの2行目からの行（1列目が空の行は除く）。ファイルかシートがなければ None。"""
     if not path.exists():
         return None
-    wb = load_workbook(path, read_only=True, data_only=True)
-    try:
-        if sheet not in wb.sheetnames:
-            return None
-        return [row for row in wb[sheet].iter_rows(min_row=2, values_only=True) if row and str(row[0] or "").strip()]
-    finally:
-        wb.close()
+    sheets = book_rows(path)
+    if sheet not in sheets:
+        return None
+    return [row for row in sheets[sheet][1:] if row and str(row[0] or "").strip()]
 
 
 def diar_models(path: Path = SETTING) -> dict:
@@ -541,12 +556,8 @@ def items(path: Path | None = None) -> list[dict]:
     path = path or SETTING
     if not path.exists():
         return [dict.fromkeys(ITEM_COLUMNS, "") | {"キー": k, "既定値": v} for k, v in DEFAULTS.items()]
-    wb = load_workbook(path, read_only=True, data_only=True)
-    try:
-        return [{"シート": ws.title} | {c: dict(zip(header, row, strict=False)).get(c) for c in ITEM_COLUMNS[1:]}
-                for ws, header, row in key_rows(wb)]
-    finally:
-        wb.close()
+    return [{"シート": name} | {c: dict(zip(header, row, strict=False)).get(c) for c in ITEM_COLUMNS[1:]}
+            for name, header, row in key_rows(book_rows(path).items())]
 
 
 def mails(key: str, values: dict) -> list[str]:
@@ -609,11 +620,13 @@ def save(changes: dict, path: Path | None = None) -> Path | None:
     merged = DEFAULTS | {k: v for k, v in current.items() if v not in (None, "")}
     validate(merged | {k: DEFAULTS[k] if v is None else v for k, v in new.items()}, path)
     wb = load_workbook(path)
-    for _, header, row in key_rows(wb, cells=True):
+    for _, header, row in key_rows(((ws.title, ws.iter_rows()) for ws in wb.worksheets), lambda c: c.value):
         key = row[header.index("キー")].value
         if key in new:
             row[header.index("設定値")].value = new[key]
-    return save_workbook(wb, path, path.parent / OLD)
+    backup = save_workbook(wb, path, path.parent / OLD)
+    _read_book.cache_clear()
+    return backup
 
 
 def save_workbook(wb, path: Path, old: Path) -> Path:

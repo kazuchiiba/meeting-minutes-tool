@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/21 21:50 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.43（2026/12/21。10章に、左のメニューを画面に固定する REQ-U32 を追加（GitHub Issue #121）。REQ-U31 は、作業中のほかの変更が使っているため飛ばした）</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/21 22:49 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.44（2026/12/21。10章に、画面の操作の反応を速くする REQ-U35（押した瞬間の反応）・REQ-U36（選んだ所・保存した所に戻る）・REQ-U37（録音の長さと設定を覚えておく）を追加（GitHub Issue #133）。REQ-U31・U33・U34 は、作業中のほかの変更が使っているため飛ばした）</li>
+<li>前の版：Ver1.43（2026/12/21。10章に、左のメニューを画面に固定する REQ-U32 を追加（GitHub Issue #121）。REQ-U31 は、作業中のほかの変更が使っているため飛ばした）</li>
 <li>前の版：Ver1.42（2026/12/21。10章に、録音ステータス確認から①〜③の処理の記録を開く REQ-U29 を追加（GitHub Issue #123））</li>
 <li>前の版：Ver1.41（2026/12/21。10章に、録音ステータス確認から、できた議事録を議事録の確認の画面で開くリンクの REQ-U30 を追加（GitHub Issue #122））</li>
 <li>前の版：Ver1.40（2026/12/21。10章の REQ-U15・U25 を、「④待ち」なら input/ に元の録音がなくても④を始められるように変更（GitHub Issue #119））</li>
@@ -2225,7 +2226,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </table>
 <p>4つ目の分類 R を設けることは、2026/12/14 に記録者が決めた。</p>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）と、設定と通知先の画面（REQ-U17・U18）と、会議体と保管・決定・課題・TODO の画面の最初の範囲（REQ-U20・U21）と、新しい会議・録音の範囲の編集の画面（REQ-U22・U23）、ホームの説明（REQ-U24）、④を画面から始める仕組み（REQ-U25）と、議事録の確認の画面（REQ-U26）、録音の範囲の編集を先にする変更（REQ-U27）を実装した。2026/12/21 に、録音ステータス確認から議事録の確認へのリンク（REQ-U30）と、①〜③の処理の記録を開く仕組み（REQ-U29）を実装した。2026/12/21 に、左のメニューの固定（REQ-U32）を実装した。2026/12/20 に、用語集と人と声の台帳の画面と、候補を確定する共通の部品（REQ-U09）・論理削除（REQ-U10）を 17章の形で実装した。REQ-U28 は次に作る。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U11・U12・U14・U19 は未実装。REQ-U20・U21 は見る・作る・移すまで。REQ-U13 は通知先の登録だけ実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
+<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）と、設定と通知先の画面（REQ-U17・U18）と、会議体と保管・決定・課題・TODO の画面の最初の範囲（REQ-U20・U21）と、新しい会議・録音の範囲の編集の画面（REQ-U22・U23）、ホームの説明（REQ-U24）、④を画面から始める仕組み（REQ-U25）と、議事録の確認の画面（REQ-U26）、録音の範囲の編集を先にする変更（REQ-U27）を実装した。2026/12/21 に、録音ステータス確認から議事録の確認へのリンク（REQ-U30）と、①〜③の処理の記録を開く仕組み（REQ-U29）を実装した。2026/12/21 に、左のメニューの固定（REQ-U32）を実装した。2026/12/21 に、画面の操作の反応を速くする仕組み（REQ-U35〜U37）を実装した。2026/12/20 に、用語集と人と声の台帳の画面と、候補を確定する共通の部品（REQ-U09）・論理削除（REQ-U10）を 17章の形で実装した。REQ-U28 は次に作る。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U11・U12・U14・U19 は未実装。REQ-U20・U21 は見る・作る・移すまで。REQ-U13 は通知先の登録だけ実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
 <p>ツールの機能を1つのアプリケーションの画面から使えるようにする。機能は今までどおり単独でも（コマンドからも）動き、アプリはそれを呼ぶ入口にする。機能は次の3つの機能群に分ける：議事録を作る機能、会議情報から正しい情報を取り出す機能、ツール全体を正しい状態に維持管理する機能。</p>
 <table>
 <thead>
@@ -2410,6 +2411,21 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>REQ-U32</td>
 <td>どの画面でも、左のメニューは画面の高さに合わせて固定し、右の中身を下にスクロールしても動かさない。メニューの項目が画面の高さに収まらないときは、メニューの中だけでスクロールして全部の項目を選べる。画面の中身・メニューの項目・色と、中身の中で上に貼り付けて見せる部分（議事録の確認の録音の再生の欄）の動きは変えない。2026/12/21 記録者の指示</td>
+<td>2026/12/21</td>
+</tr>
+<tr>
+<td>REQ-U35</td>
+<td>どの画面でも、押した瞬間に反応を返す。(1) ボタンとリンクは、マウスを乗せたときと押したときに見た目が変わる。(2) フォームを送ったら、そのボタンを押せなくして「処理中…」と出し、同じフォームをもう一度送れなくする（二度押しの防止）。ブラウザの「戻る」で戻ったときと、送信を途中で止めたときは、また押せる。(3) 画面を移るときのちらつきを、ブラウザの画面の移り変わりの機能で滑らかにする（対応していないブラウザでは今までどおり。動きを減らす設定の PC では使わない）。ページの一部だけを書き換える作りには変えない。2026/12/21 記録者の OK（GitHub Issue #133）</td>
+<td>2026/12/21</td>
+</tr>
+<tr>
+<td>REQ-U36</td>
+<td>一覧で録音・会議などを選んだら、選んだ中身（会議情報など）の位置まで進めた状態で開く。開いているものをもう一度選んだときも、最新の状態に読み直す。保存などのフォームを送った後は、そのフォームの位置に戻し、結果の知らせ・エラーをそのフォームの中に出す（そのフォームがなくなったときは、画面の一番上に出す）。送った後に再読み込みしても、もう一度送らない。知らせとエラーは1回だけ出し、文を URL に入れない。合言葉が違う・保存しない画面への送信は、今までどおり 404 で何も書かない。2026/12/21 記録者の OK（GitHub Issue #133）</td>
+<td>2026/12/21</td>
+</tr>
+<tr>
+<td>REQ-U37</td>
+<td>画面を開くたびに同じファイルを読み直さない。録音の長さと開始日時は、ファイルの場所・更新日時・大きさが同じ間は、一度調べた値を使う（読めなかった録音は覚えず、次も調べる）。設定の Excel は、1回の表示で開くのを1度までにし、更新日時と大きさが同じ間は読んだ値を使う。録音や設定が変わったら読み直し、画面で保存した直後にも、Excel で直接変えた後にも、古い値を出さない。覚えておくのはプログラムが動いている間だけで、ファイルには残さない。2026/12/21 記録者の OK（GitHub Issue #133）</td>
 <td>2026/12/21</td>
 </tr>
 <tr>
@@ -5421,9 +5437,9 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details><details id="spec-統合アプリケーション" class="doc"><summary>仕様書：統合アプリケーション</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-U01〜U08・U15〜U18・U20・U21（見る・作る・移すまで）・U22〜U25・U29・U30・U32、REQ-U13 のうち通知先の登録（<a href="#requirements">要件定義書</a> 10章）。REQ-U09〜U12・U14・U19 は未実装（画面ができたときにこの仕様書に足す）</li>
+<li>満たす要件：REQ-U01〜U08・U15〜U18・U20・U21（見る・作る・移すまで）・U22〜U25・U29・U30・U32・U35〜U37、REQ-U13 のうち通知先の登録（<a href="#requirements">要件定義書</a> 10章）。REQ-U09〜U12・U14・U19 は未実装（画面ができたときにこの仕様書に足す）</li>
 <li>対象のコード：<code>src/app.py</code>（画面のサーバーとコマンド）、<code>src/app_screens.py</code>（画面の一覧）、<code>src/archive.py</code> の <code>meeting_list</code>（ホームの会議の一覧）、<code>src/run_status.py</code> の <code>overview</code>（録音ステータス確認）、<code>src/records.py</code>（処理の記録と精度、①〜③の処理の記録）、<code>src/setting.py</code> の <code>items</code>・<code>validate</code>・<code>save</code>（設定と通知先）、<code>src/new_meeting.py</code>（新しい会議と録音の範囲）、<code>src/minutes_check.py</code>（議事録の確認）、<code>src/archive.py</code> の <code>body_list</code>・<code>new_body</code>・<code>move</code>・<code>decision_list</code>（会議体と保管、決定・課題・TODO）</li>
-<li>テスト：T-U01〜T-U46・T-U51・T-U52（<a href="#tests">テスト指示書</a> 10章）、テストコード <code>tests/test_app.py</code></li>
+<li>テスト：T-U01〜T-U46・T-U51・T-U52・T-U56〜T-U63（<a href="#tests">テスト指示書</a> 10章）、テストコード <code>tests/test_app.py</code></li>
 </ul>
 <h2>作り</h2>
 <pre><code>画面（ブラウザ）──┐
@@ -5446,6 +5462,28 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <h2>左のメニューの固定（REQ-U32）</h2>
 <p>全部の画面に共通の見た目の指定（<code>app.STYLE</code>）の <code>nav</code> で行う。スクロールするのは今までどおりページ全体で、メニューだけを画面の上端に貼り付ける（<code>position:sticky;top:0</code>、高さ <code>100vh</code>）。項目が高さに収まらないときは、メニューの中だけがスクロールする（<code>overflow-y:auto</code>）。</p>
 <p>中身（<code>main</code>）を別のスクロールの枠にはしない。ページ全体のスクロールのままなので、議事録の確認の録音の再生の欄（<code>position:sticky</code>）の動きは変わらない。<code>body</code> に <code>overflow</code> を付けると貼り付けが効かなくなることがあるので、付けない。</p>
+<h2>押した瞬間の反応（REQ-U35）</h2>
+<p>全部の画面に共通の見た目の指定（<code>app.STYLE</code>）と、<code>app.render</code> が全部の画面の最後に入れる短い JavaScript（<code>app.BUSY_JS</code>）で行う。</p>
+<ul>
+<li>ボタン・リンク・タイル・メニューに <code>:hover</code> と <code>:active</code> の見た目を付ける。</li>
+<li>フォームの <code>submit</code> を受けたら、押したボタンの文字を「処理中…」に変えて押せなくする（フォームの送信のボタンは1つなので、Enter でも送れなくなる）。画面がブラウザの記憶から戻ったとき（<code>pageshow</code> の <code>persisted</code>）と、送信を途中で止めたとき（<code>navigation</code> の <code>navigateerror</code>。対応していないブラウザでは、画面を読み直すまで押せない）は、元に戻す。JavaScript が動かなくても、フォームは今までどおり送れる。</li>
+<li><code>@view-transition{navigation:auto}</code> で、画面を移るときに前と次の画面を 0.12 秒で重ねて入れ替える。<code>prefers-reduced-motion</code> のときは使わない。</li>
+</ul>
+<h2>選んだ所・保存した所に戻る（REQ-U36）</h2>
+<ul>
+<li>選ぶリンク（<code>View.pick</code>）は、URL の後ろに <code>#picked</code> を付ける。選んだ中身の見出し（録音ステータス確認では記録の枠の見出し）に <code>id=picked</code> を付けておき、ブラウザがそこまで進める。録音を置いた直後（<code>UPLOAD_JS</code>）と、ほかの画面から選んだ状態で開くリンク（議事録の確認で見る、録音の範囲の編集で決める、新しい会議）も同じ。</li>
+<li>開いているものをもう一度選んだときは、URL が同じで位置が動くだけになるので、<code>app.BUSY_JS</code> が、知らせのない番号（<code>n=0</code>）を付けた URL に移して読み直す（処理中の録音の最新の状態を見られるように）。</li>
+<li>保存のフォーム（<code>View.form</code> の POST）は、<code>id</code>（<code>form-&lt;op&gt;</code>。<code>op</code> がなければ <code>form-save</code>。1つの画面に同じ <code>op</code> のフォームが並ぶ録音ステータス確認の④と、入れ替わりで出る「使わないにする」「使うに戻す」は、呼ぶ側が決める）を持ち、同じ値を <code>a</code> で送る。</li>
+<li><code>POST /</code> は、保存した後に 303 で <code>GET /?t=&amp;r=&amp;p=&amp;&lt;残す値&gt;&amp;n=&lt;番号&gt;#&lt;フォームの id&gt;</code> へ移す。知らせ・エラーの文はサーバーのメモリに <code>n</code> の番号で置き、GET で1回だけ取り出す（取り出したら消える。取り出されないまま 100 件を超えたら古いものから消す）。文には録音の名前などが入ることがあるので、URL には入れない。再読み込みすると、知らせのない同じ画面になる。</li>
+<li>知らせは、<code>a</code> のフォームが画面にあればその中の一番上、なければ画面の一番上に出す。どちらに出すかは <code>app.render</code> だけが決める。</li>
+<li>404 にする条件は今までどおりで、303 の前に確かめる。</li>
+</ul>
+<h2>覚えておく値（REQ-U37）</h2>
+<p>どちらも Python の <code>functools.lru_cache</code> で、鍵はファイルの場所・更新日時（ナノ秒）・大きさ。ファイルが変わると鍵が変わるので、読み直す。プログラムが終わると消える。</p>
+<ul>
+<li>録音の長さと開始日時：<code>meeting_info.probe</code>。読めなかった録音・PyAV がない環境は覚えない。</li>
+<li>設定の Excel：<code>setting.book_rows</code> が、全部のシートを1回で読む。設定の項目（<code>items</code>）・モデル一覧・話者分離モデル一覧は、どれもこれを使う。<code>setting.save</code> は、書いた後に覚えた値を消す。保存のために開く Excel は、これとは別に毎回開く。</li>
+</ul>
 <h2>URL</h2>
 <table>
 <thead>
@@ -5476,8 +5514,12 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>決定・課題・TODO の絞り込み</td>
 </tr>
 <tr>
-<td><code>POST /</code>（フォームに <code>t</code>・<code>r</code>・<code>p</code>。会議体と保管は <code>op</code> も）</td>
-<td>保存する画面（<code>app.ACTIONS</code> にある画面）の保存。合言葉が違う・その役割の画面でない・保存しない画面なら 404 で、何も書かない</td>
+<td><code>…&amp;n=&lt;番号&gt;</code></td>
+<td>保存した後に移ってくる URL。その番号の知らせ・エラーを1回だけ出す（REQ-U36）</td>
+</tr>
+<tr>
+<td><code>POST /</code>（フォームに <code>t</code>・<code>r</code>・<code>p</code>・<code>a</code>。会議体と保管は <code>op</code> も）</td>
+<td>保存する画面（<code>app.ACTIONS</code> にある画面）の保存。終わったら 303 で上の URL に移す。合言葉が違う・その役割の画面でない・保存しない画面なら 404 で、何も書かない</td>
 </tr>
 </tbody>
 </table>
@@ -6119,7 +6161,8 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.42（2026/12/21。10章に、左のメニューの固定の T-U51・T-U52 を追加（GitHub Issue #121）。T-U47〜T-U50 は、作業中のほかの変更のために空けた）</li>
+<li>版数：Ver1.43（2026/12/21。10章に、画面の操作の反応を速くする T-U56〜T-U63 を追加（GitHub Issue #133）。T-U53〜T-U55 は、作業中のほかの変更のために空けた）</li>
+<li>前の版：Ver1.42（2026/12/21。10章に、左のメニューの固定の T-U51・T-U52 を追加（GitHub Issue #121）。T-U47〜T-U50 は、作業中のほかの変更のために空けた）</li>
 <li>前の版：Ver1.41（2026/12/21。10章に、録音ステータス確認から①〜③の処理の記録を開く T-U43〜T-U45 を追加（GitHub Issue #123））</li>
 <li>前の版：Ver1.40（2026/12/21。10章に、録音ステータス確認から議事録の確認へのリンクの T-U46 を追加（GitHub Issue #122））</li>
 <li>前の版：Ver1.39（2026/12/21。10章の T-U41 を、「④待ち」の行すべてに④を始めるボタンが出る形に変え、input/ に録音がないときに④を始める T-U42 を追加（GitHub Issue #119））</li>
@@ -7639,7 +7682,7 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tbody>
 </table>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46・T-U51）。REQ-U11・U12・U19 と、REQ-U13 のポップアップとメールの送信は未実装のため、できたときにテスト項目を足す。REQ-U09・U10（候補の確定の共通の部品と論理削除）は 17章の T-G01〜T-G11 で確かめる。設定を変えるテストは、一時フォルダに写した <code>setting.xlsx</code> を使い、リポジトリの <code>setting/setting.xlsx</code> は変えない。</p>
+<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46・T-U51・T-U56〜T-U61）。REQ-U11・U12・U19 と、REQ-U13 のポップアップとメールの送信は未実装のため、できたときにテスト項目を足す。REQ-U09・U10（候補の確定の共通の部品と論理削除）は 17章の T-G01〜T-G11 で確かめる。設定を変えるテストは、一時フォルダに写した <code>setting.xlsx</code> を使い、リポジトリの <code>setting/setting.xlsx</code> は変えない。</p>
 <table>
 <thead>
 <tr>
@@ -7986,6 +8029,62 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>Agent</td>
 <td>仮のデータで画面のサーバーを起動し、ブラウザで、中身が画面より長い画面（人と声の台帳、録音のある議事録の確認）を一番下までスクロールする。画面の高さをメニューの項目が収まらない高さに縮めて、メニューの中をスクロールする</td>
 <td>中身を一番下までスクロールしても、メニューの位置が変わらず、全部の項目が見える。議事録の確認の録音の再生の欄は、変更前と同じ動きをする。高さを縮めたときは、メニューの中だけがスクロールし、最後の項目まで選べる</td>
+</tr>
+<tr>
+<td>T-U56</td>
+<td>REQ-U35</td>
+<td>自動</td>
+<td>ユーザーと管理者の、メニューにあるすべての画面を作り、見た目の指定（CSS）と画面の最後の JavaScript を読む</td>
+<td>どの画面にも、ボタンとリンクの <code>:hover</code>・<code>:active</code> の指定、押せないボタンの見た目、<code>@view-transition</code> の指定（動きを減らす設定では <code>none</code>）、送信を受けて「処理中…」にする JavaScript が1つずつある</td>
+</tr>
+<tr>
+<td>T-U57</td>
+<td>REQ-U36</td>
+<td>自動</td>
+<td>新しい会議・録音の範囲の編集・議事録の確認・会議体と保管・録音ステータス確認・用語集・人と声の台帳で、一覧の選ぶリンクを読み、その先を開く</td>
+<td>選ぶリンクの後ろに <code>#picked</code> が付き、開いた画面に <code>id=picked</code> がちょうど1つある。選んでいない画面と、ないものを選んだ画面には <code>id=picked</code> がない（会議体と保管は、名前だけの見出しと「会議はありません」を出すので除く）</td>
+</tr>
+<tr>
+<td>T-U58</td>
+<td>REQ-U36・U07</td>
+<td>自動</td>
+<td>通知先を、正しい値・外れた値で保存し、移る前の答え（303）と移った先を読む。移った先をもう一度開く。名前に <code>&lt;b&gt;</code> と <code>&amp;</code> を入れた会議体を作る。知らせを取り出さずに 101 回保存する</td>
+<td>答えは 303 で、行き先は同じ画面・同じフォームの位置。知らせ・エラーの文は URL に入らず、送ったフォームの中に1回だけ出て、記号は文字のまま出る。もう一度開くと出ず、何も書かれない。置いておく知らせは 100 件を超えない</td>
+</tr>
+<tr>
+<td>T-U59</td>
+<td>REQ-U36・U01</td>
+<td>自動</td>
+<td>選んだ録音の会議情報を保存する。送った後になくなるフォーム（④待ちの行の④）を送る。フォームの位置に <code>"&gt;&lt;script&gt;</code> を入れて送る。合言葉が違う・保存しない画面・役割の違う画面に送る</td>
+<td>保存の後も同じ録音を選んだままになる。フォームがなくなったときは、知らせが画面の一番上に出る。おかしな位置は使わない。合言葉などが違うときは 404 で、何も書かれない</td>
+</tr>
+<tr>
+<td>T-U60</td>
+<td>REQ-U37</td>
+<td>自動</td>
+<td>録音の長さを同じファイルで2回調べる。ファイルを長さの違う録音に置き換える。更新日時だけを変える。読めない録音を2回調べる。新しい会議の一覧を2回開く</td>
+<td>同じ間は、録音を開くのは1回。置き換え・更新日時の変化の後は新しい長さになる。読めない録音は毎回調べる。一覧の2回目は録音を1本も開かない</td>
+</tr>
+<tr>
+<td>T-U61</td>
+<td>REQ-U37・U17</td>
+<td>自動</td>
+<td>設定・通知先・新しい会議（録音を選ぶ）・録音ステータス確認を開き、設定の Excel を開いた回数を数える。画面から保存した直後と、Excel を別のプログラムで書き換えた後に、設定を読む。返った一覧を書き換えてからもう一度読む</td>
+<td>どの画面も1回の表示で開くのは1度まで。同じ間は開き直さない。保存・書き換えの直後に新しい値が出る。返った一覧を書き換えても、次に読む値は変わらない</td>
+</tr>
+<tr>
+<td>T-U62</td>
+<td>REQ-U35・U36</td>
+<td>Agent</td>
+<td>仮のデータで画面のサーバーを起動し、ブラウザで、(1) 一覧の録音を選ぶ、(2) 時間のかかる送信のボタンを続けて2回押す、(3) 保存した後に再読み込みする、(4) 開いている録音をもう一度選ぶ、(5) 送信を途中で止める</td>
+<td>(1) 選んだ中身の見出しが画面の中に見える。(2) 押した直後にボタンが「処理中…」になって押せず、送信は1回だけ。(3) もう一度送るかを聞かれず、フォームの位置が見えたままになる。(4) 画面が読み直され、選んだ中身の位置が見える。(5) ボタンの文字が元に戻り、また押せる</td>
+</tr>
+<tr>
+<td>T-U63</td>
+<td>REQ-U35〜U37</td>
+<td>人</td>
+<td>記録者が自分の PC で、メニュー・一覧・保存のボタンをひととおり押す</td>
+<td>押した瞬間に反応があり、選んだ後・保存した後にスクロールし直さなくてよい</td>
 </tr>
 </tbody>
 </table>

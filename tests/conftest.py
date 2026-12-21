@@ -28,3 +28,12 @@ STUBS = {"faster_whisper": {"WhisperModel": object, "__version__": "stub"}, "av"
 for _name, _attrs in STUBS.items():
     if _name not in sys.modules and importlib.util.find_spec(_name) is None:
         sys.modules[_name] = types.SimpleNamespace(**_attrs)
+
+
+@pytest.fixture
+def av():
+    """PyAV。ない環境（上の空のモジュールを含む）では飛ばす。"""
+    module = pytest.importorskip("av")
+    if not hasattr(module, "open"):
+        pytest.skip("PyAV がない環境")
+    return module
