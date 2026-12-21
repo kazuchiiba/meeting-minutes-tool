@@ -218,6 +218,7 @@ def home(places: Places, view: View) -> str:
 
 
 NO_RECORDS = "処理の記録がある録音はありません。"
+MINUTES_COLUMN = "議事録"  # 録音ステータス確認の画面だけの列（コマンドの一覧には出さない）
 
 
 def run_status_page(places: Places, view: View) -> str:
@@ -230,6 +231,8 @@ def run_status_page(places: Places, view: View) -> str:
     models = model_select()  # 設定を開くのは1回だけ
 
     def show(r: dict, c: str) -> str:
+        if c == MINUTES_COLUMN:  # 叩きがあれば、状態によらず議事録の確認で開く（REQ-U30）
+            return minutes_link(view, r["録音"]) if has_draft(r["録音"], places.minutes) else ""
         if c == "④":  # ④待ちの行から、その場で④だけを始める。input/ に録音がなくてもよい（REQ-U15・U25）
             name = files.get(r["録音"], f"{r['録音']}.m4a")
             return view.form(models, "④を始める", op="minutes", f=name) if r["状態"] == MINUTES_WAITING else ""
@@ -237,8 +240,8 @@ def run_status_page(places: Places, view: View) -> str:
 
     return (view.message() + cards([(state, sum(r["状態"] == state for r in rows)) for state in OVERVIEW_STATES])
             + "<p class=lead>止まった録音は、同じ録音をもう一度始めると続きから行います。「④待ち」の録音は、モデルを選んでその場で④を始められます。"
-            "残り時間と順番待ちは、これから足します。</p>"
-            + table(rows, [*OVERVIEW_COLUMNS, "④"], show))
+            "議事録の叩きができた録音は、「議事録の確認で見る」から開けます。残り時間と順番待ちは、これから足します。</p>"
+            + table(rows, [*OVERVIEW_COLUMNS, MINUTES_COLUMN, "④"], show))
 
 
 def model_select() -> str:
@@ -257,6 +260,20 @@ def started_minutes(path: Path, model: str, places: Places) -> str:
     """④だけを始める（新しい会議の「④だけ」と録音ステータス確認のボタン。REQ-U25）。"""
     log = write_minutes(path, model, places.transcripts, places.logs)
     return f"④を始めました。終わると {places.minutes.name}/{path.stem}/ に Word ができます（ログ：{log.parent.name}/{log.name}）。"
+
+
+def has_draft(name: str, minutes: Path) -> bool:
+    """議事録の確認の画面で開ける叩きがあるか。"""
+    try:
+        find_draft(name, minutes)
+    except ToolError:
+        return False
+    return True
+
+
+def minutes_link(view: View, name: str) -> str:
+    """議事録の確認の画面で、その会議を選んだ状態で開くリンク（録音ステータス確認と新しい会議）。"""
+    return f"<a href='{esc(View(view.token, view.role, 'minutes').href(m=name))}'>議事録の確認で見る</a>"
 
 
 def records_page(places: Places, view: View) -> str:
@@ -449,8 +466,7 @@ def new_meeting_page(places: Places, view: View) -> str:
         state = f"前回の④：{esc(job['model'])}、{esc(job['start'])} に開始（ログ：logs/{esc(job['log'])}）。"
     word = latest_word(places.minutes / path.stem) if (places.minutes / path.stem).is_dir() else None
     if word:
-        done = (f"できた叩き：{esc(places.minutes.name)}/{esc(path.stem)}/{esc(word.name)}"
-                f"（<a href='{esc(View(view.token, view.role, 'minutes').href(m=path.stem))}'>議事録の確認で見る</a>）")
+        done = f"できた叩き：{esc(places.minutes.name)}/{esc(path.stem)}/{esc(word.name)}（{minutes_link(view, path.stem)}）"
     only4 = minutes_ready(path, status_of(path, places.transcripts))
     scopes = ""
     for v, text in SCOPES.items():
