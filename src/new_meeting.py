@@ -10,9 +10,10 @@ Claude Code は④の入口（run-minutes）から起動し、入口が終わる
     .venv/Scripts/python src/new_meeting.py list                 # input/ の録音・テキストの一覧
     .venv/Scripts/python src/new_meeting.py estimate <ファイル名>  # 見込みの処理時間
     .venv/Scripts/python src/new_meeting.py range <ファイル名> 4:40 1:02:30   # 会議の開始・終了の位置を会議情報に書く（"" で空欄）
-    .venv/Scripts/python src/new_meeting.py start <ファイル名>     # ①〜③を始める（終わるのを待たない）
-    .venv/Scripts/python src/new_meeting.py minutes <ファイル名> sonnet   # ④〜Word を、選んだモデルで始める（終わるのを待たない）
-    （run-minutes <ファイル名> <モデル> は、minutes が裏で動かす④の入口。人は打たない）
+    .venv/Scripts/python src/new_meeting.py start <ファイル名> sonnet     # ①〜④を、選んだモデルで続けて行う（終わるのを待たない）
+    .venv/Scripts/python src/new_meeting.py start <ファイル名>     # ①〜③で止める（終わるのを待たない）
+    .venv/Scripts/python src/new_meeting.py minutes <ファイル名> sonnet   # ④〜Word だけを、選んだモデルで始める（終わるのを待たない）
+    （run-all・run-minutes <ファイル名> <モデル> は、start・minutes が裏で動かす入口。人は打たない）
 """
 
 import os
@@ -22,9 +23,10 @@ import subprocess
 import sys
 import threading
 import time
+from contextlib import nullcontext
 from pathlib import Path
 
-from errors import ToolError, code_of_exit, failure
+from errors import ToolError, code_of, code_of_exit, failure
 from meeting_info import FIELDS, audio_seconds, info_path, parse, position, template
 from paths import AUDIO_EXT, INPUT, LOGS, MINUTES, ROOT, TEXT_EXT, TRANSCRIPTS
 from run_status import (
@@ -38,6 +40,7 @@ from run_status import (
     newest_word,
     now,
     overview,
+    process_id,
     read_or_empty,
     ready_for_minutes,
     started_at,
@@ -67,14 +70,20 @@ def find(name: str, input_dir: Path | None = None) -> Path:
     return path
 
 
+def input_files(input_dir: Path | None = None) -> list[Path]:
+    """input/ の録音・テキスト（名前の順）。"""
+    input_dir = input_dir or INPUT
+    return sorted(p for p in input_dir.iterdir() if is_input(p)) if input_dir.is_dir() else []
+
+
 def inputs(input_dir: Path | None = None, transcripts: Path | None = None, minutes: Path | None = None) -> list[dict]:
     """input/ の録音・テキストの一覧（名前の順）。処理の状態は録音ステータス確認と同じ（REQ-U22）。"""
-    input_dir = input_dir or INPUT
-    if not input_dir.is_dir():
+    files = input_files(input_dir)
+    if not files:
         return []
     states = {r["録音"]: r["状態"] for r in overview(transcripts or TRANSCRIPTS, minutes or MINUTES)}
     rows = []
-    for path in sorted(p for p in input_dir.iterdir() if is_input(p)):
+    for path in files:
         info = read_info(path)
         seconds = audio_seconds(path) if kind_of(path) == "録音" else None
         rows.append({"ファイル": path.name, "種類": kind_of(path), "長さ（分）": f"{seconds / 60:.0f}" if seconds else "",
@@ -177,16 +186,60 @@ def spawn(command: list[str], log: Path) -> subprocess.Popen:
                                     env=os.environ | {"PYTHONUTF8": "1"}, creationflags=flags, start_new_session=os.name != "nt")
 
 
-def start(path: Path, transcripts: Path | None = None, logs: Path | None = None) -> Path:
-    """①〜③の一括実行を始める。終わるのは待たない。ほかの録音を処理中なら始めない（REQ-U22・U12）。返すのはログ。"""
+def start(path: Path, transcripts: Path | None = None, logs: Path | None = None, model: str | None = None) -> Path:
+    """①〜③の一括実行を始める。model があれば、①〜③が済んだら続けて④をそのモデルで行う（REQ-U22）。
+
+    終わるのは待たない。ほかの録音を処理中なら始めない（REQ-U22・U12）。①〜④は、選べないモデル・Claude Code がないときも始めない。返すのはログ。
+    """
     running = busy(transcripts)
+    if (status := status_of(path, transcripts)) and status.running():
+        raise ToolError("R103", "この録音は今も処理中です（④を含む）。終わってから始めてください")
     if running:
         raise ToolError("R103", f"ほかの録音（{'、'.join(running)}）を処理中です。PC の負荷を抑えるため、終わってから始めてください")
     if not info_path(path).exists():
         raise ToolError("U201", "会議情報がありません。先に会議情報を入れて保存してください")
+    if model:
+        claude_command(path, model_call(model))  # ①〜③の後で止まらないよう、始める前に確かめる
     log = (logs or LOGS) / f"{path.stem}.pipeline.log"
-    spawn([sys.executable, str(ROOT / "src" / "run_pipeline.py"), str(path)], log)
+    spawn(entry_command("run-all", path, model) if model else pipeline_command(path), log)
     return log
+
+
+def pipeline_command(path: Path) -> list[str]:
+    return [sys.executable, str(ROOT / "src" / "run_pipeline.py"), str(path)]
+
+
+def entry_command(verb: str, path: Path, model: str) -> list[str]:
+    """裏で動かす④の入口（run-all・run-minutes）のコマンド。"""
+    return [sys.executable, str(ROOT / "src" / "new_meeting.py"), verb, path.name, model]
+
+
+def minutes_log(path: Path, logs: Path | None = None) -> Path:
+    """④のログ（logs/<名前>.minutes.log）。"""
+    return (logs or LOGS) / f"{path.stem}.minutes.log"
+
+
+def minutes_ready(path: Path, status: RunStatus | None) -> bool:
+    """④を始めてよいか：テキストはいつでも、録音は①〜③が済んで何も処理中でないとき（REQ-U25）。"""
+    return kind_of(path) != "録音" or (status is not None and ready_for_minutes(status))
+
+
+NOT_READY = "①〜③がまだ済んでいません。録音ステータス確認で「④待ち」になってから始めてください"
+
+
+def run_all(path: Path, model: str, transcripts: Path | None = None, minutes: Path | None = None, logs: Path | None = None) -> dict | None:
+    """①〜④の入口：①〜③の一括実行を終わるまで待ち、済んだら続けて④を行う（REQ-U22）。返すのは④の失敗の理由（済なら None）。
+
+    一括実行が失敗した・①〜③が済んでいないときは④を始めず、一括実行の記録のコードで止める。
+    """
+    returncode = subprocess.run(pipeline_command(path), cwd=ROOT, stdin=subprocess.DEVNULL, check=False).returncode
+    status = status_of(path, transcripts)
+    if returncode or not minutes_ready(path, status):
+        error = (status.pipeline_run().get("error") if status else None) or {}
+        raise ToolError(error.get("code", "A101"), f"①〜③が済まなかったので、④は始めません（{error.get('message', f'終了コード {returncode}')}）")
+    log = minutes_log(path, logs)
+    print(f"①〜③が済んだので、④を始めます（ログ：logs/{log.name}）", flush=True)
+    return run_minutes(path, model, transcripts, minutes, log)
 
 
 # 裏で動く Claude Code に許す操作（議事録作成スキルが使うものだけ。ほかの操作は確認が出せないので止まる）
@@ -229,25 +282,26 @@ def write_minutes(path: Path, model: str, transcripts: Path | None = None, logs:
     ①〜③が済んでいない・何かを処理中・選べないモデル・Claude Code がないときは始めない。
     Claude Code は④の入口（run_minutes）が起動し、終わり・失敗を処理の記録に残す（REQ-R22）。
     """
-    if kind_of(path) == "録音":
-        status = status_of(path, transcripts)
-        if status is None:
-            raise ToolError("A102", "処理の記録を読めません。録音ステータス確認で「記録を読めない」になっていれば、①〜③を始め直してください")
-        if not ready_for_minutes(status):
-            raise ToolError("A102", "①〜③がまだ済んでいません。録音ステータス確認で「④待ち」になってから始めてください")
+    status = status_of(path, transcripts)
+    if kind_of(path) == "録音" and status is None:
+        raise ToolError("A102", "処理の記録を読めません。録音ステータス確認で「記録を読めない」になっていれば、①〜③を始め直してください")
+    if not minutes_ready(path, status):
+        raise ToolError("A102", NOT_READY)
     running = busy(transcripts)
     if running or alive(minutes_job(path, transcripts).get("process")):
         raise ToolError("R103", f"処理中のものがあります（{'、'.join(running) or path.stem + ' の④'}）。終わってから始めてください")
+    claude_command(path, model_call(model))  # 選べないモデル・Claude Code がなければ、ここで止める
+    log = minutes_log(path, logs)
+    spawn(entry_command("run-minutes", path, model), log)
+    return log
+
+
+def model_call(model: str) -> str:
+    """④に選べるモデルの呼び出し名。選べなければ止める。"""
     calls = dict(claude_models())
     if model not in calls:
         raise ToolError("S103", f"モデル「{model}」は選べません（{' / '.join(calls) or 'なし'}）。設定の「モデル一覧」を確かめてください")
-    claude_command(path, calls[model])  # Claude Code がなければ、ここで止める
-    log = (logs or LOGS) / f"{path.stem}.minutes.log"
-    proc = spawn([sys.executable, str(ROOT / "src" / "new_meeting.py"), "run-minutes", path.name, model], log)
-    job = job_path(path, transcripts)
-    job.parent.mkdir(parents=True, exist_ok=True)
-    write_json(job, {"model": model, "start": now(), "log": log.name, "process": {"pid": proc.pid, "started": started_at(proc.pid)}})
-    return log
+    return calls[model]
 
 
 def claude_command(path: Path, call: str) -> list[str]:
@@ -259,7 +313,8 @@ def claude_command(path: Path, call: str) -> list[str]:
             "--permission-mode", "acceptEdits", "--allowedTools", *MINUTES_TOOLS]
 
 
-def run_minutes(path: Path, model: str, transcripts: Path | None = None, minutes: Path | None = None) -> dict | None:
+def run_minutes(path: Path, model: str, transcripts: Path | None = None, minutes: Path | None = None,
+                log: Path | None = None) -> dict | None:
     """④の入口：処理の記録に④の工程を足し、Claude Code を起動して終わるまで待ち、終わり・失敗を記録する（REQ-R22）。
 
     済んでいる①〜③は、前の記録を写して「前の結果を使う」にする。Word ができて 0 で終われば済。返すのは失敗の理由（済なら None）。
@@ -267,23 +322,25 @@ def run_minutes(path: Path, model: str, transcripts: Path | None = None, minutes
     status = RunStatus(record_stem(path, transcripts))
     if status.running():
         raise ToolError("R103")
+    if not minutes_ready(path, status):
+        raise ToolError("A102", NOT_READY)
     status.path.parent.mkdir(parents=True, exist_ok=True)
-    status.close_stopped()
+    status.close_stopped(minutes or MINUTES)
     record = {"step": MINUTES_STEP, "state": RUNNING, "start": now(), "settings": {"モデル": model}}
     before = [{**s, "reused": True} for s in status.steps() if s["step"] != MINUTES_STEP]
     status.start(MINUTES_RUN, [*before, record])
+    write_json(job_path(path, transcripts), {"model": model, "start": record["start"], "log": minutes_log(path).name, "process": process_id()})
     folder = (minutes or MINUTES) / path.stem
     since = time.time()
     try:
-        call = dict(claude_models()).get(model)
-        if not call:
-            raise ToolError("S103", f"モデル「{model}」は選べません。設定の「モデル一覧」を確かめてください")
-        claude = subprocess.Popen(claude_command(path, call), cwd=ROOT, stdin=subprocess.DEVNULL)
+        with log.open("a", encoding="utf-8") if log else nullcontext() as out:  # log がなければ、入口の出力のまま
+            claude = subprocess.Popen(claude_command(path, model_call(model)), cwd=ROOT, stdin=subprocess.DEVNULL,
+                                      stdout=out, stderr=subprocess.STDOUT if out else None)
         status.runs[-1]["child"] = {"pid": claude.pid, "started": started_at(claude.pid)}  # 入口が止まっても、動いている間は処理中
         status.save()
         returncode = claude.wait()
         error = (failure(code_of_exit(returncode), f"④の Claude Code が終了コード {returncode} で終わりました。"
-                         f"ログ（logs/{path.stem}.minutes.log）を見てください") if returncode
+                         f"ログ（logs/{minutes_log(path).name}）を見てください") if returncode
                  else failure("A101", f"④の Claude Code は終わりましたが、{folder.parent.name}/{path.stem}/ に Word ができていません。"
                               "ログを見てください") if newest_word(folder) <= since else None)
     except ToolError as e:
@@ -292,6 +349,8 @@ def run_minutes(path: Path, model: str, transcripts: Path | None = None, minutes
         error = failure("R102", "記録者が④を止めました。もう一度④を始めると、④からやり直します")
     except OSError as e:
         error = failure("A101", f"④の Claude Code を起動できませんでした：{e}")
+    except Exception as e:  # noqa: BLE001  想定外でも、④を「処理中」のまま残さない
+        error = failure(code_of(e), f"④で想定外の誤りが起きました：{type(e).__name__}: {e}")
     record.update(state=FAILED if error else DONE, end=now(), **(error or {}))
     status.finish(error)
     return error
@@ -315,10 +374,15 @@ def main() -> None:  # 出力の文字コードは、入り口の step_main が�
         if error := run_minutes(find(args[1]), args[2]):
             raise ToolError(error["code"], error["message"])
         print("④が済みました", flush=True)
-    elif args[:1] == ["start"] and len(args) == 2:
-        print(f"始めました（ログ：logs/{start(find(args[1])).name}）。状態は run_status.py --all で見られます")
+    elif args[:1] == ["run-all"] and len(args) == 3:
+        if error := run_all(find(args[1]), args[2]):
+            raise ToolError(error["code"], error["message"])
+        print("①〜④が済みました", flush=True)
+    elif args[:1] == ["start"] and len(args) in (2, 3):
+        log = start(find(args[1]), model=args[2] if len(args) == 3 else None)
+        print(f"始めました（ログ：logs/{log.name}）。状態は run_status.py --all で見られます")
     else:
-        raise ToolError("U101", "使い方：new_meeting.py list | estimate <ファイル名> | range <ファイル名> <開始> <終了> | start <ファイル名> | minutes <ファイル名> <モデル>")
+        raise ToolError("U101", "使い方：new_meeting.py list | estimate <ファイル名> | range <ファイル名> <開始> <終了> | start <ファイル名> [<モデル>] | minutes <ファイル名> <モデル>")
 
 
 if __name__ == "__main__":

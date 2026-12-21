@@ -63,13 +63,16 @@ from new_meeting import (
     INPUT_COLUMNS,
     claude_models,
     estimate_of,
+    input_files,
     inputs,
     kind_of,
     minutes_job,
+    minutes_ready,
     read_info,
     save_upload,
     set_range,
     start,
+    status_of,
     write_info,
     write_minutes,
 )
@@ -78,7 +81,13 @@ from paths import GLOSSARY, INPUT, LOGS, MINUTES, TRANSCRIPTS
 from patterns import DEFINITIONS, GENERIC, PATTERNS, label
 from records import COLUMNS as RECORD_COLUMNS
 from records import records
-from run_status import OVERVIEW_COLUMNS, OVERVIEW_STATES, alive, overview
+from run_status import (
+    MINUTES_WAITING,
+    OVERVIEW_COLUMNS,
+    OVERVIEW_STATES,
+    alive,
+    overview,
+)
 from setting import CHOICES, DEFAULTS, SETTING, items, load, save
 from setting import PRIVATE as PRIVATE_KEYS
 from voice_store import LIVE, MIC, VOICES
@@ -188,8 +197,8 @@ ABOUT = """<div class='panel pad about'><h2>このツールについて</h2>
 <p><b>使い方</b>（議事録の叩きを作るまで）</p><ol>
 <li>「録音の範囲の編集」で録音を置き、前後に別の話や雑談があれば、会議の開始と終了の位置を決める</li>
 <li>「新しい会議」でその録音を選び、会議情報（会議名・参加者・会議の種類など）を入れて保存する</li>
-<li>「新しい会議」で ①〜③ を始め、「録音ステータス確認」で「④待ち」になるのを待つ（重い処理なので1本ずつ）</li>
-<li>終わったら、「新しい会議」でモデルを選んで「④議事録を作る」を押す（Claude Code が議事録作成スキルで、叩きを Word まで作る）</li>
+<li>「新しい会議」で使うモデルを選び、「①〜④」のまま「始める」を押す（①〜③を行い、続けて Claude Code が議事録作成スキルで叩きを Word まで作る。重い処理なので1本ずつ）。「録音ステータス確認」で「済」になるのを待つ</li>
+<li>声を確かめてから④をしたいときは「①〜③で止める」で始め、「④待ち」になったら「録音ステータス確認」か「新しい会議」の「④だけ」で④を始める</li>
 <li>「議事録の確認」で、できた叩きを根拠の発言の音声と見比べて直し、Word を出し直す。保管して、「会議体と保管」「決定・課題・TODO」で見る</li></ol></div>"""
 
 
@@ -217,15 +226,39 @@ def run_status_page(places: Places, view: View) -> str:
     if not rows:
         return empty(NO_RECORDS)
 
+    files = {p.stem: p.name for p in input_files(places.input)}
+    models = model_select()  # 設定を開くのは1回だけ
+
     def show(r: dict, c: str) -> str:
         if c == MINUTES_COLUMN:  # 叩きがあれば、状態によらず議事録の確認で開く（REQ-U30）
             return minutes_link(view, r["録音"]) if has_draft(r["録音"], places.minutes) else ""
+        if c == "④":  # ④待ちの行から、その場で④だけを始める（REQ-U15・U25）
+            name = files.get(r["録音"]) if r["状態"] == MINUTES_WAITING else None
+            return view.form(models, "④を始める", op="minutes", f=name) if name else ""
         return f"<span class='st st-{esc(r[c])}'>{esc(r[c])}</span>" if c == "状態" else esc(r[c])
 
-    return (cards([(state, sum(r["状態"] == state for r in rows)) for state in OVERVIEW_STATES])
-            + "<p class=lead>止まった録音は、同じ録音をもう一度始めると続きから行います。議事録の叩きができた録音は、「議事録の確認で見る」から開けます。"
-            "残り時間と順番待ちは、これから足します。</p>"
-            + table(rows, [*OVERVIEW_COLUMNS, MINUTES_COLUMN], show))
+    return (view.message() + cards([(state, sum(r["状態"] == state for r in rows)) for state in OVERVIEW_STATES])
+            + "<p class=lead>止まった録音は、同じ録音をもう一度始めると続きから行います。「④待ち」の録音は、モデルを選んでその場で④を始められます。"
+            "議事録の叩きができた録音は、「議事録の確認で見る」から開けます。残り時間と順番待ちは、これから足します。</p>"
+            + table(rows, [*OVERVIEW_COLUMNS, MINUTES_COLUMN, "④"], show))
+
+
+def model_select() -> str:
+    """④に使うモデルを選ぶ欄（設定の「モデル一覧」の Claude のモデル）。"""
+    return f"<label>使うモデル {select('model', [(n, f'{n}（{c}）') for n, c in claude_models()])}</label>"
+
+
+def run_status_action(places: Places, form: dict, _screen_id: str) -> str:
+    """録音ステータス確認の「④待ち」の行から④を始める（新しい会議の「④だけ」と同じ関数）。"""
+    if form.get("op") != "minutes":
+        raise ToolError("U101", "何をするかが分かりません")
+    return started_minutes(find_input(form.get("f", ""), places.input), form.get("model", ""), places)
+
+
+def started_minutes(path: Path, model: str, places: Places) -> str:
+    """④だけを始める（新しい会議の「④だけ」と録音ステータス確認のボタン。REQ-U25）。"""
+    log = write_minutes(path, model, places.transcripts, places.logs)
+    return f"④を始めました。終わると {places.minutes.name}/{path.stem}/ に Word ができます（ログ：{log.parent.name}/{log.name}）。"
 
 
 def has_draft(name: str, minutes: Path) -> bool:
@@ -425,9 +458,6 @@ def new_meeting_page(places: Places, view: View) -> str:
                 if steps else esc(reason))
     except ToolError as e:
         plan = f"見込みを出せません：{esc(e.message)}（{esc(e.error_code)}）"
-    page += f"<h2>4. 処理を始める</h2><p class=lead>{plan}</p>" + view.form(
-        "<p class=lead>①文字起こし〜③抜けの補完を、この PC で1本ずつ行います。ほかの録音を処理している間は始めません。"
-        "終わったら、下の 5. で④を始めます。</p>", "①〜③を始める", op="start", f=picked)
     job, state, done = minutes_job(path, places.transcripts), "", ""
     if alive(job.get("process")):
         state = f"④を実行中です（{esc(job['model'])}、{esc(job['start'])} から。ログ：logs/{esc(job['log'])}）。"
@@ -436,13 +466,22 @@ def new_meeting_page(places: Places, view: View) -> str:
     word = latest_word(places.minutes / path.stem) if (places.minutes / path.stem).is_dir() else None
     if word:
         done = f"できた叩き：{esc(places.minutes.name)}/{esc(path.stem)}/{esc(word.name)}（{minutes_link(view, path.stem)}）"
-    models = claude_models()
-    page += ("<h2>5. 議事録を作る（④〜Word）</h2>" + (f"<p class=lead>{state} {done}</p>" if state or done else "") + view.form(
-        f"<div class='panel pad'><label>使うモデル {select('model', [(n, f'{n}（{c}）') for n, c in models])}</label>"
-        "<p class=lead>この PC の Claude Code を裏で起動し、議事録作成スキルで④議事録の作成〜⑥Word の出力まで行います。"
-        "録音ステータス確認で「④待ち」になってから始められます（④が済んだものも、④だけ作り直せます）。裏で動くので、確認が要ることは推定で進め【推定】を付けます。"
-        "使う量は、Claude Code で頼むときと同じです。</p></div>", "④議事録を作る", op="minutes", f=picked))
+    only4 = minutes_ready(path, status_of(path, places.transcripts))
+    scopes = ""
+    for v, text in SCOPES.items():
+        checked = " checked" if v == "all" else ""
+        off = " disabled" if v == "only4" and not only4 else ""
+        scopes += f"<label><input type=radio name=scope value={v}{checked}{off}> {esc(text)}</label><br>"
+    page += (f"<h2>4. 処理を始める</h2><p class=lead>{plan}</p>" + (f"<p class=lead>{state} {done}</p>" if state or done else "") + view.form(
+        f"<div class='panel pad'>{model_select()}<p>どこまで行うか<br>{scopes}</p>"
+        "<p class=lead>①文字起こし〜③抜けの補完は、この PC で1本ずつ行います。ほかの録音の①〜③を処理している間は始めません。"
+        "④議事録の作成〜Word の出力は、この PC の Claude Code を裏で起動し、議事録作成スキルで行います。裏で動くので、確認が要ることは推定で進め【推定】を付けます。"
+        "使う量は、Claude Code で頼むときと同じです。声を確かめてから④をしたいときは「①〜③で止める」で始め、あとで「④だけ」を選びます。"
+        "「④だけ」は①〜③が済んでから選べます（④が済んだものも、④だけ作り直せます）。</p></div>", "始める", op="run", f=picked))
     return page
+
+
+SCOPES = {"all": "①〜④（①〜③のあと、続けて④議事録の作成まで）", "until3": "①〜③で止める", "only4": "④だけ（①〜③が済んでいるとき）"}
 
 
 def new_meeting_action(places: Places, form: dict, _screen_id: str) -> str:
@@ -450,13 +489,17 @@ def new_meeting_action(places: Places, form: dict, _screen_id: str) -> str:
     if form.get("op") == "info":
         write_info(path, {k: form.get(k, "") for k in INFO_FIELDS if k in form})
         return "会議情報を保存しました。"
-    if form.get("op") == "start":
-        log = start(path, places.transcripts, places.logs)
-        return f"①〜③を始めました。状態は録音ステータス確認で見られます（ログ：{log.parent.name}/{log.name}）。"
-    if form.get("op") == "minutes":
-        log = write_minutes(path, form.get("model", ""), places.transcripts, places.logs)
-        return f"④を始めました。終わると output_MeetingMinutes/{path.stem}/ に Word ができます（ログ：{log.parent.name}/{log.name}）。"
-    raise ToolError("U101", "何をするかが分かりません")
+    scope = form.get("scope", "all")
+    if form.get("op") != "run" or scope not in SCOPES:
+        raise ToolError("U101", "何をするかが分かりません")
+    model = form.get("model", "")
+    if scope == "only4":
+        return started_minutes(path, model, places)
+    if scope == "all":
+        log, what = start(path, places.transcripts, places.logs, model), "①〜④を始めました。①〜③が済むと、続けて④を始めます"
+    else:
+        log, what = start(path, places.transcripts, places.logs), "①〜③を始めました"
+    return f"{what}。状態は録音ステータス確認で見られます（ログ：{log.parent.name}/{log.name}）。"
 
 
 RANGE_JS = """<script>
@@ -784,7 +827,7 @@ def save_setting_form(places: Places, form: dict, screen_id: str) -> str:
 
 SETTING_FORMS = {"settings": settings_changes, "user_notice": notice_changes, "admin_notice": notice_changes}  # 画面の ID → 変える値を作る関数
 ACTIONS = {**dict.fromkeys(SETTING_FORMS, save_setting_form), "bodies": bodies_action,
-           "new_meeting": new_meeting_action, "audio_range": audio_range_action, "minutes": minutes_action,
+           "new_meeting": new_meeting_action, "status": run_status_action, "audio_range": audio_range_action, "minutes": minutes_action,
            "glossary": glossary_action, "people": people_action}  # 画面の ID → POST で呼ぶ保存の関数（知らせの文を返す）
 
 
