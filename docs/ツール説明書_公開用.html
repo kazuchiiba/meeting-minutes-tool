@@ -2225,7 +2225,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </table>
 <p>4つ目の分類 R を設けることは、2026/12/14 に記録者が決めた。</p>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）と、設定と通知先の画面（REQ-U17・U18）と、会議体と保管・決定・課題・TODO の画面の最初の範囲（REQ-U20・U21）と、新しい会議・録音の範囲の編集の画面（REQ-U22・U23）、ホームの説明（REQ-U24）、④を画面から始める仕組み（REQ-U25）と、議事録の確認の画面（REQ-U26）、録音の範囲の編集を先にする変更（REQ-U27）を実装した。2026/12/21 に、録音ステータス確認から議事録の確認へのリンク（REQ-U30）と、①〜③の処理の記録を開く仕組み（REQ-U29）を実装した。2026/12/20 に、用語集と人と声の台帳の画面と、候補を確定する共通の部品（REQ-U09）・論理削除（REQ-U10）を 17章の形で実装した。REQ-U28 は次に作る。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U11・U12・U14・U19 は未実装。REQ-U20・U21 は見る・作る・移すまで。REQ-U13 は通知先の登録だけ実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
+<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）と、設定と通知先の画面（REQ-U17・U18）と、会議体と保管・決定・課題・TODO の画面の最初の範囲（REQ-U20・U21）と、新しい会議・録音の範囲の編集の画面（REQ-U22・U23）、ホームの説明（REQ-U24）、④を画面から始める仕組み（REQ-U25）と、議事録の確認の画面（REQ-U26）、録音の範囲の編集を先にする変更（REQ-U27）を実装した。2026/12/21 に、録音ステータス確認から議事録の確認へのリンク（REQ-U30）と、①〜③の処理の記録を開く仕組み（REQ-U29）を実装した。2026/12/21 に、左のメニューの固定（REQ-U32）を実装した。2026/12/20 に、用語集と人と声の台帳の画面と、候補を確定する共通の部品（REQ-U09）・論理削除（REQ-U10）を 17章の形で実装した。REQ-U28 は次に作る。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U11・U12・U14・U19 は未実装。REQ-U20・U21 は見る・作る・移すまで。REQ-U13 は通知先の登録だけ実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
 <p>ツールの機能を1つのアプリケーションの画面から使えるようにする。機能は今までどおり単独でも（コマンドからも）動き、アプリはそれを呼ぶ入口にする。機能は次の3つの機能群に分ける：議事録を作る機能、会議情報から正しい情報を取り出す機能、ツール全体を正しい状態に維持管理する機能。</p>
 <table>
 <thead>
@@ -2405,6 +2405,11 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>REQ-U30</td>
 <td>録音ステータス確認の一覧に「議事録」の列を足し、<code>output_MeetingMinutes/&lt;名前&gt;/</code> に議事録の叩き（議事録 md）がある録音には、議事録の確認の画面（REQ-U26）でその会議を選んだ状態で開くリンクを出す。状態が「済」でなくても（④を作り直している途中など）、叩きがあればリンクを出す。叩きがない録音は空欄にし、開けないリンクは出さない。コマンドの一覧（<code>run_status.py --all</code>）の列は変えない（2026/12/21 記録者の指示。できた議事録を確かめるのに、議事録の確認の画面で会議を探し直す必要があったため。GitHub Issue #122）</td>
+<td>2026/12/21</td>
+</tr>
+<tr>
+<td>REQ-U32</td>
+<td>どの画面でも、左のメニューは画面の高さに合わせて固定し、右の中身を下にスクロールしても動かさない。メニューの項目が画面の高さに収まらないときは、メニューの中だけでスクロールして全部の項目を選べる。画面の中身・メニューの項目・色と、中身の中で上に貼り付けて見せる部分（議事録の確認の録音の再生の欄）の動きは変えない。2026/12/21 記録者の指示</td>
 <td>2026/12/21</td>
 </tr>
 <tr>
@@ -5461,9 +5466,9 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details><details id="spec-統合アプリケーション" class="doc"><summary>仕様書：統合アプリケーション</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-U01〜U08・U15〜U18・U20・U21（見る・作る・移すまで）・U22〜U25・U29・U30、REQ-U13 のうち通知先の登録（<a href="#requirements">要件定義書</a> 10章）。REQ-U09〜U12・U14・U19 は未実装（画面ができたときにこの仕様書に足す）</li>
+<li>満たす要件：REQ-U01〜U08・U15〜U18・U20・U21（見る・作る・移すまで）・U22〜U25・U29・U30・U32、REQ-U13 のうち通知先の登録（<a href="#requirements">要件定義書</a> 10章）。REQ-U09〜U12・U14・U19 は未実装（画面ができたときにこの仕様書に足す）</li>
 <li>対象のコード：<code>src/app.py</code>（画面のサーバーとコマンド）、<code>src/app_screens.py</code>（画面の一覧）、<code>src/archive.py</code> の <code>meeting_list</code>（ホームの会議の一覧）、<code>src/run_status.py</code> の <code>overview</code>（録音ステータス確認）、<code>src/records.py</code>（処理の記録と精度、①〜③の処理の記録）、<code>src/setting.py</code> の <code>items</code>・<code>validate</code>・<code>save</code>（設定と通知先）、<code>src/new_meeting.py</code>（新しい会議と録音の範囲）、<code>src/minutes_check.py</code>（議事録の確認）、<code>src/archive.py</code> の <code>body_list</code>・<code>new_body</code>・<code>move</code>・<code>decision_list</code>（会議体と保管、決定・課題・TODO）</li>
-<li>テスト：T-U01〜T-U46（<a href="#tests">テスト指示書</a> 10章）、テストコード <code>tests/test_app.py</code></li>
+<li>テスト：T-U01〜T-U46・T-U51・T-U52（<a href="#tests">テスト指示書</a> 10章）、テストコード <code>tests/test_app.py</code></li>
 </ul>
 <h2>作り</h2>
 <pre><code>画面（ブラウザ）──┐
@@ -5483,6 +5488,9 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <li>役割は <code>user</code>（ユーザー）と <code>admin</code>（システム管理者）。URL の <code>r=</code> で選び、画面の上の切り替えで行き来する。メニューには、その役割の画面だけを出す。切り替えのリンクは <code>ROLES</code> のほかの役割すべてに出すので、役割を足しても画面のコードは直さなくてよい。今は1人で使うので、どちらの役割も合言葉だけで開ける（REQ-U05）。</li>
 <li>要件定義書の表 U-1 と <code>SCREENS</code>・<code>PAGES</code> が一致しているかを、自動のテスト（T-U03）で確かめる。</li>
 </ul>
+<h2>左のメニューの固定（REQ-U32）</h2>
+<p>全部の画面に共通の見た目の指定（<code>app.STYLE</code>）の <code>nav</code> で行う。スクロールするのは今までどおりページ全体で、メニューだけを画面の上端に貼り付ける（<code>position:sticky;top:0</code>、高さ <code>100vh</code>）。項目が高さに収まらないときは、メニューの中だけがスクロールする（<code>overflow-y:auto</code>）。</p>
+<p>中身（<code>main</code>）を別のスクロールの枠にはしない。ページ全体のスクロールのままなので、議事録の確認の録音の再生の欄（<code>position:sticky</code>）の動きは変わらない。<code>body</code> に <code>overflow</code> を付けると貼り付けが効かなくなることがあるので、付けない。</p>
 <h2>URL</h2>
 <table>
 <thead>
@@ -7676,7 +7684,7 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tbody>
 </table>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46）。REQ-U11・U12・U19 と、REQ-U13 のポップアップとメールの送信は未実装のため、できたときにテスト項目を足す。REQ-U09・U10（候補の確定の共通の部品と論理削除）は 17章の T-G01〜T-G11 で確かめる。設定を変えるテストは、一時フォルダに写した <code>setting.xlsx</code> を使い、リポジトリの <code>setting/setting.xlsx</code> は変えない。</p>
+<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46・T-U51）。REQ-U11・U12・U19 と、REQ-U13 のポップアップとメールの送信は未実装のため、できたときにテスト項目を足す。REQ-U09・U10（候補の確定の共通の部品と論理削除）は 17章の T-G01〜T-G11 で確かめる。設定を変えるテストは、一時フォルダに写した <code>setting.xlsx</code> を使い、リポジトリの <code>setting/setting.xlsx</code> は変えない。</p>
 <table>
 <thead>
 <tr>
@@ -8009,6 +8017,20 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>自動</td>
 <td>一時フォルダに、叩きのある「済」の録音、叩きのある「処理中」の録音（④の作り直し）、叩きのない「④待ち」の録音、<code>output_MeetingMinutes/&lt;名前&gt;/</code> に Word だけがあり叩きのない録音、名前に <code>&lt;b&gt;</code> と <code>&amp;</code> を入れた叩きのある録音の記録を作り、録音ステータス確認の画面とコマンドの <code>run_status.py --all</code> で一覧を出す。リンクの先の議事録の確認の画面も開く</td>
 <td>画面に「議事録」の列があり、叩きのある録音（状態によらない）だけに「議事録の確認で見る」のリンクが出る。リンクの先は議事録の確認の画面で、その会議が選ばれ、会議の名前と叩きが出る。叩きのない録音（Word だけのものも）にはリンクが出ない。名前はそのままの文字で出て、リンクの先の名前も崩れない。コマンドの列は今までと同じ。ファイルは変わっていない</td>
+</tr>
+<tr>
+<td>T-U51</td>
+<td>REQ-U32</td>
+<td>自動</td>
+<td>ユーザーと管理者の、メニューにあるすべての画面を開き、左のメニューの見た目の指定（CSS）を読む</td>
+<td>どの画面でも、メニューが上端に固定（<code>position:sticky</code>・<code>top:0</code>）され、高さが画面の高さ（<code>100vh</code>）で、収まらない項目はメニューの中でスクロールする（<code>overflow-y:auto</code>）指定になっている。固定が効かなくなる指定（<code>body</code>・<code>html</code> の <code>overflow</code>）がない</td>
+</tr>
+<tr>
+<td>T-U52</td>
+<td>REQ-U32</td>
+<td>Agent</td>
+<td>仮のデータで画面のサーバーを起動し、ブラウザで、中身が画面より長い画面（人と声の台帳、録音のある議事録の確認）を一番下までスクロールする。画面の高さをメニューの項目が収まらない高さに縮めて、メニューの中をスクロールする</td>
+<td>中身を一番下までスクロールしても、メニューの位置が変わらず、全部の項目が見える。議事録の確認の録音の再生の欄は、変更前と同じ動きをする。高さを縮めたときは、メニューの中だけがスクロールし、最後の項目まで選べる</td>
 </tr>
 </tbody>
 </table>
