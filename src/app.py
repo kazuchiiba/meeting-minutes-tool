@@ -62,19 +62,25 @@ from minutes_check import find as find_draft
 from minutes_check import save as save_draft
 from new_meeting import (
     INPUT_COLUMNS,
+    UNTIL3,
     claude_models,
     estimate_of,
     find_for_minutes,
-    input_files,
+    input_of,
     inputs,
     kind_of,
     minutes_job,
     minutes_ready,
     read_info,
+    rerun,
+    rerun_notice,
+    rerun_plan,
+    rerun_text,
     save_upload,
     set_range,
     start,
     status_of,
+    stopped_status,
     write_info,
     write_minutes,
 )
@@ -85,9 +91,11 @@ from records import COLUMNS as RECORD_COLUMNS
 from records import STEP_COLUMNS, records, run_detail
 from run_queue import wake
 from run_status import (
+    ERROR_STATE,
     MINUTES_WAITING,
     OVERVIEW_COLUMNS,
     OVERVIEW_STATES,
+    STOPPED_STATE,
     UNREADABLE,
     alive,
     overview,
@@ -227,6 +235,7 @@ MINUTES_COLUMN = "議事録"  # 録音ステータス確認の画面だけの列
 
 
 RUN_RECORD = "①〜③の記録"
+OPERATION = "操作"  # ④待ちの行の「④を始める」と、止まった行の「再処理」
 
 
 def run_detail_box(places: Places, view: View, name: str) -> str:
@@ -249,13 +258,21 @@ def run_detail_box(places: Places, view: View, name: str) -> str:
             + text_box("実行ログ") + text_box("話者付き文字起こし") + "</div><h2>一覧</h2>")
 
 
+def rerun_cell(places: Places, view: View, name: str, models: str) -> str:
+    """止まった録音の「再処理」のボタン。行えない録音は、その理由（REQ-U38）。"""
+    try:
+        scope, _ = rerun_plan(stopped_status(name, places.transcripts, places.minutes))
+    except ToolError as e:
+        return esc(e.message)
+    return view.form(f"{esc(rerun_text(scope))}{'' if scope == UNTIL3 else f'<br>{models}'}", "再処理", op="rerun", f=name)
+
+
 def run_status_page(places: Places, view: View) -> str:
     """録音ステータス確認（REQ-U15・U29）。記録は読むだけ。"""
     rows = add_finish(overview(places.transcripts, places.minutes), places.transcripts)
     if not rows:
         return empty(NO_RECORDS)
 
-    files = {p.stem: p.name for p in input_files(places.input)}
     models = model_select()  # 設定を開くのは1回だけ
     recorded = {path.parent.name for path in record_files(places.transcripts)}  # 順番待ちの録音は、記録がまだないことがある
 
@@ -264,19 +281,24 @@ def run_status_page(places: Places, view: View) -> str:
             return "" if r["状態"] == UNREADABLE or r["録音"] not in recorded else f"<a href='{esc(view.href(m=r['録音']))}'>開く</a>"
         if c == MINUTES_COLUMN:  # 叩きがあれば、状態によらず議事録の確認で開く（REQ-U30）
             return minutes_link(view, r["録音"]) if has_draft(r["録音"], places.minutes) else ""
-        if c == "④":  # ④待ちの行から、その場で④だけを始める。input/ に録音がなくてもよい（REQ-U15・U25）
-            name = files.get(r["録音"], f"{r['録音']}.m4a")
+        if c == OPERATION:
+            if r["状態"] in (STOPPED_STATE, ERROR_STATE):
+                return rerun_cell(places, view, r["録音"], models)
+            name = input_of(r["録音"], places.input).name  # ④待ちなら、その場で④だけを始める。input/ に録音がなくてもよい（REQ-U15・U25）
             return view.form(models, "④を始める", op="minutes", f=name) if r["状態"] == MINUTES_WAITING else ""
         return f"<span class='st st-{esc(r[c])}'>{esc(r[c])}</span>" if c == "状態" else esc(r[c])
 
     picked = view.query.get("m")
     return (view.message() + (run_detail_box(places, view, picked) if picked else "") + cards([(state, sum(r["状態"] == state for r in rows)) for state in OVERVIEW_STATES])
-            + "<p class=lead>止まった録音は、同じ録音をもう一度始めると続きから行います。「④待ち」の録音は、モデルを選んでその場で④を始められます。"
+            + "<p class=lead>「止まった」「エラー」の録音は、「再処理」を押すと、終わった工程を飛ばして続きから行います。理由に直すことが書いてあれば、先に直してから押してください。"
+            "どこまで行うかは始めたときと同じです（記録に残っていない古い録音は①〜③で止めます）。"
+            "「新しい会議」でもう一度始めると、「エラー」の録音は、終わった工程もやり直すことがあります。"
+            "「④待ち」の録音は、モデルを選んでその場で④を始められます。"
             "議事録の叩きができた録音は、「議事録の確認で見る」から開けます。"
             "「①〜③の記録」の「開く」で、工程ごとの記録・実行ログ・話者付き文字起こしを見られます。"
-            "「④を始める」は、ほかの録音の処理中でも押せます。「順番待ち」の録音は、余裕ができると、受け付けた順に自動で始まります。完了予定は録音の長さからの見込みで、"
+            "「④を始める」と「再処理」は、ほかの録音の処理中でも押せます。「順番待ち」の録音は、余裕ができると、受け付けた順に自動で始まります。完了予定は録音の長さからの見込みで、"
             "並行で動いているときや、PC でほかのことをしているときは遅れることがあります。</p>"
-            + table(rows, [*OVERVIEW_COLUMNS, RUN_RECORD, MINUTES_COLUMN, "④"], show))
+            + table(rows, [*OVERVIEW_COLUMNS, RUN_RECORD, MINUTES_COLUMN, OPERATION], show))
 
 
 def model_select() -> str:
@@ -285,7 +307,10 @@ def model_select() -> str:
 
 
 def run_status_action(places: Places, form: dict, _screen_id: str) -> str:
-    """録音ステータス確認の「④待ち」の行から④を始める（新しい会議の「④だけ」と同じ関数）。"""
+    """録音ステータス確認の、「④待ち」の行から④を始める（新しい会議の「④だけ」と同じ関数）・止まった行の続きを行う。"""
+    if form.get("op") == "rerun":
+        scope, log, number = rerun(form.get("f", ""), form.get("model", ""), places.input, places.transcripts, places.minutes, places.logs)
+        return f"{rerun_notice(scope, number)}（ログ：{log.parent.name}/{log.name}）。"
     if form.get("op") != "minutes":
         raise ToolError("U101", "何をするかが分かりません")
     return started_minutes(find_for_minutes(form.get("f", ""), places.input, places.transcripts), form.get("model", ""), places)

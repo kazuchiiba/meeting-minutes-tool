@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/21 22:16 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.44（2026/12/21。10章の REQ-U12・U22 を「必ず受け付け、PC に余裕があれば並行、なければ順番待ち」に変え、余裕の判断 REQ-U31（表 U-2）、列の置き場所・引き継ぎ REQ-U34、完了予定時刻 REQ-U33 を追加し、REQ-U15（「順番待ち」と完了予定）・REQ-U25・9章の REQ-R17 を合わせた（GitHub Issue #118・#95・#120））</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/22 11:12 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.45（2026/12/22。10章に、エラーで止まった録音を画面から再処理する REQ-U38 を追加し、REQ-U15・9章の REQ-R14 を変更（GitHub Issue #135）。REQ-U35〜U37 は、作業中のほかの変更が使っているため飛ばした）</li>
+<li>前の版：Ver1.44（2026/12/21。10章の REQ-U12・U22 を「必ず受け付け、PC に余裕があれば並行、なければ順番待ち」に変え、余裕の判断 REQ-U31（表 U-2）、列の置き場所・引き継ぎ REQ-U34、完了予定時刻 REQ-U33 を追加し、REQ-U15（「順番待ち」と完了予定）・REQ-U25・9章の REQ-R17 を合わせた（GitHub Issue #118・#95・#120））</li>
 <li>前の版：Ver1.43（2026/12/21。10章に、左のメニューを画面に固定する REQ-U32 を追加（GitHub Issue #121）。REQ-U31 は、作業中のほかの変更が使っているため飛ばした）</li>
 <li>前の版：Ver1.42（2026/12/21。10章に、録音ステータス確認から①〜③の処理の記録を開く REQ-U29 を追加（GitHub Issue #123））</li>
 <li>前の版：Ver1.41（2026/12/21。10章に、録音ステータス確認から、できた議事録を議事録の確認の画面で開くリンクの REQ-U30 を追加（GitHub Issue #122））</li>
@@ -1940,8 +1941,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-R14</td>
-<td>工程を始める前の誤り（会議情報・設定など）で止まったときも記録に残す。録音が見つからないとき（U101）、見込みの時間の表示だけのとき、R103 のときは、記録に足さない</td>
-<td>2026/12/14</td>
+<td>工程を始める前の誤り（会議情報・設定など）で止まったときも記録に残す。画面から再処理できるように（REQ-U38）、元のファイルなどの引数と、続けて④を行うかも残す。録音が見つからないとき（U101）、見込みの時間の表示だけのとき、R103 のときは、記録に足さない</td>
+<td>2026/12/22（変更）</td>
 </tr>
 <tr>
 <td>REQ-R15</td>
@@ -2226,7 +2227,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </table>
 <p>4つ目の分類 R を設けることは、2026/12/14 に記録者が決めた。</p>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）と、設定と通知先の画面（REQ-U17・U18）と、会議体と保管・決定・課題・TODO の画面の最初の範囲（REQ-U20・U21）と、新しい会議・録音の範囲の編集の画面（REQ-U22・U23）、ホームの説明（REQ-U24）、④を画面から始める仕組み（REQ-U25）と、議事録の確認の画面（REQ-U26）、録音の範囲の編集を先にする変更（REQ-U27）を実装した。2026/12/20 に、用語集と人と声の台帳の画面と、候補を確定する共通の部品（REQ-U09）・論理削除（REQ-U10）を 17章の形で実装した。2026/12/21 に、録音ステータス確認から議事録の確認へのリンク（REQ-U30）と、①〜③の処理の記録を開く仕組み（REQ-U29）、左のメニューの固定（REQ-U32）、並行と順番待ち（REQ-U12・U31・U34）と完了予定時刻（REQ-U33）を実装した。REQ-U28 は次に作る。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U11・U19 は未実装。REQ-U20・U21 は見る・作る・移すまで。REQ-U13 は通知先の登録だけ実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
+<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）と、設定と通知先の画面（REQ-U17・U18）と、会議体と保管・決定・課題・TODO の画面の最初の範囲（REQ-U20・U21）と、新しい会議・録音の範囲の編集の画面（REQ-U22・U23）、ホームの説明（REQ-U24）、④を画面から始める仕組み（REQ-U25）と、議事録の確認の画面（REQ-U26）、録音の範囲の編集を先にする変更（REQ-U27）を実装した。2026/12/20 に、用語集と人と声の台帳の画面と、候補を確定する共通の部品（REQ-U09）・論理削除（REQ-U10）を 17章の形で実装した。2026/12/21 に、録音ステータス確認から議事録の確認へのリンク（REQ-U30）と、①〜③の処理の記録を開く仕組み（REQ-U29）、左のメニューの固定（REQ-U32）、並行と順番待ち（REQ-U12・U31・U34）と完了予定時刻（REQ-U33）を実装した。2026/12/22 に、止まった録音の再処理（REQ-U38）を実装した。REQ-U28 は次に作る。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U11・U19 は未実装。REQ-U20・U21 は見る・作る・移すまで。REQ-U13 は通知先の登録だけ実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
 <p>ツールの機能を1つのアプリケーションの画面から使えるようにする。機能は今までどおり単独でも（コマンドからも）動き、アプリはそれを呼ぶ入口にする。機能は次の3つの機能群に分ける：議事録を作る機能、会議情報から正しい情報を取り出す機能、ツール全体を正しい状態に維持管理する機能。</p>
 <table>
 <thead>
@@ -2330,8 +2331,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-U15</td>
-<td>録音ステータス確認の画面に、処理の記録（9章の <code>.status.json</code>）がある録音を一覧にする。録音ごとに、今の状態（処理中・順番待ち・④待ち・止まった・エラー・済）、処理中か最後の工程、済んだ工程の数（④を含めて数える）、始めと終わりの時刻、止まった理由（エラーコード・知らせる相手）、実行の回数を出す。「済」は④議事録の作成まで終わったものだけにし、①〜③だけ終わったものは「④待ち」と出す（④が失敗したものは「エラー」、④の実行中は「処理中」）。④の記録がない録音（④を画面から始める前に作ったもの、記録者がスキルを直接頼んで作ったもの）でも、<code>output_MeetingMinutes/&lt;名前&gt;/</code> に、①〜③が終わったあとにできた Word があれば「済」とする。「④待ち」の録音の行には、使うモデルを選ぶ欄と「④を始める」ボタンを出し、その場で④だけを始められるようにする（新しい会議の「④だけ」と同じ関数で、同じ条件で止める。REQ-U25）。input/ に同じ名前の録音・テキストがない行（別の名前で処理したもの、録音を片付けたもの）にも出す（2026/12/21 記録者の指示。GitHub Issue #119）。④待ち以外の行には出さない（2026/12/20 記録者の追加の要望。GitHub Issue #108）。画面とコマンドは同じ関数を使い、記録を書き換えない（読めない記録も動かさない）。④を始めるボタンのほかは、この画面から処理を動かさない。順番待ちの列にある録音（REQ-U12）は、処理の記録がまだないものも「順番待ち」と出し、何番目か・どこまで行うか・受け付けた時刻を添える。処理中と順番待ちの録音には、完了予定時刻を出す（REQ-U33）（2026/12/20 記録者の指示。①〜③だけで「済」と出ていたため。GitHub Issue #109）</td>
-<td>2026/12/21（変更）</td>
+<td>録音ステータス確認の画面に、処理の記録（9章の <code>.status.json</code>）がある録音を一覧にする。録音ごとに、今の状態（処理中・順番待ち・④待ち・止まった・エラー・済）、処理中か最後の工程、済んだ工程の数（④を含めて数える）、始めと終わりの時刻、止まった理由（エラーコード・知らせる相手）、実行の回数を出す。「済」は④議事録の作成まで終わったものだけにし、①〜③だけ終わったものは「④待ち」と出す（④が失敗したものは「エラー」、④の実行中は「処理中」）。④の記録がない録音（④を画面から始める前に作ったもの、記録者がスキルを直接頼んで作ったもの）でも、<code>output_MeetingMinutes/&lt;名前&gt;/</code> に、①〜③が終わったあとにできた Word があれば「済」とする。「④待ち」の録音の行には、使うモデルを選ぶ欄と「④を始める」ボタンを出し、その場で④だけを始められるようにする（新しい会議の「④だけ」と同じ関数で、同じ条件で止める。REQ-U25）。input/ に同じ名前の録音・テキストがない行（別の名前で処理したもの、録音を片付けたもの）にも出す（2026/12/21 記録者の指示。GitHub Issue #119）。④待ち以外の行には出さない（2026/12/20 記録者の追加の要望。GitHub Issue #108）。「止まった」と「エラー」の行には「再処理」ボタンを出す（REQ-U38）。一覧を出すときは、画面とコマンドで同じ関数を使い、記録を書き換えない（読めない記録も動かさない）。この画面から処理を動かすのは、「④を始める」と「再処理」のボタンだけにする。順番待ちの列にある録音（REQ-U12）は、処理の記録がまだないものも「順番待ち」と出し、何番目か・どこまで行うか・受け付けた時刻を添える。処理中と順番待ちの録音には、完了予定時刻を出す（REQ-U33）（2026/12/20 記録者の指示。①〜③だけで「済」と出ていたため。GitHub Issue #109）</td>
+<td>2026/12/22（変更）</td>
 </tr>
 <tr>
 <td>REQ-U16</td>
@@ -2422,6 +2423,11 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>REQ-U34</td>
 <td>順番待ちの列は、処理の記録（9章）と同じ <code>transcripts/</code> の中の1つのファイルに置き、画面を閉じても、PC を再起動しても消えないようにする。列を見て次を始めるプログラムは、列がある間だけ動く。PC の停止などで止まっていたら、アプリの画面を開いたとき、新しい会議を始めたとき、一括実行が終わったときに動かし直し、列の続きから始める。画面とコマンドが同時に列を変えても、録音が消えたり二重に始まったりしないようにする。列のファイルを読めないときは、消さずに <code>old/</code> へ移して知らせる</td>
 <td>2026/12/21</td>
+</tr>
+<tr>
+<td>REQ-U38</td>
+<td>録音ステータス確認の「止まった」と「エラー」の行に「再処理」ボタンを出し、押すと、終わった工程を飛ばして止まった工程から続きを行う（REQ-R04・R05 の「続きから」）。(1) 行う範囲：①〜③で止まったものは、元の始め方を引き継ぐ。「①〜④」で始めたものは④まで続け、④のモデルはその行の選ぶ欄で選ぶ。①〜③だけで始めたものは①〜③で止める。元の始め方が記録にないもの（この仕組みの前に始めた録音）は、頼まれていない④を始めないよう①〜③で止める（済むと「④待ち」になり、その行から④を始められる）。④で止まったものは④だけをやり直す（REQ-U25 と同じ関数と条件）。どこまで行うかは、ボタンの横に出す。(2) 元のファイル・出力の名前・参加人数などは、処理の記録に残した引数を使う。画面からは録音の名前だけを受け取り、処理の記録がある名前でなければ受け付けない（U101）。(3) 元のファイルがない行と、元のファイルが記録に残っていない行には、ボタンの代わりに理由を出す（④だけのやり直しは録音を使わないので、ボタンを出す）。(4) ほかの録音を処理中でも受け付け、PC に余裕がなければ順番待ちに入れる（REQ-U12・U31）。順番が来たときも続きから行う。同じ録音（元のファイルが同じものを含む）が処理中か順番待ちのとき、始めてから30秒以内のとき、止まっていないときは受け付けない。(5) 先に直すことがあるエラー（表 R-2 の「直してから再開」など）でもボタンを出す。直っていなければ、同じ理由でまた止まる。(6) 新しい会議の「始める」の動きは変えない（「止まった」録音は続きから。「エラー」の録音は①からで、話者分離をしない録音の文字起こしの再利用などのときだけ、終わった工程を使う。REQ-R12・R17）。違いが分かるように、画面の説明に書く。コマンド（<code>new_meeting.py rerun</code>）でも同じ関数で行える。2026/12/22 記録者の指示（メモリ不足で止まった録音に「続きから再開してください」と出るのに、画面から再開できなかったため。GitHub Issue #135）</td>
+<td>2026/12/22</td>
 </tr>
 <tr>
 <td>REQ-U33</td>
@@ -4345,7 +4351,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <p>許可リストや検査を変える・弱めるときは、記録者の OK を得てから PR で行う（CLAUDE.md）。</p></div></details><details id="spec-処理の再開とエラーコード" class="doc"><summary>仕様書：処理の再開とエラーコード</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-R01〜R22（<a href="#requirements">要件定義書</a> 9章）</li>
 <li>対象のコード：<code>src/run_pipeline.py</code>（一括実行）、<code>src/run_status.py</code>（状態の記録）、<code>src/resume.py</code>（どこから始めるか・片付け）、<code>src/errors.py</code>（エラーコード）、<code>src/transcribe.py</code>（①の途中保存）、<code>src/merge_speakers.py</code>（①の元の結果）、<code>src/setting.py</code>（見込みの時間）、<code>src/new_meeting.py</code> の <code>run_minutes</code>（④の記録）。コード付きで止める側は <code>src/</code> の全体</li>
-<li>テスト：T-R01〜T-R25（<a href="#tests">テスト指示書</a> 9章）、<code>tests/test_resume.py</code></li>
+<li>テスト：T-R01〜T-R25・T-R30（<a href="#tests">テスト指示書</a> 9章）、<code>tests/test_resume.py</code></li>
 </ul>
 <h2>使い方</h2>
 <table>
@@ -4362,7 +4368,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>同じコマンドに <code>--resume</code></td>
-<td>続きから。①の途中で止まっていれば、①の途中から</td>
+<td>続きから。①の途中で止まっていれば、①の途中から。録音ステータス確認の「再処理」（仕様書「統合アプリケーション」）も、これを使う</td>
 </tr>
 <tr>
 <td><code>.venv/Scripts/python src/run_pipeline.py --resume</code></td>
@@ -4414,7 +4420,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 </tbody>
 </table>
-<p><code>runs</code> の1件：<code>start</code>・<code>end</code>、<code>how</code>（最初から／続きから／自動で再開／②から など）、<code>command</code>（自動で再開するための引数）、<code>reason</code>（そこから始めた理由）、<code>process</code>（番号と始まった時刻）、<code>steps</code>、続けて④を行うときの <code>then</code>（④の工程の名前。完了予定時刻に使う）、失敗したときの <code>error</code>（<code>code</code>・<code>message</code>・<code>notify</code>＝知らせる相手）。<code>steps</code> の1件：<code>step</code>・<code>state</code>・<code>start</code>・<code>end</code>・<code>settings</code>、飛ばした工程は <code>reused</code>、失敗したら <code>code</code>・<code>message</code>。</p>
+<p><code>runs</code> の1件：<code>start</code>・<code>end</code>、<code>how</code>（最初から／続きから／自動で再開／②から など）、<code>command</code>（自動の再開と画面の「再処理」に使う引数。工程を始める前に止まった実行にも残す）、<code>reason</code>（そこから始めた理由）、<code>process</code>（番号と始まった時刻）、<code>steps</code>、続けて④を行うときの <code>then</code>（④の工程の名前。完了予定時刻と「再処理」に使う）、失敗したときの <code>error</code>（<code>code</code>・<code>message</code>・<code>notify</code>＝知らせる相手）。<code>steps</code> の1件：<code>step</code>・<code>state</code>・<code>start</code>・<code>end</code>・<code>settings</code>、飛ばした工程は <code>reused</code>、失敗したら <code>code</code>・<code>message</code>。</p>
 <h2>状態の判断</h2>
 <ul>
 <li>プログラムが動いているかは、番号と始まった時刻の両方で見る（番号は使い回されるため）。一括実行だけが止まり、工程のプログラムが残っている場合もあるので、両方を見る。その工程が最後まで終わっていれば「済」とし、やり直さない。</li>
@@ -5486,9 +5492,9 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details><details id="spec-統合アプリケーション" class="doc"><summary>仕様書：統合アプリケーション</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-U01〜U08・U15〜U18・U20・U21（見る・作る・移すまで）・U12・U22〜U27・U29〜U34、REQ-U13 のうち通知先の登録（<a href="#requirements">要件定義書</a> 10章）。REQ-U11・U19 は未実装（画面ができたときにこの仕様書に足す）</li>
+<li>満たす要件：REQ-U01〜U08・U15〜U18・U20・U21（見る・作る・移すまで）・U12・U22〜U27・U29〜U34・U38、REQ-U13 のうち通知先の登録（<a href="#requirements">要件定義書</a> 10章）。REQ-U11・U19 は未実装（画面ができたときにこの仕様書に足す）</li>
 <li>対象のコード：<code>src/app.py</code>（画面のサーバーとコマンド）、<code>src/app_screens.py</code>（画面の一覧）、<code>src/archive.py</code> の <code>meeting_list</code>（ホームの会議の一覧）、<code>src/run_status.py</code> の <code>overview</code>（録音ステータス確認）、<code>src/records.py</code>（処理の記録と精度、①〜③の処理の記録）、<code>src/setting.py</code> の <code>items</code>・<code>validate</code>・<code>save</code>（設定と通知先）、<code>src/new_meeting.py</code>（新しい会議と録音の範囲）、<code>src/run_queue.py</code>（順番待ちの列と PC の空き）、<code>src/forecast.py</code>（完了予定時刻）、<code>src/minutes_check.py</code>（議事録の確認）、<code>src/archive.py</code> の <code>body_list</code>・<code>new_body</code>・<code>move</code>・<code>decision_list</code>（会議体と保管、決定・課題・TODO）</li>
-<li>テスト：T-U01〜T-U55（<a href="#tests">テスト指示書</a> 10章）、テストコード <code>tests/test_app.py</code></li>
+<li>テスト：T-U01〜T-U55・T-U64〜T-U66（<a href="#tests">テスト指示書</a> 10章）、テストコード <code>tests/test_app.py</code></li>
 </ul>
 <h2>作り</h2>
 <pre><code>画面（ブラウザ）──┐
@@ -5568,14 +5574,56 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <li>見せ方：「21:40ごろ（④まで）」。日が変われば「12/22 01:10ごろ（①〜③まで）」。</li>
 <li>①の続きから行ったときも、①の全体の見込みを足すので、予定より早く終わる。設定が誤っていて見込みを出せないときは空欄にし、一覧は出す。</li>
 <li>上に、処理中・順番待ち・④待ち・止まった・エラー・済の件数をカードで出す。</li>
-<li>「④待ち」の行の「④」の列に、使うモデルの選択（<code>claude_models</code>）と「④を始める」ボタンを出す（GitHub Issue #108）。<code>input/</code> に、その録音と同じ名前（拡張子を除く）の録音かテキストがない行（<code>--name</code> で別の名前を付けて処理したもの、録音を片付けたもの）にも出し、そのときは <code>&lt;名前&gt;.m4a</code> を送る（GitHub Issue #119）。押すと、<code>op=minutes</code>・ファイル名・モデルを送り、新しい会議の「④だけ」と同じ <code>new_meeting.write_minutes</code> で始める（止める条件も同じ）。結果は画面の上に知らせる。④待ち以外の行の「④」の列は空。</li>
+<li>「④待ち」の行の「操作」の列に、使うモデルの選択（<code>claude_models</code>）と「④を始める」ボタンを出す（GitHub Issue #108）。<code>input/</code> に、その録音と同じ名前（拡張子を除く）の録音かテキストがない行（<code>--name</code> で別の名前を付けて処理したもの、録音を片付けたもの）にも出し、そのときは <code>&lt;名前&gt;.m4a</code> を送る（GitHub Issue #119）。押すと、<code>op=minutes</code>・ファイル名・モデルを送り、新しい会議の「④だけ」と同じ <code>new_meeting.write_minutes</code> で始める（止める条件も同じ）。結果は画面の上に知らせる。「止まった」「エラー」の行の「操作」の列は「再処理」（下の節）。ほかの行は空。</li>
 <li>画面だけ「議事録」の列を足す（REQ-U30）。<code>output_MeetingMinutes/&lt;名前&gt;/evidence_log/&lt;名前&gt;_議事録.md</code>（<code>minutes_check.draft_of</code>）があれば、状態によらず「議事録の確認で見る」のリンクを出す。リンクの先は議事録の確認の画面で、<code>m=&lt;名前&gt;</code> を付けてその会議を選んだ状態で開く（新しい会議の画面の「議事録の確認で見る」と同じ URL）。叩きがなければ空欄。コマンドの列（<code>OVERVIEW_COLUMNS</code>）は変えない。</li>
 <li>コマンド：<code>run_status.py --all</code>（同じ関数、同じ列をタブ区切りで出す）。</li>
+</ul>
+<h2>止まった録音の再処理（REQ-U38）</h2>
+<ul>
+<li>入口：録音ステータス確認の「操作」の列（<code>app.OPERATION</code>）と、コマンド <code>new_meeting.py rerun &lt;録音の名前&gt; [&lt;モデル&gt;]</code>。どちらも <code>new_meeting.rerun</code> を呼ぶ。画面は <code>op=rerun</code> と、録音の名前（一覧の「録音」）と、④を行うときのモデルだけを送る。</li>
+<li>行う範囲と引数は <code>new_meeting.rerun_plan</code> が記録から決める。画面の表示と、押したときの処理で同じ関数を使う。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>記録の最後の実行</th>
+<th>行う範囲</th>
+<th>画面に出すもの</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>④の実行（<code>how</code> が <code>run_status.MINUTES_RUN</code>）</td>
+<td>④だけ（<code>write_minutes</code>）</td>
+<td>「④だけをやり直す」・モデルの選択・ボタン</td>
+</tr>
+<tr>
+<td>①〜③の実行で、元の始め方の <code>then</code> が④</td>
+<td>①〜④を続きから</td>
+<td>「①〜④を続きから」・モデルの選択・ボタン</td>
+</tr>
+<tr>
+<td>①〜③の実行で、<code>then</code> がない</td>
+<td>①〜③を続きから</td>
+<td>「①〜③を続きから」・ボタン</td>
+</tr>
+<tr>
+<td>元のファイルがない（引数の録音・テキストと、前に行った工程から分かる、組み合わせていた同じ名前の録音・テキスト。<code>missing_files</code>）、または記録に引数がない</td>
+<td>行わない（U101）</td>
+<td>理由の文</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>元の始め方は <code>RunStatus.origin</code>：引数（<code>command</code>）が残る最後の実行のうち、自動の再開（<code>AUTO</code>）でないもの。自動の再開は①〜③だけを行い、頼まれた範囲が分からないため除く。工程を始める前に止まった実行にも、引数と <code>then</code> を残す（自動の再開を除く。REQ-R14）。<code>then</code> がない記録は、①〜③だけで始めたものか、<code>then</code> を残す前のもので、どちらも①〜③で止める。</li>
+<li>①〜③からの再処理は、<code>command</code> に <code>--resume</code> を付けて <code>run_pipeline.py</code> に渡す。工程の途中で止まった結果があり、<code>--name</code> がなければ、記録の名前を付ける（話者分離の設定を直したり、同じ名前のテキストを足したりしてから再処理しても、別の名前の録音にならないように）。工程を始める前に止まっただけなら付けず、名前は一括実行が決める（済んでいる話者分離ありの結果を、話者分離なしの結果で置き換えないように）。出力の名前が録音と違うものを、話者分離をする設定で続けようとしたときは U204 で止まる。どの工程から始めるかは一括実行が決める（仕様書「処理の再開とエラーコード」の「どこから始めるか」）。①〜④なら、④の入口に <code>run-all &lt;名前&gt;.m4a &lt;モデル&gt; &lt;引数…&gt;</code> の形で渡し、入口がその引数で一括実行を動かしてから④を行う。</li>
+<li>受け付け（鍵の中）：録音の名前と元のファイルの名前の両方（列の項目では <code>run_status.names_of</code>）で、処理中・順番待ち・始めた直後を確かめ（<code>refuse_busy</code>）、記録を読み直して、止まったままかを確かめてから、<code>accept</code> で始めるか列に入れる。列の項目には <code>args</code>（一括実行に渡す引数）が付く。<code>args</code> のない項目は、今までどおり①から始める。順番が来たときも、元のファイルの録音が処理中なら待つ。</li>
+<li>完了予定：<code>args</code> のある項目は、元のファイルの会議情報で見込みを求め、記録で済んでいる工程の分を引く。</li>
 </ul>
 <h2>①〜③の処理の記録（REQ-U29）</h2>
 <ul>
 <li>入口：録音ステータス確認の一覧の「①〜③の記録」の列（<code>app.RUN_RECORD</code>。コマンドの <code>run_status.py --all</code> の列には足さない）。状態が「記録を読めない」でない行（順番待ちで、まだ一度も処理していない録音を除く）に、同じ画面で <code>m=&lt;録音&gt;</code> を付けたリンク「開く」を出す。</li>
-<li>開く録音の確かめ：<code>records.run_detail</code> は、<code>run_status.record_files</code>（<code>run_status.overview</code> と同じ探し方）で見つかる <code>transcripts/&lt;名前&gt;/&lt;名前&gt;.status.json</code> の名前と完全に一致する名前だけを受け付ける。一致しなければ None を返し、画面は「処理の記録がありません」と出す。そのため <code>../</code> などを含む名前で、ほかの場所のファイルは開かない。</li>
+<li>開く録音の確かめ：<code>records.run_detail</code> は、<code>run_status.peek_recorded</code>（再処理と共通）で、フォルダの区切りを含まず、<code>transcripts/&lt;名前&gt;/&lt;名前&gt;.status.json</code> がある名前だけを受け付ける。なければ None を返し、画面は「処理の記録がありません」と出す。そのため <code>../</code> などを含む名前で、ほかの場所のファイルは開かない。</li>
 <li>中身（<code>records.run_detail</code> が返す。読むだけで、記録を動かさない <code>RunStatus.peek</code> を使う）：</li>
 <li>工程：④の実行（<code>how</code> が <code>run_status.MINUTES_RUN</code>）を除いた最後の実行の工程のうち、④の工程を除いたもの。列は工程・状態・始め・終わり・処理時間（分。始めと終わりの差を小数1桁）・前の結果（<code>reused</code> なら「使う」）・止まった理由（メッセージとコード）・使った設定（<code>settings</code> を「キー=値」で「、」区切り）。止まった判断は録音ステータス確認と同じく <code>close_stopped</code>（メモリの中だけ）のあとの値。</li>
 <li>止まった理由：④の実行を除いた最後の実行の <code>error</code>（メッセージとコード、知らせる相手）。工程を始める前に止まった実行（工程がない）は、工程は前の実行のものを出し、理由はその実行のものを出す。工程の間で止まったとき（R101 で、処理中の工程がない）も、ここで分かる。</li>
@@ -5622,7 +5670,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <li><code>until3</code>：<code>new_meeting.start</code>（モデルなし）。今までの①〜③だけ。</li>
 <li><code>only4</code>：下の④（<code>write_minutes</code>）。</li>
 <li>コマンド：<code>new_meeting.py start &lt;ファイル名&gt; &lt;モデル&gt;</code> が①〜④、<code>start &lt;ファイル名&gt;</code> が①〜③だけ、<code>minutes &lt;ファイル名&gt; &lt;モデル&gt;</code> が④だけ。</li>
-<li>①〜③の起動：<code>run_pipeline.py &lt;ファイル&gt;</code> を、画面と同じ Python で別のプロセスとして起動し、出力は <code>logs/&lt;名前&gt;.pipeline.log</code> に書く（新しく作るログの先頭に UTF-8 の BOM を付け、Windows PowerShell の <code>Get-Content</code> でも文字化けしないようにする。④のログも同じ）。画面を閉じても処理は続く。終わるのは待たず、状態は録音ステータス確認で見る。始めた直後は状態がまだ書かれていないので、起動してから30秒の間は次を始めない（<code>logs/.last_start</code> の時刻と、中に書いた録音の名前で判断）。同じ録音の①〜③と、④は R103 で止め（ボタンの二度押しで二重に動かさないため）、ほかの録音は、始めた直後か余裕がなければ順番待ちの列に入れる（下の「並行と順番待ち」）。</li>
+<li>①〜③の起動：<code>run_pipeline.py &lt;ファイル&gt;</code> を、画面と同じ Python で別のプロセスとして起動し、出力は <code>logs/&lt;名前&gt;.pipeline.log</code> に書く（新しく作るログの先頭に UTF-8 の BOM を付け、Windows PowerShell の <code>Get-Content</code> でも文字化けしないようにする。④のログも同じ）。画面を閉じても処理は続く。終わるのは待たず、状態は録音ステータス確認で見る。始めた直後は状態がまだ書かれていないので、起動してから30秒の間は次を始めない（<code>logs/.last_start</code> の時刻と、中に書いた録音と元のファイルの名前で判断）。同じ録音の①〜③と、④は R103 で止め（ボタンの二度押しで二重に動かさないため）、ほかの録音は、始めた直後か余裕がなければ順番待ちの列に入れる（下の「並行と順番待ち」）。</li>
 <li>④（REQ-U25・R22。新しい会議の「④だけ」と、録音ステータス確認の「④待ち」の行のボタン）：<code>new_meeting.write_minutes</code>。録音のとき、記録が読めなければ A102（記録を読めないと出す）。④以外の最後の実行（①〜③）に工程が1つ以上あり、全部「済」で、エラーもなく、何も動いていない、でなければ A102（<code>new_meeting.minutes_ready</code>。中で <code>run_status.ready_for_minutes</code> を見る。④が済んだ・失敗した・止まったものも、①〜③が済んでいれば始められる。テキストは今までどおり見ない）。この録音が処理中（④を含む）・順番待ち・始めて30秒以内なら R103、モデルが「モデル一覧」の Claude の使えるもの（<code>claude_models</code>）でなければ S103、<code>claude</code> コマンドがなければ S103 で止める。ほかの録音の処理は妨げにならず、動いている④が上限の本数か、ほかの録音を始めた直後なら順番待ちに入れる（下の「並行と順番待ち」）。
   <code>input/</code> に録音がないとき（GitHub Issue #119）：ファイル名は <code>new_meeting.find_for_minutes</code> で探す。<code>input/</code> になくても、録音の名前で、同じ名前の処理の記録があれば、そのファイル名のまま進める（①〜③が済んでいるかは、上と同じ条件で見る）。記録もなければ U101。④で使うプログラムは録音を読まない（録音を使うのは①〜③と、④では開かない声の確認画面だけ）。頼む文は <code>MINUTES_PROMPT_NO_INPUT</code> にし、録音がないこと、文字起こしの場所、元のファイル（①〜③の最後の実行の引数）、会議情報ファイル（<code>input/&lt;名前&gt;.会議情報.txt</code>、なければ元のファイルの隣にあるもの。レビュー担当にも伝えるように書く。どちらもなければ、作らずに推定で進めて【推定】を付ける）を書く。
   入口のプログラム <code>new_meeting.py run-minutes &lt;ファイル名&gt; &lt;モデル&gt;</code>（<code>new_meeting.run_minutes</code>）を別のプロセスとして起動し、出力は <code>logs/&lt;名前&gt;.minutes.log</code>。入口は、処理の記録に④の工程を足してから（仕様書「処理の再開とエラーコード」の④の記録）、<code>claude -p &lt;頼む文&gt; --model &lt;呼び出し名&gt; --permission-mode acceptEdits --allowedTools &lt;MINUTES_TOOLS&gt;</code> を起動して終わるまで待ち、終わり・失敗を記録する。頼む文（<code>MINUTES_PROMPT</code>）は、①〜③は済んでいるので②話者対応表の確認から始め、聞き返すことは推定で進め【推定】を付け、声の確認画面は開かないこと。許す操作（<code>MINUTES_TOOLS</code>）は、ファイルの読み書き・検索・Agent・スキルと、<code>.venv</code> の Python の実行だけ。
@@ -5632,7 +5680,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <ul>
 <li>受け付け（<code>new_meeting.start</code>。画面とコマンドの <code>start</code> が使う）：同じ録音が処理中（<code>new_meeting.in_progress</code>。出力の名前が違う <code>&lt;名前&gt;_話者分離なし</code> などの処理も、始めたときの引数で見分ける）・順番待ち・始めて30秒以内なら R103、会議情報がなければ U201、①〜④でモデルか Claude Code がなければ S103 で受け付けない。それ以外は必ず受け付ける。あとは <code>new_meeting.accept</code> で、同じ並びに待っている録音がなく、余裕があれば（<code>new_meeting.room</code>）すぐ起動し、なければ列の最後に足す。④だけ（<code>write_minutes</code>）も同じ <code>accept</code> を使う。返すのは、ログの場所と、順番待ちの何番目か（すぐ始めたら 0）。</li>
 <li>PC の余裕（<code>new_meeting.room</code>）：REQ-U31 の順に決める。動いている本数は <code>busy</code>（録音ステータス確認と同じ記録から数える。④の実行は分けて数える）。④だけを始めるとき（<code>only4</code>）は、④の実行の本数を <code>parallel_minutes_max</code> と比べるだけで、空きメモリと CPU は見ない。空きメモリと CPU の使用率は <code>run_queue.pc_load</code> が Windows に聞く（<code>GlobalMemoryStatusEx</code>、<code>GetSystemTimes</code> を1秒あけて2回）。Windows 以外では調べられないので、2本目からは順番待ちにする。</li>
-<li>列のファイル：<code>transcripts/.queue.json</code>。<code>items</code>（受け付けた順。<code>path</code>＝録音の場所、<code>model</code>＝④のモデル。①〜③だけなら null、<code>only4</code>＝④だけか、<code>added</code>＝受け付けた時刻）と、<code>waiter</code>（見張りのプログラムの番号と始まった時刻）。GitHub に上げない <code>transcripts/</code> の中。読めない形なら <code>transcripts/old/</code> へ移して空の列から始める。ほかのアプリが使っていて開けないだけなら、書き換えずに止める（列を消さないため）。</li>
+<li>列のファイル：<code>transcripts/.queue.json</code>。<code>items</code>（受け付けた順。<code>path</code>＝録音の場所、<code>model</code>＝④のモデル。①〜③だけなら null、<code>only4</code>＝④だけか、<code>added</code>＝受け付けた時刻、続きから行うものだけ <code>args</code>＝一括実行に渡す引数）と、<code>waiter</code>（見張りのプログラムの番号と始まった時刻）。GitHub に上げない <code>transcripts/</code> の中。読めない形なら <code>transcripts/old/</code> へ移して空の列から始める。ほかのアプリが使っていて開けないだけなら、書き換えずに止める（列を消さないため）。</li>
 <li>同時に変えないための鍵：<code>transcripts/.queue.lock</code> を OS の仕組みで鍵にする（<code>run_queue.locked</code>）。プログラムが止まれば OS が外すので、残った鍵で動かなくなることがない。受け付け・④の起動・次を始める判断は、どれも鍵をかけて行う。Windows では、10秒ほど待っても取れなければ R103（少し待ってやり直す案内）。</li>
 <li>見張り（<code>new_meeting.py run-queue</code>、<code>new_meeting.watch_queue</code>。人は打たない）：列に入れたときに、動いていなければ起動する（出力は <code>logs/queue.log</code>）。<code>queue_check_sec</code> の間隔で列を見て、並び（④だけ・①〜③を行うもの。<code>run_status.lane</code>）ごとの先頭を④だけから見て、その録音が処理中でなく、余裕があれば、1回に1本だけ列から外して起動する（起動できなければ列に戻す）。列が空になったら終わる。設定やファイルの一時的な誤りでは終わらず、理由をログに書いて次の間隔で見直す。待っている間も、一括実行と同じ設定（<code>keep_awake</code>）で PC のスリープを止める。</li>
 <li>引き継ぎ（<code>run_queue.wake</code>）：列に録音があるのに見張りが動いていなければ起動する。アプリの画面を開いたとき（<code>app.main</code>）と、一括実行が終わったとき（失敗したときも。<code>run_pipeline.main</code>）に呼ぶ。<code>start</code> で列に入れるときと、順番待ちの録音をもう一度始めて R103 で断るときも、同じように確かめて起動する（<code>ensure_waiter</code>）。PC の再起動のあと、止まった録音の再開（9章）は、列の録音がなくなったあとの一括実行が行う。</li>
@@ -5694,7 +5742,7 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 .venv/Scripts/python src/setting.py show   # 設定の画面と同じ一覧
 .venv/Scripts/python src/setting.py set キー 値  # 設定・通知先の画面と同じ保存
 .venv/Scripts/python src/archive.py bodies     # 会議体と保管と同じ一覧
-.venv/Scripts/python src/new_meeting.py list    # 新しい会議と同じ一覧（estimate・range・start・minutes もある）
+.venv/Scripts/python src/new_meeting.py list    # 新しい会議と同じ一覧（estimate・range・start・minutes・rerun もある）
 .venv/Scripts/python src/minutes_check.py list  # 議事録の確認と同じ一覧
 .venv/Scripts/python src/minutes_check.py docx &lt;名前&gt;  # 叩きから Word を出し直す
 .venv/Scripts/python src/archive.py decisions --status 有効  # 決定・課題・TODO と同じ一覧
@@ -6206,7 +6254,8 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.43（2026/12/21。10章の T-U27・T-U30・T-U39・T-U41 を並行と順番待ち・完了予定に合わせて変え、T-U47〜T-U50・T-U53〜T-U55 と 9章の T-R25 を追加（GitHub Issue #118・#95・#120））</li>
+<li>版数：Ver1.44（2026/12/22。10章に、止まった録音の再処理の T-U64〜T-U66 と、9章の T-R30 を追加（GitHub Issue #135）。T-U56〜T-U63 と T-R26〜T-R29 は、作業中のほかの変更が使っているため飛ばした）</li>
+<li>前の版：Ver1.43（2026/12/21。10章の T-U27・T-U30・T-U39・T-U41 を並行と順番待ち・完了予定に合わせて変え、T-U47〜T-U50・T-U53〜T-U55 と 9章の T-R25 を追加（GitHub Issue #118・#95・#120））</li>
 <li>前の版：Ver1.42（2026/12/21。10章に、左のメニューの固定の T-U51・T-U52 を追加（GitHub Issue #121）。T-U47〜T-U50 は、作業中のほかの変更のために空けた）</li>
 <li>前の版：Ver1.41（2026/12/21。10章に、録音ステータス確認から①〜③の処理の記録を開く T-U43〜T-U45 を追加（GitHub Issue #123））</li>
 <li>前の版：Ver1.40（2026/12/21。10章に、録音ステータス確認から議事録の確認へのリンクの T-U46 を追加（GitHub Issue #122））</li>
@@ -7731,6 +7780,13 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>止まったままの録音があり、順番待ちの列に別の録音があるときに一括実行を行う。再開が2本あり、1本目の途中で列に録音が入るとき、1本目の途中でほかの録音が並行で始まったときも試す。始めたばかりのほかの録音があるときも試す。一括実行が成功した・失敗した・見込みの表示だけの場合に、見張りの動かし直しを見る</td>
 <td>列に録音があるうちと、始めたばかりのほかの録音があるときは、止まったままの録音を再開しない（1本目の再開のあとに列へ入ったか、ほかの録音が処理中になったら、2本目は再開しない）。成功しても失敗しても、見張りの動かし直しを呼ぶ。見込みの表示だけのときは呼ばない。「①〜④」で始めた一括実行の中では、止まったままの録音を再開しない</td>
 </tr>
+<tr>
+<td>T-R30</td>
+<td>REQ-R14・U38</td>
+<td>自動</td>
+<td>「①〜④」と①〜③だけで、工程の途中のエラーと、工程を始める前のエラー（設定・会議情報）で止める。参加人数を付けて始めたものも試す。自動の再開が、工程を始める前に止まる場合も試す。③で止めてから話者分離の設定を変えて、再処理の引数で続ける。名前が「-」で始まる録音を止めて、2回続けて再処理する</td>
+<td>どの記録にも、元のファイルと参加人数の引数と、続けて④を行うかが残る。自動の再開で止まっても、記録から求める元の始め方は、頼まれたときのもののまま。設定を変えて続けても、同じ名前の記録と結果に続く。「-」で始まる名前でも、引数の誤りにならずに続く。直さずに再処理すると、同じ理由でまた止まる。話者分離をするのに出力の名前が録音と違うときは U204 で止まる</td>
+</tr>
 </tbody>
 </table>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
@@ -8130,6 +8186,27 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>自動</td>
 <td>今の時刻・録音の長さ・工程の倍率を決めた値にして、処理中（①の途中・話者分離の途中・④の途中・見込みを過ぎた・最後の工程が見込みを過ぎた・「①〜④」で始めた）と、順番待ち（①〜④・①〜③・④だけ）の完了予定を出す。長さの分からない録音、テキスト、設定の誤り、処理中も順番待ちもないときも試す。録音ステータス確認の画面と <code>run_status.py --all</code> を比べる</td>
 <td>手で計算した時刻と一致する。「①〜④」は④まで、ほかは①〜③までと出る。順番待ちは、動いている①〜③の後に列の順につながり、前の録音の④は待たない。④だけは、いちばん早く空く④から1本ずつつながり、テキストの会議の④が動いていれば空欄。テキストだけの会議は、後ろの録音の予定を変えない。見込みを過ぎたものは、そう出る。見込みを出せないものは空欄で、一覧は止まらない。画面とコマンドで同じ値。ファイルは変わらない</td>
+</tr>
+<tr>
+<td>T-U64</td>
+<td>REQ-U38・U15</td>
+<td>自動</td>
+<td>起動するプログラムを偽物に置き換える。一時フォルダに、①〜③がエラー（S301）で止まった録音（「①〜④」で始めた・①〜③だけ・始め方が記録にない・出力の名前と参加人数を付けた）、止まった録音（R101）、④で止まった録音（元の録音がないものも）、元のファイルがない・元のファイルが記録にない録音、済・④待ちの録音の記録を作り、録音ステータス確認の画面を開いて「再処理」を押す。コマンドの <code>rerun</code> でも行う。記録のない名前・フォルダをまたぐ名前・止まっていない録音・選べないモデルも送る。済んだ結果のある録音が工程を始める前に止まったとき、組み合わせていたテキストがなくなったとき、テキストの④が失敗して同じ名前の録音もあるときも試す</td>
+<td>止まった・エラーの行だけに、行う範囲とボタンが出る。④を行う行だけにモデルの選択が出る。元のファイルがない行と記録にない行は、ボタンの代わりに理由が出る。押すと、記録の引数に <code>--resume</code> を付けて、「①〜④」なら④まで続ける入口、ほかは一括実行を1回だけ起動する。④で止まったものは④の入口だけを起動し、テキストの④は録音ではなくテキストを渡す。工程を始める前に止まった録音では、済んだ結果に上書きする引数を付けない。組み合わせていたテキストがなくなったときは始めない。受け付けない名前など（U101・S103）では何も起動しない。先に直すことがあるエラー（U204）の行にもボタンが出る。画面の説明に、再処理は続きから行い、「新しい会議」では終わった工程もやり直すことがあると書いてある（「新しい会議」の実際の動きは T-R10・T-R17 で確かめる）。ファイルは、ボタンを押すまで変わらない</td>
+</tr>
+<tr>
+<td>T-U65</td>
+<td>REQ-U38・U12・U34・U33</td>
+<td>自動</td>
+<td>ほかの録音の①〜③が処理中で PC に余裕がないときに「再処理」を押す（①〜④と①〜③だけ）。二度押し、同じ録音・同じ元のファイルの別の記録が処理中・順番待ちのときも押す。見張りを動かして順番を進める。新しい欄のない列のファイルも読む。①〜④の入口を、一括実行と Claude Code を偽物に置き換えて、続きからの引数で動かす。①が済んだ録音の完了予定を見る</td>
+<td>順番待ちに入り、順番が来ると <code>--resume</code> 付きで始まる。同じ録音の二重の実行と二度押しは R103 で断る。新しい欄のない項目は、今までどおり①から始まる。入口は、続きからの引数で一括実行を行い、済めば④まで行う。完了予定に、済んだ工程の分を足さない</td>
+</tr>
+<tr>
+<td>T-U66</td>
+<td>REQ-U38・U15</td>
+<td>Agent</td>
+<td>仮のデータで画面のサーバーを起動し、ブラウザで録音ステータス確認を開く</td>
+<td>「再処理」ボタン・行う範囲・モデルの選択・ボタンを出せない理由が、一覧の中で読める。説明の文を読んで、「再処理」と新しい会議の「始める」の違いが分かる</td>
 </tr>
 </tbody>
 </table>

@@ -166,7 +166,7 @@ SPEAKER_00: 氏名
 - 時間がかかる（CPU で音声の1〜3倍）ので、終わるまで PC をスリープさせないでください（実行中は自動でスリープを抑止しますが、蓋を閉じた時の動作は電源設定に従います）。
 - Teams・Notion の文字起こし（`.vtt` / `.docx` / `.txt` / `.md`）を同じ名前で `input/` に置くと、その話者名を使います（話者分離は不要）。
 - 結果は `transcripts/<名前>/`、工程ごとの処理時間は `transcripts/<名前>/<名前>.timing.json`。
-- 途中で止まったら、同じコマンドに `--resume` を付けると続きから始まります（終わった工程は飛ばし、①は途中の文から続けます）。`--from 2` のように工程を指定したやり直しもできます。前の結果は `old/` に残ります。
+- 途中で止まったら、同じコマンドに `--resume` を付けると続きから始まります（終わった工程は飛ばし、①は途中の文から続けます）。画面なら、録音ステータス確認の「再処理」で同じことができます。`--from 2` のように工程を指定したやり直しもできます。前の結果は `old/` に残ります。
 - PC の停止などで途中で止まった録音は、次に一括実行を始めたとき、頼んだ録音のあとに自動で続きから行います（`setting.xlsx` の「お知らせと再開」シートで変えられます）。
 - 自分やシステム管理者が直すエラーは、窓でも知らせます（同じシートで、出さないこともできます）。
 - どこまで終わったかと止まった理由は `.venv\Scripts\python src\run_status.py <名前>` で見られます。エラーの最後の（S301）などのコードの意味は、ツール説明書の要件定義書 9章にあります。
@@ -222,6 +222,7 @@ SPEAKER_00: 氏名
 .venv\Scripts\python src\new_meeting.py start <ファイル名> sonnet  # ①〜④を、選んだモデルで続けて行う（新しい会議の「①〜④」と同じ。終わるのを待たない。PC に余裕がなければ順番待ちに入る）
 .venv\Scripts\python src\new_meeting.py start <ファイル名>     # ①〜③で止める（終わるのを待たない）
 .venv\Scripts\python src\new_meeting.py minutes <ファイル名> sonnet  # ④〜Word だけを、選んだモデルの Claude Code で始める（終わり・失敗は録音ステータス確認に出る。④まで終わると「済」）
+.venv\Scripts\python src\new_meeting.py rerun <録音の名前> sonnet  # 「エラー」「止まった」の録音の続きを行う（録音ステータス確認の「再処理」と同じ。①〜③だけで始めたものは、モデルを付けなくてよい）
 .venv\Scripts\python src\minutes_check.py list    # 議事録の確認と同じ、叩きのある会議の一覧
 .venv\Scripts\python src\minutes_check.py docx <名前>  # 叩きから Word を出し直す
 ```

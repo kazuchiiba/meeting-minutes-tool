@@ -1,4 +1,4 @@
-"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46〜T-U51・T-U53・T-U55）。"""
+"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46〜T-U51・T-U53・T-U55・T-U64・T-U65）。"""
 
 import html
 import json
@@ -1263,7 +1263,7 @@ def test_T_U48_room(queue, monkeypatch, running, ago, pc, values, expected):
     for i in range(running):
         q.record(f"x{i}", BUSY)
     q.record("④だけ", {"runs": [run([step("① 文字起こし", "済", reused=True), step("④ 議事録の作成", "処理中")], run_status.process_id(), end=None)]})
-    run_queue.mark_start("x0", q.logs)
+    run_queue.mark_start({"x0"}, q.logs)
     q.later(ago)
     monkeypatch.setattr(setting, "load", lambda *a: setting.DEFAULTS | values)
     assert new_meeting.room(q.t, q.logs) is expected
@@ -1278,7 +1278,7 @@ def test_T_U48_room_for_minutes(queue, monkeypatch, running, ago, values, expect
     q.record("x", BUSY)
     for i in range(running):
         q.record(f"m{i}", DOING_MINUTES)
-    run_queue.mark_start("m0", q.logs)
+    run_queue.mark_start({"m0"}, q.logs)
     q.later(ago)
     monkeypatch.setattr(setting, "load", lambda *a: setting.DEFAULTS | values)
     assert new_meeting.room(q.t, q.logs, only4=True) is expected
@@ -1540,3 +1540,187 @@ def test_T_U55_finish_time(queue, inbox_server, monkeypatch, capsys):
 def test_T_U55_pipeline_records_what_comes_next():
     assert run_pipeline.next_step(types.SimpleNamespace(then_minutes=True)) == "④ 議事録の作成"
     assert run_pipeline.next_step(types.SimpleNamespace(then_minutes=False)) == ""
+
+
+NO_MEMORY = {"code": "S301", "message": "② 話者分離：メモリが足りずに止まりました", "notify": "システム管理者"}
+
+
+def stopped(q, name: str, source: str | None = None, options=(), error=NO_MEMORY, **more) -> dict:
+    """①が済み、②で止まった録音の記録。source は元のファイルの名前（なければ name と同じ）。"""
+    steps = [step("① 文字起こし", "済"), step("② 話者分離", "失敗", **error), step("③ 抜けの補完", "未着手")]
+    data = {"runs": [run(steps, error=error) | {"command": [str(q.inbox / f"{source or name}.m4a"), *options]} | more]}
+    q.record(name, data)
+    return data
+
+
+def test_T_U64_rerun_from_status_screen_and_command(queue, inbox_server, monkeypatch, capsys):
+    q, (url, token, places) = queue, inbox_server
+    minutes_run = run([step("① 文字起こし", "済", reused=True), step("④ 議事録の作成", "失敗")], error={"code": "A101", "message": "Word がない"}) | {"how": "④議事録の作成"}
+    stopped(q, "a", then="④ 議事録の作成")
+    stopped(q, "b", then="", error={"code": "R101", "message": "止まりました"})
+    stopped(q, "c")  # 元の始め方が記録にない
+    stopped(q, "別の名前", "c", ["--name", "別の名前", "--speakers", "4"], then="")
+    stopped(q, "直してから", "c", then="", error={"code": "U204", "message": "欄の値が違う"})  # 先に直すことがあるエラーでも、ボタンを出す
+    stopped(q, "録音なし", "ない録音")
+    stopped(q, "引数なし", command=[])
+    q.record("④の失敗", {"runs": [run([step("① 文字起こし", "済")]), minutes_run]})  # 元の録音がなくても、④だけはやり直せる
+    q.record("④待ち", {"runs": [run([step("① 文字起こし", "済")])]})
+    q.record("済み", {"runs": [run([step("① 文字起こし", "済"), step("④ 議事録の作成", "済")])]})
+    before = snapshot(q.t)
+    page = get(f"{url}&p=status")[1]
+    cells_ = {re.sub("<[^>]*>", "", row.split("</td>")[0]): row.split("</td>")[-2] for row in page.split("<tbody>")[1].split("<tr>")[1:]}
+    assert {name for name, cell in cells_.items() if "<button>再処理</button>" in cell} == {"a", "b", "c", "直してから", "別の名前", "④の失敗"}
+    assert {name for name, cell in cells_.items() if "name='model'" in cell} == {"a", "④の失敗", "④待ち"}
+    for name, text in (("a", "①〜④を続きから"), ("b", "①〜③を続きから"), ("c", "①〜③を続きから"), ("④の失敗", "④だけをやり直す"),
+                       ("録音なし", "元のファイル（ない録音.m4a）が元の場所にない"), ("引数なし", "記録に残っていない")):
+        assert text in cells_[name]
+    assert re.fullmatch("<td>", cells_["済み"]) and "「エラー」の録音は、終わった工程もやり直すことがあります" in page and snapshot(q.t) == before
+
+    base = {"t": token, "r": USER, "p": "status", "op": "rerun", "model": "sonnet"}
+    for name, code in (("ない録音", "U101"), ("../transcripts/a", "U101"), ("", "U101"), ("済み", "U101"), ("④待ち", "U101"), ("録音なし", "U101"), ("引数なし", "U101")):
+        assert f"（{code}）" in post(url, base | {"f": name})[1]
+    for name in ("a", "④の失敗"):
+        assert "（S103）" in post(url, base | {"f": name, "model": "ないモデル"})[1]
+    assert not q.started
+    for name, notice, command in (
+            ("a", "①〜④を続きから：始めました", ["new_meeting", "run-all", "a", "sonnet", "a", "--name=a", "--resume"]),
+            ("b", "①〜③を続きから：始めました", ["run_pipeline", "b", "--name=b", "--resume"]),
+            ("c", "①〜③を続きから：始めました", ["run_pipeline", "c", "--name=c", "--resume"]),
+            ("別の名前", "①〜③を続きから：始めました", ["run_pipeline", "c", "--name", "別の名前", "--speakers", "4", "--resume"]),
+            ("④の失敗", "④だけをやり直す：始めました", ["new_meeting", "run-minutes", "④の失敗", "sonnet"])):
+        page = post(url, base | {"f": name})[1]
+        assert notice in page and [what(c) for c in q.started] == [command]
+        assert (places.logs / f"{name}.{'minutes' if name == '④の失敗' else 'pipeline'}.log").exists()
+        q.started.clear()
+        q.later()
+    # コマンドも同じ関数
+    for module, name, value in ((new_meeting, "TRANSCRIPTS", q.t), (new_meeting, "LOGS", q.logs), (new_meeting, "INPUT", q.inbox), (new_meeting, "MINUTES", places.minutes)):
+        monkeypatch.setattr(module, name, value)
+    monkeypatch.setattr(sys, "argv", ["new_meeting.py", "rerun", "a", "sonnet"])
+    new_meeting.main()
+    assert "①〜④を続きから：始めました" in capsys.readouterr().out and what(q.started[0])[-1] == "--resume"
+
+
+def test_T_U64_rerun_plan_in_unusual_cases(queue, tmp_path):
+    q = queue
+
+    def plan(name: str) -> tuple[str, list[str]]:
+        return new_meeting.rerun_plan(new_meeting.stopped_status(name, q.t, tmp_path / "minutes"))
+
+    before_steps = run([], error={"code": "U204", "message": "欄の値が違う"}) | {"how": "工程を始める前", "command": [str(q.inbox / "a.m4a")]}
+    done = run([step("① 文字起こし", "済"), step("② 話者分離", "済")]) | {"command": [str(q.inbox / "a.m4a")]}
+    q.record("a", {"runs": [done, before_steps]})  # 済んだ結果があり、出力の名前が決まる前に止まった：済んだ結果に上書きしないよう、名前は一括実行が決める
+    assert plan("a") == ("①〜③", [str(q.inbox / "a.m4a"), "--resume"])
+    q.record("a", {"runs": [*stopped(q, "a")["runs"], before_steps]})  # 途中までの結果がある：それに続ける
+    assert plan("a")[1][-2:] == ["--name=a", "--resume"]
+    # 引数にない、同じ名前のテキスト・録音と組み合わせていた
+    q.record("b", {"runs": [run([step("① 文字起こし", "失敗"), step("テキストの取り込み", "未着手")], error=NO_MEMORY) | {"command": [str(q.inbox / "b.m4a")]}]})
+    assert "b と同じ名前のテキスト" in str(pytest.raises(ToolError, plan, "b").value)
+    (q.inbox / "b.vtt").write_text("WEBVTT", encoding="utf-8")
+    assert plan("b")[0] == "①〜③"
+    # ①〜③が済んだ録音の④が失敗した：録音を渡す
+    minutes_run = run([step("④ 議事録の作成", "失敗")], error={"code": "A101", "message": "x"}) | {"how": "④議事録の作成"}
+    q.record("a", {"runs": [done, minutes_run]})
+    assert new_meeting.rerun("a", "sonnet", q.inbox, q.t, tmp_path / "minutes", q.logs)[0] == "④だけ" and q.started.pop()[-2:] == ["a.m4a", "sonnet"]
+    q.later()
+    # テキストから④だけを始めて失敗した。同じ名前の録音もある
+    q.record("b", {"runs": [minutes_run]})
+    assert new_meeting.rerun("b", "sonnet", q.inbox, q.t, tmp_path / "minutes", q.logs)[0] == "④だけ" and q.started[0][-2:] == ["b.vtt", "sonnet"]
+
+
+def test_T_U65_rerun_waits_and_is_not_doubled(queue, inbox_server, monkeypatch):
+    q, (_, _, places) = queue, inbox_server
+
+    def rerun(name: str) -> int:
+        return new_meeting.rerun(name, "sonnet", q.inbox, q.t, places.minutes, q.logs)[2]
+
+    def refused(name: str) -> bool:
+        return pytest.raises(ToolError, rerun, name).value.error_code == "R103"
+
+    stopped(q, "a", then="④ 議事録の作成")
+    stopped(q, "b", then="")
+    stopped(q, "別の名前", "b", ["--name", "別の名前"], then="")
+    q.record("x", BUSY)
+    q.pc[0] = (0.5, 99.0)
+    assert [rerun("a"), rerun("別の名前")] == [1, 2] and [what(c) for c in q.started] == [["new_meeting", "run-queue"]]
+    assert refused("a") and refused("別の名前") and refused("b")  # b は、順番待ちの「別の名前」と元のファイルが同じ
+    assert pytest.raises(ToolError, q.start, "b").value.error_code == "R103"
+    assert states(run_status.overview(q.t, places.minutes))["a"]["状態"] == "順番待ち"
+    old = {"path": str(q.inbox / "c.m4a"), "model": None, "only4": False, "added": "x"}  # 続きから行う仕組みの前の項目
+    data = run_queue.read_queue(q.t)
+    run_queue.write_queue(q.t, data | {"items": [*data["items"], old]})
+    q.pc[0] = (16.0, 5.0)
+    q.started.clear()
+    for _ in range(3):
+        if q.logs.joinpath(".last_start").exists():
+            q.later()
+        if len(q.started) == 1:  # 元のファイルが同じ録音が処理中の間は待つ
+            q.record("b", {"runs": [BUSY["runs"][0] | {"command": [str(q.inbox / "b.m4a")]}]})
+            q.record("x", {"runs": []})
+            assert new_meeting.begin_next(q.t, q.logs) and len(q.started) == 1
+            stopped(q, "b", then="")
+        assert new_meeting.begin_next(q.t, q.logs)
+    assert [what(c) for c in q.started] == [["new_meeting", "run-all", "a", "sonnet", "a", "--name=a", "--resume"],
+                                           ["run_pipeline", "b", "--name", "別の名前", "--resume"], ["run_pipeline", "c"]]
+    q.later()
+    assert rerun("b") == 0 and refused("b")  # 二度押し
+    q.later()
+    q.record("b", {"runs": [BUSY["runs"][0] | {"command": [str(q.inbox / "b.m4a")]}]})
+    assert refused("別の名前")  # 元のファイルが同じ録音が処理中
+    stopped(q, "b", then="")
+    assert rerun("別の名前") == 0 and pytest.raises(ToolError, q.start, "b").value.error_code == "R103"  # 元のファイルが同じ録音を始めた直後
+
+
+def test_T_U64_recording_comes_before_text_of_the_same_name(queue):
+    (queue.inbox / "a.txt").write_text("x", encoding="utf-8")
+    assert [new_meeting.input_of(n, queue.inbox).name for n in ("a", "ない録音")] == ["a.m4a", "ない録音.m4a"]
+
+
+def test_T_U65_entry_continues_then_makes_minutes(queue, inbox_server, monkeypatch):
+    q, (_, _, places) = queue, inbox_server
+    args = [str(q.inbox / "c.m4a"), "--name", "別の名前", "--resume"]
+    calls = []
+    q.logs.mkdir()
+
+    def pipeline(cmd, **kw):
+        calls.append(cmd)
+        q.record("別の名前", {"runs": [run([step("① 文字起こし", "済")]) | {"command": args[:-1]}]})
+        return subprocess.CompletedProcess(cmd, 0)
+
+    class Claude:
+        pid = 2**22 + 54321
+
+        def __init__(self, cmd, **kw):
+            calls.append(cmd)
+
+        def wait(self):
+            (places.minutes / "別の名前").mkdir(parents=True, exist_ok=True)
+            (places.minutes / "別の名前" / "議事録.docx").write_bytes(b"PK")
+            return 0
+
+    stopped(q, "別の名前", "c", ["--name", "別の名前"], then="④ 議事録の作成")
+    monkeypatch.setattr(new_meeting.subprocess, "run", pipeline)
+    monkeypatch.setattr(new_meeting.subprocess, "Popen", Claude)
+    for name, value in (("TRANSCRIPTS", q.t), ("LOGS", q.logs), ("INPUT", q.inbox), ("MINUTES", places.minutes)):
+        monkeypatch.setattr(new_meeting, name, value)
+    monkeypatch.setattr(sys, "argv", ["new_meeting.py", "run-all", "別の名前.m4a", "sonnet", *args])  # input/ に「別の名前」の録音はない
+    new_meeting.main()
+    assert calls[0][2:] == [*args, "--then-minutes"] and calls[1][1] == "-p"
+    assert states(run_status.overview(q.t, places.minutes))["別の名前"]["状態"] == "済"
+
+
+def test_T_U65_finish_time_skips_finished_steps(queue, inbox_server, monkeypatch):
+    q, (_, _, places) = queue, inbox_server
+    now = forecast.datetime(2026, 12, 21, 21, 0)
+    ratios = {"① 文字起こし": 0.8, "② 話者分離": 1.0, "③ 抜けの補完": 0.2, "④ 議事録の作成": 0.1, "⑤ 自己点検": 0.1}
+    monkeypatch.setattr(forecast, "time_ratios", lambda values: (ratios, {}))
+    monkeypatch.setattr(forecast, "audio_seconds", lambda path: 6000.0)  # 100分
+    monkeypatch.setattr(forecast, "diarize_enabled", lambda info, values: (info.name.startswith("c."), ""))  # 元のファイルの会議情報を見る
+    stopped(q, "別の名前", "c", ["--name", "別の名前"], then="④ 議事録の作成")
+    item = {"path": str(q.inbox / "別の名前.m4a"), "model": "sonnet", "only4": False, "added": "x"}
+
+    def finish(item: dict) -> str:
+        run_queue.write_queue(q.t, {"items": [item]})
+        return states(forecast.add_finish(run_status.overview(q.t, places.minutes), q.t, now))["別の名前"]["完了予定"]
+
+    assert finish(item | {"args": [str(q.inbox / "c.m4a"), "--resume"]}) == "23:20ごろ（④まで）"  # ② 100 + ③ 20 + ④⑤ 20分

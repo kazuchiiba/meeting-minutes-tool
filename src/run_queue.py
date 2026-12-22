@@ -101,26 +101,26 @@ def wake(transcripts: Path, logs: Path | None = None) -> None:
         print(f"順番待ちの列を動かせませんでした（次に始めるときに、もう一度試します）：{e}", flush=True)
 
 
-def mark_start(name: str, logs: Path | None = None) -> None:
-    """どの録音の処理を、いつ始めたかを残す。"""
+def mark_start(names: set[str], logs: Path | None = None) -> None:
+    """どの録音の処理を、いつ始めたかを残す（names は、その録音を見分ける名前。1行に1つ）。"""
     logs = logs or LOGS
     logs.mkdir(parents=True, exist_ok=True)
-    (logs / ".last_start").write_text(name, encoding="utf-8")
+    (logs / ".last_start").write_text("\n".join(sorted(names)), encoding="utf-8")
 
 
-def last_start(logs: Path) -> tuple[str, float]:
+def last_start(logs: Path) -> tuple[set[str], float]:
     """最後に処理を始めた録音の名前と、それから何秒たったか。"""
     stamp = logs / ".last_start"
     try:
-        return stamp.read_text(encoding="utf-8"), time.time() - stamp.stat().st_mtime
+        return set(stamp.read_text(encoding="utf-8").splitlines()), time.time() - stamp.stat().st_mtime
     except OSError:
-        return "", float("inf")
+        return set(), float("inf")
 
 
 def just_started(logs: Path | None = None, other_than: str | None = None) -> bool:
     """始めたばかりで、まだ処理の記録に出ていないかもしれない録音があるか（other_than の録音は除く）。"""
-    name, ago = last_start(logs or LOGS)
-    return ago < JUST_STARTED_SEC and name != other_than
+    names, ago = last_start(logs or LOGS)
+    return ago < JUST_STARTED_SEC and other_than not in names
 
 
 def pc_load() -> tuple[float, float] | None:
