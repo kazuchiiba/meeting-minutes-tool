@@ -1,4 +1,4 @@
-"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46・T-U51）。"""
+"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46〜T-U51・T-U53・T-U55・T-U64・T-U65）。"""
 
 import html
 import json
@@ -8,9 +8,11 @@ import shutil
 import subprocess
 import sys
 import threading
+import types
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -19,12 +21,14 @@ from openpyxl import load_workbook
 import app
 import app_screens
 import archive
+import forecast
 import meeting_info
 import minutes_check
 import new_meeting
 import patterns
 import records
 import run_pipeline
+import run_queue
 import run_status
 import setting
 from app_screens import ADMIN, ROLES, SCREENS, USER
@@ -33,6 +37,7 @@ from errors import ToolError
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIREMENTS = ROOT / "docs" / "design" / "要件定義書.md"
+ODD = "d&b録音" if os.name == "nt" else "d<b>&録音"  # HTML の記号の入った録音の名前（Windows では < > を名前に使えない）
 
 
 def add_meeting(root: Path, body: str, name: str, **info) -> Path:
@@ -202,7 +207,7 @@ def transcripts(tmp_path):
     write_json(t / "b録音" / "b録音.status.json", {"runs": [run([step("① 文字起こし", "処理中")], end=None)]})
     err = {"code": "U202", "message": "会議情報の書き方が違います", "notify": "ユーザー"}
     write_json(t / "c録音" / "c録音.status.json", {"runs": [run([step("① 文字起こし", "失敗", **err)], error=err)]})
-    write_json(t / "d<b>&録音" / "d<b>&録音.status.json", {"runs": [run([step("① 文字起こし", "済"), step("③ 抜けの補完", "済")])] * 2})
+    write_json(t / ODD / f"{ODD}.status.json", {"runs": [run([step("① 文字起こし", "済"), step("③ 抜けの補完", "済")])] * 2})
     write_json(t / "i録音" / "i録音.status.json", {"runs": [run([step("① 文字起こし", "済", reused=True), step("④ 議事録の作成", "済")])]})
     return t
 
@@ -214,12 +219,12 @@ def states(rows) -> dict:
 def test_T_U11_status_screen_and_command(transcripts, tmp_path, monkeypatch, capsys):
     minutes = tmp_path / "minutes"  # 本物の output_MeetingMinutes/ を見ない
     rows = states(run_status.overview(transcripts, minutes))
-    assert {k: v["状態"] for k, v in rows.items()} == {"a録音": "処理中", "b録音": "止まった", "c録音": "エラー", "d<b>&録音": "④待ち",
+    assert {k: v["状態"] for k, v in rows.items()} == {"a録音": "処理中", "b録音": "止まった", "c録音": "エラー", ODD: "④待ち",
                                                      "i録音": "済"}  # ①〜③だけでは済にならない（REQ-U15）
     assert rows["a録音"]["工程"] == "② 話者分離" and rows["a録音"]["済んだ工程"] == "1 / 3"  # ④も数える
     assert "U202" in rows["c録音"]["理由"] and rows["c録音"]["知らせる相手"] == "ユーザー"
-    assert rows["d<b>&録音"]["実行の回数"] == "2"
-    assert rows["d<b>&録音"]["工程"] == "④ 議事録の作成" and rows["d<b>&録音"]["済んだ工程"] == "2 / 3"
+    assert rows[ODD]["実行の回数"] == "2"
+    assert rows[ODD]["工程"] == "④ 議事録の作成" and rows[ODD]["済んだ工程"] == "2 / 3"
     assert rows["i録音"]["済んだ工程"] == "2 / 2"
     page = app.run_status_page(app.Places(transcripts=transcripts, minutes=minutes), app.View())
     for name, row in rows.items():
@@ -280,9 +285,9 @@ def test_T_U13_records_screen_and_command(tmp_path, monkeypatch, capsys):
 
 def test_T_U14_status_and_records_escape_text(transcripts, tmp_path):
     page = app.run_status_page(app.Places(transcripts=transcripts), app.View())
-    assert "<b>&" not in page and "d&lt;b&gt;&amp;録音" in page
-    write_json(tmp_path / "t2" / "<i>" / "<i>.meta.json", {})
-    assert "&lt;i&gt;" in app.records_page(app.Places(transcripts=tmp_path / "t2", minutes=tmp_path / "m2"), app.View())
+    assert ODD not in page and html.escape(ODD) in page
+    write_json(tmp_path / "t2" / ODD / f"{ODD}.meta.json", {})
+    assert html.escape(ODD) in app.records_page(app.Places(transcripts=tmp_path / "t2", minutes=tmp_path / "m2"), app.View())
 
 
 @pytest.fixture
@@ -665,7 +670,8 @@ def test_T_U26_new_meeting_saves_meeting_info(inbox_server, inbox):
 def test_T_U27_new_meeting_starts_one_pipeline(inbox_server, inbox, monkeypatch):
     url, token, places = inbox_server
     started = []
-    monkeypatch.setattr(new_meeting.subprocess, "Popen", lambda cmd, **kw: started.append(cmd))
+    monkeypatch.setattr(new_meeting.subprocess, "Popen", lambda cmd, **kw: started.append(cmd) or types.SimpleNamespace(pid=4321))
+    monkeypatch.setattr(new_meeting, "pc_load", lambda: (0.5, 99.0))
     page = get(f"{url}&p=new_meeting&f={urllib.parse.quote('20261210_定例.m4a')}")[1]
     assert "見込み" in page and "① 文字起こし 約" in page and "name='model'" in page
     base = {"t": token, "r": USER, "p": "new_meeting", "op": "run", "scope": "until3"}
@@ -677,8 +683,10 @@ def test_T_U27_new_meeting_starts_one_pipeline(inbox_server, inbox, monkeypatch)
     assert len(started) == 1 and started[0][-2:] == [str(ROOT / "src" / "run_pipeline.py"), str(inbox / "20261210_定例.m4a")]
     assert "いま始めたところです" in post(url, base | {"f": "20261210_定例.m4a"})[1] and len(started) == 1  # 二度押し
     write_json(places.transcripts / "b" / "b.status.json", {"runs": [run([step("① 文字起こし", "処理中")], run_status.process_id(), end=None)]})
+    (places.logs / ".last_start").unlink()  # 二度押しの30秒の待ちを飛ばす
     page = post(url, base | {"f": "20261210_定例.m4a"})[1]
-    assert "（R103）" in page and "ほかの録音（b）" in page and len(started) == 1
+    assert "①〜③を順番待ちの1番目に入れました" in page and "R103" not in page
+    assert started[1:] == [[sys.executable, str(ROOT / "src" / "new_meeting.py"), "run-queue"]]  # 起動したのは見張りだけ
 
 
 def test_T_U28_audio_range_screen_and_media(inbox_server, inbox):
@@ -1009,7 +1017,8 @@ def test_T_U39_one_to_four_runs_pipeline_then_minutes(ready, inbox_server, monke
     monkeypatch.setattr(new_meeting.subprocess, "Popen", Claude)
     pipeline("済", 0)
     assert new_meeting.run_all(path, "sonnet", t, m, places.logs) is None
-    assert calls[-1] == [sys.executable, str(ROOT / "src" / "run_pipeline.py"), str(path)] and len(claude) == 1
+    assert calls[-1] == [sys.executable, str(ROOT / "src" / "run_pipeline.py"), str(path), "--then-minutes"]
+    assert len(claude) == 2 and claude.pop() == [sys.executable, str(ROOT / "src" / "run_pipeline.py"), "--resume"]  # ④のあとに、止まった録音の再開
     steps = json.loads((t / "20261210_定例" / "20261210_定例.status.json").read_text(encoding="utf-8"))["runs"][-1]["steps"]
     assert [s["step"] for s in steps] == ["① 文字起こし", "③ 抜けの補完", "④ 議事録の作成"] and states(run_status.overview(t, m))["20261210_定例"]["状態"] == "済"
     for state, returncode, code in (("失敗", 1, "A202"), ("処理中", 0, "A101")):
@@ -1019,7 +1028,10 @@ def test_T_U39_one_to_four_runs_pipeline_then_minutes(ready, inbox_server, monke
         assert e.value.error_code == code and "④は始めません" in e.value.message and len(claude) == 1  # ④を始めない
     text = path.with_name("20261211_打合せ.vtt")
     pipeline("済", 0, "20261211_打合せ")
-    assert new_meeting.run_all(text, "sonnet", t, m, places.logs) is None and len(claude) == 2
+    assert new_meeting.run_all(text, "sonnet", t, m, places.logs) is None and len(claude) == 3
+    values = setting.DEFAULTS | {"auto_resume": "しない"}
+    monkeypatch.setattr(setting, "load", lambda *a: values)
+    assert new_meeting.run_all(text, "sonnet", t, m, places.logs) is None and len(claude) == 4  # ④だけ
 
 
 def test_T_U40_new_meeting_has_one_start_with_scope(ready, inbox_server, archive_root):
@@ -1062,9 +1074,7 @@ def test_T_U41_status_screen_starts_minutes_for_waiting(inbox_server, monkeypatc
     base = {"t": token, "r": USER, "p": "status", "op": "minutes", "f": "20261210_定例.m4a"}
     assert "（S103）" in post(url, base | {"model": "ないモデル"})[1] and not started
     write_json(tr / "b" / "b.status.json", {"runs": [run([step("① 文字起こし", "処理中")], run_status.process_id(), end=None)]})
-    assert "（R103）" in post(url, base | {"model": "sonnet"})[1] and not started
-    (tr / "b" / "b.status.json").unlink()
-    page = post(url, base | {"model": "sonnet"})[1]
+    page = post(url, base | {"model": "sonnet"})[1]  # ほかの録音の①〜③が処理中でも始まる
     assert "④を始めました" in page and started == [[sys.executable, str(ROOT / "src" / "new_meeting.py"), "run-minutes", "20261210_定例.m4a", "sonnet"]]
     (places.logs / ".last_start").unlink()  # 二度押しの30秒の待ちを飛ばす
     assert "④を始めました" in post(url, base | {"f": "録音なし.m4a", "model": "sonnet"})[1]  # input/ に録音がない行からも始められる
@@ -1133,10 +1143,10 @@ def test_T_U46_status_links_to_minutes_check(tmp_path, monkeypatch, capsys):
     me, done3 = run_status.process_id(), [step("① 文字起こし", "済"), step("③ 抜けの補完", "済")]
     records_ = {"済の録音": [run([*done3, step("④ 議事録の作成", "済")])],
                 "作り直し中の録音": [run([*done3, step("④ 議事録の作成", "処理中")], me, end=None)],
-                "④待ちの録音": [run(done3)], "Wordだけの録音": [run(done3)], "<b>&録音": [run([*done3, step("④ 議事録の作成", "済")])]}
+                "④待ちの録音": [run(done3)], "Wordだけの録音": [run(done3)], ODD: [run([*done3, step("④ 議事録の作成", "済")])]}
     for name, runs in records_.items():
         write_json(t / name / f"{name}.status.json", {"runs": runs})
-    for name in ("済の録音", "作り直し中の録音", "<b>&録音"):
+    for name in ("済の録音", "作り直し中の録音", ODD):
         md = minutes_check.draft_of(m / name)
         md.parent.mkdir(parents=True)
         md.write_text(f"# {name}\n- 決まったこと\n", encoding="utf-8")
@@ -1148,8 +1158,8 @@ def test_T_U46_status_links_to_minutes_check(tmp_path, monkeypatch, capsys):
     assert "<th>議事録</th>" in page
     rows = re.findall(r"<tr>(.*?)</tr>", page)
     linked = {re.search(r"<td>(.*?)</td>", r).group(1) for r in rows if "議事録の確認で見る" in r}
-    assert linked == {"済の録音", "作り直し中の録音", "&lt;b&gt;&amp;録音"}  # 状態によらず、叩きがあるものだけ
-    for name in ("済の録音", "&lt;b&gt;&amp;録音"):
+    assert linked == {"済の録音", "作り直し中の録音", html.escape(ODD)}  # 状態によらず、叩きがあるものだけ
+    for name in ("済の録音", html.escape(ODD)):
         row = next(r for r in rows if f"<td>{name}</td>" in r)
         href = html.unescape(re.search(r"<a href='([^']*)'>議事録の確認で見る", row).group(1))
         query = {k: v[0] for k, v in urllib.parse.parse_qs(href.lstrip("?")).items()}
@@ -1157,7 +1167,7 @@ def test_T_U46_status_links_to_minutes_check(tmp_path, monkeypatch, capsys):
         picked = app.minutes_page(places, app.View("tok", USER, "minutes", query={"m": query["m"]}))  # リンクの先
         real = html.unescape(name)
         assert query["m"] == real and f"<h2>{app.esc(real)}</h2>" in picked and app.esc(f"# {real}") in picked
-    assert "<b>&" not in page
+    assert ODD not in page
     orig = run_status.overview
     monkeypatch.setattr(run_status, "overview", lambda: orig(t, m))
     monkeypatch.setattr(sys, "argv", ["run_status.py", "--all"])
@@ -1178,3 +1188,539 @@ def test_T_U51_menu_stays_while_page_scrolls(tmp_path):
             assert (menu["position"], menu["top"], menu["height"], menu["overflow-y"]) == ("sticky", "0", "100vh", "auto")
             # body・html に overflow があると、貼り付けが効かなくなることがある
             assert not [body for sel, body in rules if {"body", "html"} & set(sel.strip().split(",")) and "overflow" in body]
+
+
+BUSY = {"runs": [run([step("① 文字起こし", "処理中")], run_status.process_id(), end=None)]}
+
+
+@pytest.fixture
+def queue(tmp_path, inbox, monkeypatch):
+    """順番待ちのテスト：録音4本、起動したコマンドの記録、偽の PC の空き（pc[0]）。"""
+    t, logs, started, pc = tmp_path / "transcripts", tmp_path / "logs", [], [(16.0, 5.0)]
+    for name in ("a", "b", "c"):
+        path = inbox / f"{name}.m4a"
+        path.write_bytes(b"x")
+        meeting_info.info_path(path).write_text(meeting_info.template(path, [], "A"), encoding="utf-8")
+    monkeypatch.setattr(new_meeting.subprocess, "Popen", lambda cmd, **kw: started.append(cmd) or types.SimpleNamespace(pid=4321))
+    monkeypatch.setattr(new_meeting.shutil, "which", lambda name: "/usr/local/bin/claude" if name == "claude" else None)
+    monkeypatch.setattr(new_meeting, "pc_load", lambda: pc[0])
+    monkeypatch.setattr(run_queue, "process_id", lambda pid: {"pid": pid, "started": 1})
+    monkeypatch.setattr(run_queue, "alive", lambda process: bool(process))  # 起動した見張りは動いているとみなす
+    return types.SimpleNamespace(t=t, logs=logs, started=started, pc=pc, inbox=inbox,
+                                 start=lambda name, model=None: new_meeting.start(inbox / f"{name}.m4a", t, logs, model)[1],
+                                 record=lambda name, data: write_json(t / name / f"{name}.status.json", data),
+                                 waiting=lambda: [Path(i["path"]).stem for i in run_status.waiting_items(t)],
+                                 later=lambda sec=999: os.utime(logs / ".last_start", (run_queue.time.time() - sec,) * 2))
+
+
+def what(command: list[str]) -> list[str]:
+    """起動したコマンドの、プログラムの名前と引数。"""
+    return [Path(command[1]).stem, *(Path(a).stem if a.endswith(".m4a") else a for a in command[2:])]
+
+
+def test_T_U47_start_is_always_accepted(queue):
+    q = queue
+    q.record("x", BUSY)
+    q.logs.mkdir()
+    (q.logs / ".last_start").touch()
+    q.later()
+    assert q.start("a", "sonnet") == 0 and what(q.started[-1]) == ["new_meeting", "run-all", "a", "sonnet"]  # 余裕があれば並行
+    assert "いま始めたところ" in str(pytest.raises(ToolError, q.start, "a").value)  # 二度押し
+    q.later()
+    q.pc[0] = (0.5, 99.0)
+    assert q.start("b", "sonnet") == 1 and what(q.started.pop()) == ["new_meeting", "run-queue"]  # PC に余裕がなければ列へ
+    run_queue.write_queue(q.t, {"items": []})
+    q.pc[0] = (16.0, 5.0)
+    assert q.start("c") == 0 and what(q.started.pop()) == ["run_pipeline", "c"]  # ①〜③だけも並行で始まる
+    assert q.start("b", "sonnet") == 1 and what(q.started[-1]) == ["new_meeting", "run-queue"]  # 始めた直後の別の録音は列へ
+    q.later()
+    assert q.start("c") == 2 and q.waiting() == ["b", "c"] and len(q.started) == 2  # 余裕があっても追い越さない。見張りは1つ
+    assert "順番待ちに入っています（1番目）" in str(pytest.raises(ToolError, q.start, "b").value)
+    q.record("a", {"runs": []})
+    q.record("a_話者分離なし", {"runs": [BUSY["runs"][0] | {"command": [str(q.inbox / "a.m4a")]}]})
+    assert "今も処理中" in str(pytest.raises(ToolError, q.start, "a").value)  # 出力の名前が録音と違っても見分ける
+    q.record("a_話者分離なし", {"runs": []})
+    q.record("x", {"runs": []})
+    q.record("b", {"runs": [run([step("① 文字起こし", "済")])]})
+    assert "順番待ちに入っています" in str(pytest.raises(ToolError, new_meeting.write_minutes, q.inbox / "b.m4a", "sonnet", q.t, q.logs).value)
+    q.record("20261210_定例", BUSY)
+    assert pytest.raises(ToolError, q.start, "20261210_定例").value.error_code == "R103"
+    assert q.waiting() == ["b", "c"] and len(q.started) == 2
+
+
+@pytest.mark.parametrize("running, ago, pc, values, expected", [
+    (0, 999, (0.1, 100.0), {}, True),  # 1本も動いていなければ空きを見ない
+    (0, 10, (16.0, 0.0), {}, False),  # 始めた直後
+    (1, 999, (4.0, 60.0), {}, True),  # しきい値ちょうど
+    (1, 999, (3.9, 10.0), {}, False), (1, 999, (16.0, 60.1), {}, False), (1, 999, None, {}, False),
+    (1, 45, (16.0, 5.0), {}, False),  # 前の処理を始めてから間がない
+    (1, 45, (16.0, 5.0), {"queue_check_sec": 40}, True),
+    (2, 999, (16.0, 5.0), {}, False), (2, 999, (16.0, 5.0), {"parallel_max": 3}, True), (1, 999, (16.0, 5.0), {"parallel_max": 1}, False),
+])
+def test_T_U48_room(queue, monkeypatch, running, ago, pc, values, expected):
+    q = queue
+    q.pc[0] = pc
+    for i in range(running):
+        q.record(f"x{i}", BUSY)
+    q.record("④だけ", {"runs": [run([step("① 文字起こし", "済", reused=True), step("④ 議事録の作成", "処理中")], run_status.process_id(), end=None)]})
+    run_queue.mark_start({"x0"}, q.logs)
+    q.later(ago)
+    monkeypatch.setattr(setting, "load", lambda *a: setting.DEFAULTS | values)
+    assert new_meeting.room(q.t, q.logs) is expected
+
+
+@pytest.mark.parametrize("running, ago, values, expected", [
+    (1, 999, {}, True), (2, 999, {}, False), (2, 999, {"parallel_minutes_max": 3}, True), (1, 999, {"parallel_minutes_max": 1}, False), (0, 10, {}, False),
+])
+def test_T_U48_room_for_minutes(queue, monkeypatch, running, ago, values, expected):
+    q = queue
+    q.pc[0] = None  # 空きメモリ・CPU・①〜③は見ない
+    q.record("x", BUSY)
+    for i in range(running):
+        q.record(f"m{i}", DOING_MINUTES)
+    run_queue.mark_start({"m0"}, q.logs)
+    q.later(ago)
+    monkeypatch.setattr(setting, "load", lambda *a: setting.DEFAULTS | values)
+    assert new_meeting.room(q.t, q.logs, only4=True) is expected
+
+
+DOING_MINUTES = {"runs": [run([step("① 文字起こし", "済", reused=True), step("④ 議事録の作成", "処理中")], run_status.process_id(), end=None)]}
+
+
+def test_T_U53_minutes_run_beside_other_work_and_wait_for_a_free_place(queue, inbox_server, monkeypatch):
+    q, (url, token, places) = queue, inbox_server
+    q.pc[0] = (0.5, 99.0)  # ④は空きメモリと CPU を見ない
+    q.record("x", BUSY)
+    for name in "abc":
+        q.record(name, {"runs": [run([step("① 文字起こし", "済")])]})
+
+    def minutes(name):
+        return new_meeting.write_minutes(q.inbox / f"{name}.m4a", "sonnet", q.t, q.logs)
+
+    assert minutes("a") == (q.logs / "a.minutes.log", 0) and what(q.started[-1]) == ["new_meeting", "run-minutes", "a", "sonnet"]
+    assert "いま始めたところ" in str(pytest.raises(ToolError, minutes, "a").value)  # 二度押し
+    q.record("a", DOING_MINUTES)
+    q.later()
+    q.record("y", DOING_MINUTES)  # ④が上限の2本
+    base = {"t": token, "r": USER, "p": "status", "op": "minutes", "model": "sonnet"}
+    assert "④を順番待ちの1番目に入れました" in post(url, base | {"f": "b.m4a"})[1] and what(q.started[-1]) == ["new_meeting", "run-queue"]
+    assert minutes("c") == (q.logs / "c.minutes.log", 2) and "順番待ちに入っています" in str(pytest.raises(ToolError, minutes, "c").value)
+    assert "順番待ちに入っています（1番目）" in str(pytest.raises(ToolError, q.start, "b").value)
+    (q.t / "20261210_定例").mkdir(exist_ok=True)
+    assert q.start("20261210_定例") == 1  # ①〜③は、④だけの録音とは別に並ぶ
+    rows = states(run_status.overview(q.t, places.minutes))
+    assert [(rows[n]["状態"], rows[n]["工程"]) for n in ("b", "c", "20261210_定例")] == [
+        ("順番待ち", "1番目（④だけ）"), ("順番待ち", "2番目（④だけ）"), ("順番待ち", "1番目（①〜③）")]
+    page = get(f"{url}&p=status")[1]
+    assert "1番目（④だけ）" in page and re.search(r"m=b\b", page)
+    assert urllib.parse.quote("20261210_定例") not in page  # 記録のない録音には「開く」を出さない
+    q.started.clear()
+    with monkeypatch.context() as m:  # ほかのアプリが列のファイルを使っている：理由を出して、列は変えない
+        m.setattr(new_meeting, "read_queue", lambda t: (_ for _ in ()).throw(PermissionError(13, "x", str(q.t / ".queue.json"))))
+        q.record("d", {"runs": [run([step("① 文字起こし", "済")])]})
+        assert "ほかのアプリがファイルを使っています（.queue.json）" in post(url, base | {"f": "d.m4a"})[1] and q.waiting() == ["b", "c", "20261210_定例"]
+    assert new_meeting.begin_next(q.t, q.logs) and not q.started  # どちらも余裕がない
+    q.record("y", {"runs": []})  # ④が1本空いた。①〜③はまだ余裕がない
+    assert new_meeting.begin_next(q.t, q.logs) and [what(c) for c in q.started] == [["new_meeting", "run-minutes", "b", "sonnet"]]
+    q.record("b", DOING_MINUTES)
+    q.later()
+    q.pc[0] = (16.0, 5.0)  # ①〜③に余裕ができた。④だけの c は待ったまま、①〜③が始まる
+    assert new_meeting.begin_next(q.t, q.logs) and what(q.started[-1]) == ["run_pipeline", "20261210_定例"] and q.waiting() == ["c"]
+    monkeypatch.setattr(run_pipeline, "TRANSCRIPTS", q.t)
+    monkeypatch.setattr(run_pipeline, "just_started", lambda other_than: False)
+    assert not run_pipeline.queue_comes_first("x")  # 待っているのが④だけなら、止まった録音の再開は妨げない
+
+
+def test_T_U48_settings_table_and_real_pc():
+    rows = re.findall(r"^\| `(parallel_\w+|queue_\w+)` \| [^|]+ \| (\S+) \|", REQUIREMENTS.read_text(encoding="utf-8"), re.MULTILINE)
+    assert {k: float(v) for k, v in rows} == {k: v for k, v in setting.DEFAULTS.items() if k.startswith(("parallel_", "queue_"))} and len(rows) == 5
+    load = run_queue.pc_load()
+    if os.name == "nt":
+        assert load[0] > 0 and 0 <= load[1] <= 100
+    else:
+        assert load is None
+
+
+def test_T_U49_queue_runs_in_order(queue, monkeypatch, capsys):
+    q = queue
+    q.record("x", BUSY)
+    q.pc[0] = (0.5, 99.0)
+    assert [q.start("a", "sonnet"), q.start("b"), q.start("c")] == [1, 2, 3]
+    q.started.clear()
+    assert new_meeting.begin_next(q.t, q.logs) and not q.started  # 余裕がない
+    q.pc[0] = (16.0, 5.0)
+    q.record("a", BUSY)
+    assert new_meeting.begin_next(q.t, q.logs) and not q.started  # 先頭の録音が処理中
+    q.record("a", {"runs": []})
+    popen = new_meeting.subprocess.Popen
+
+    def broken(*a, **k):
+        raise OSError("起動できない")
+
+    monkeypatch.setattr(new_meeting.subprocess, "Popen", broken)
+    pytest.raises(OSError, new_meeting.begin_next, q.t, q.logs)
+    assert q.waiting() == ["a", "b", "c"]  # 同じ順番のまま残る
+    monkeypatch.setattr(new_meeting.subprocess, "Popen", popen)
+    q.later()
+    # 見張り全体：待つたびに時間が進む。1回目は列を開けず、2回目は設定が誤っている
+    waits, read, awake = [], new_meeting.read_queue, []
+
+    def sleep(sec):
+        waits.append(sec)
+        assert len(waits) < 20
+        q.later()
+
+    def read_queue(transcripts):
+        if not waits:
+            raise PermissionError("ほかのアプリが使用中")
+        if len(waits) == 2:
+            raise zipfile.BadZipFile("書きかけの設定")
+        return read(transcripts)
+
+    monkeypatch.setattr(new_meeting, "read_queue", read_queue)
+    monkeypatch.setattr(setting, "load", lambda *a: setting.DEFAULTS | ({"queue_check_sec": 1} if len(waits) == 1 else {}))
+    monkeypatch.setattr(new_meeting, "time", types.SimpleNamespace(sleep=sleep, time=run_queue.time.time))
+    monkeypatch.setattr(run_pipeline, "keep_awake", lambda on, values=None: awake.append(on))
+    new_meeting.watch_queue(q.t, q.logs)
+    assert [what(c) for c in q.started] == [["new_meeting", "run-all", "a", "sonnet"], ["run_pipeline", "b"], ["run_pipeline", "c"]]
+    out = capsys.readouterr().out
+    assert "ほかのアプリがファイルを使っています" in out and "queue_check_sec" in out and awake == [True, False] and set(waits) == {60}
+    assert json.loads((q.t / run_status.QUEUE_FILE).read_text(encoding="utf-8")) == {"items": []}
+
+
+ADD = """
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import run_queue
+t = Path(sys.argv[2])
+for i in range(10):
+    with run_queue.locked(t):
+        data = run_queue.read_queue(t)
+        data["items"].append({"path": f"{sys.argv[3]}-{i}.m4a", "model": None, "only4": False, "added": ""})
+        run_queue.write_queue(t, data)
+"""
+
+
+def test_T_U50_queue_survives_restart_and_many_writers(queue, tmp_path, monkeypatch):
+    q = queue
+    run_queue.wake(q.t, q.logs)
+    assert not q.started and not q.t.exists()  # 列がなければ何も作らない
+    q.record("x", BUSY)
+    q.pc[0] = (0.5, 99.0)
+    q.start("a")
+    run_queue.wake(q.t, q.logs)
+    assert len(q.started) == 1  # 見張りは動いている
+    monkeypatch.setattr(run_queue, "alive", lambda process: False)  # PC の再起動のあと
+    run_queue.wake(q.t, q.logs)
+    assert len(q.started) == 2 and what(q.started[-1]) == ["new_meeting", "run-queue"] and q.waiting() == ["a"]
+    assert "1番目" in str(pytest.raises(ToolError, q.start, "a").value) and len(q.started) == 3  # 押し直しても動かし直す
+    q.started.pop()
+    run_queue.write_queue(q.t, {"items": []})
+    run_queue.wake(q.t, q.logs)
+    assert len(q.started) == 2
+    (q.t / run_status.QUEUE_FILE).write_text("[壊れている", encoding="utf-8")
+    assert q.waiting() == [] and q.start("b") == 1 and q.waiting() == ["b"]
+    assert [p.read_text(encoding="utf-8") for p in (q.t / "old").iterdir()] == ["[壊れている"]
+    many = tmp_path / "many"
+    writers = [REAL_POPEN([sys.executable, "-c", ADD, str(ROOT / "src"), str(many), str(n)]) for n in range(4)]
+    assert [w.wait(timeout=90) for w in writers] == [0] * 4
+    assert len({i["path"] for i in run_status.waiting_items(many)}) == 40
+
+
+REAL_POPEN = subprocess.Popen
+
+
+def test_T_U50_waiting_recordings_on_screens(queue, inbox_server, monkeypatch, capsys):
+    q, (url, _, places) = queue, inbox_server
+    q.pc[0] = (0.5, 99.0)
+    q.record("a", {"runs": [run([step("① 文字起こし", "済")])]})  # 前の記録がある録音（④待ち）
+    q.record("x", BUSY)
+    q.start("a", "sonnet")
+    q.start("b")
+    q.start("c")
+    q.record("c", BUSY)  # 直接動かした録音
+    before = snapshot(q.t)
+    rows = states(run_status.overview(q.t, places.minutes))
+    assert [(rows[n]["状態"], rows[n]["工程"]) for n in "abc"] == [("順番待ち", "1番目（①〜④）"), ("順番待ち", "2番目（①〜③）"), ("処理中", "① 文字起こし")]
+    assert rows["b"]["始め"] and not rows["a"]["済んだ工程"]
+    page = get(f"{url}&p=status")[1]
+    assert "2番目（①〜③）" in page and "④を始める</button>" not in page and "<div class=n>2</div><div class=l>順番待ち</div>" in page
+    assert "順番待ち" in get(f"{url}&p=new_meeting")[1]
+    monkeypatch.setattr(run_status.overview, "__defaults__", (q.t, places.minutes))
+    monkeypatch.setattr(sys, "argv", ["run_status.py", "--all"])
+    run_status.main()
+    assert "順番待ち\t1番目（①〜④）" in capsys.readouterr().out
+    assert snapshot(q.t) == before
+
+
+def test_T_U55_finish_time(queue, inbox_server, monkeypatch, capsys):
+    q, (url, _, places) = queue, inbox_server
+    now = forecast.datetime(2026, 12, 21, 21, 0)
+    ratios = {"① 文字起こし": 0.8, "② 話者分離": 1.0, "区間検出（pyannote）": 0.1, "③ 抜けの補完": 0.2, "④ 議事録の作成": 0.1, "⑤ 自己点検": 0.1}
+    lengths = {}
+    monkeypatch.setattr(forecast, "time_ratios", lambda values: (ratios, {}))
+    monkeypatch.setattr(forecast, "audio_seconds", lambda path: lengths.get(path.stem, 6000.0))  # 100分
+    me = run_status.process_id()
+
+    def record(name, steps, **more):
+        q.record(name, {"runs": [run(steps, me, end=None) | {"command": [str(q.inbox / f"{name}.m4a")]} | more]})
+
+    def finish(rows=None) -> dict:
+        rows = forecast.add_finish(rows or run_status.overview(q.t, places.minutes), q.t, now)
+        return {r["録音"]: r["完了予定"] for r in rows}
+
+    at = "2026-12-21T{}:00".format
+    one, two, three = "① 文字起こし", "② 話者分離", "③ 抜けの補完"
+    waiting = [step(two, "未着手"), step(three, "未着手")]
+    record("a", [step(one, "処理中", start=at("20:30")), *waiting])
+    assert finish() == {"a": "23:50ごろ（①〜③まで）"}  # 20:30 + 80 + 100 + 20分
+    record("a", [step(one, "処理中", start=at("20:30")), *waiting], then="④ 議事録の作成")
+    assert finish() == {"a": "12/22 00:10ごろ（④まで）"}  # ④と⑤の 20分を足す
+    record("a", [step(one, "済"), step(two, "処理中", start=at("20:00")), step(three, "未着手"), step("声の照合", "未着手")])
+    assert finish() == {"a": "22:00ごろ（①〜③まで）"}
+    record("a", [step(one, "処理中", start=at("19:00")), *waiting])
+    assert finish() == {"a": "23:00ごろ（①〜③まで。見込みを過ぎています）"}  # 今から残りの 120分
+    record("a", [step(one, "済"), step(three, "処理中", start=at("20:00"))])
+    assert finish() == {"a": "見込みを過ぎています"}
+    record("a", [step(one, "済"), step(three, "処理中", start=at("20:00"))], then="④ 議事録の作成")
+    assert finish() == {"a": "21:20ごろ（④まで。見込みを過ぎています）"}
+    q.record("a", {"runs": [run([step(one, "済")]) | {"command": [str(q.inbox / "a.m4a")]},
+                            run([step(one, "済", reused=True), step("④ 議事録の作成", "処理中", start=at("20:50"))], me, end=None) | {"how": "④議事録の作成", "command": []}]})
+    assert finish() == {"a": "21:10ごろ（④まで）"}
+    # 順番待ち：④だけの録音は待たず、動いている①〜③のいちばん遅い予定（22:00）から、列の順につなぐ
+    for name in ("x", "y"):
+        (q.inbox / f"{name}.m4a").write_bytes(b"x")
+    record("x", [step(one, "済"), step(three, "処理中", start=at("20:55"))])
+    record("y", [step(one, "済"), step(two, "処理中", start=at("20:00")), step(three, "未着手")], then="④ 議事録の作成")
+    for name in ("b", "c"):
+        info = meeting_info.info_path(q.inbox / f"{name}.m4a")
+        info.write_text(info.read_text(encoding="utf-8").replace("話者分離: ", f"話者分離: {'する' if name == 'b' else 'しない'}"), encoding="utf-8")
+    run_queue.write_queue(q.t, {"items": [{"path": str(q.inbox / f"{n}.m4a"), "model": m, "only4": False, "added": "x"} for n, m in (("b", "sonnet"), ("c", None))]})
+    before = snapshot(q.t)
+    got = finish()
+    assert got["x"] == "21:15ごろ（①〜③まで）" and got["y"] == "22:20ごろ（④まで）"
+    assert got["b"] == "12/22 01:40ごろ（④まで）"  # 22:00 + ①〜③ 200分 = 01:20、④まで +20分
+    assert got["c"] == "12/22 03:10ごろ（①〜③まで）"  # b の④を待たず 01:20 + 110分
+    # 画面とコマンドは同じ値
+    monkeypatch.setattr(forecast, "datetime", type("Fixed", (forecast.datetime,), {"now": classmethod(lambda cls: now)}))
+    page = get(f"{url}&p=status")[1]
+    assert "<th>完了予定</th>" in page and all(v in page for v in got.values())
+    monkeypatch.setattr(run_status.overview, "__defaults__", (q.t, places.minutes))
+    monkeypatch.setattr(run_status, "TRANSCRIPTS", q.t)
+    monkeypatch.setattr(sys, "argv", ["run_status.py", "--all"])
+    run_status.main()
+    out = capsys.readouterr().out
+    assert all(v in out for v in got.values()) and snapshot(q.t) == before
+    # テキストだけの会議は、後ろの録音の予定を変えない
+    items = run_queue.read_queue(q.t)["items"]
+    run_queue.write_queue(q.t, {"items": [{"path": str(q.inbox / "t.vtt"), "model": "sonnet", "only4": False, "added": "x"}, *items]})
+    record("z", [step("テキストの取り込み", "処理中", start=at("20:59"))], command=[str(q.inbox / "z.vtt")])
+    assert finish() == got | {"t": "", "z": ""}
+    # ④だけ：いちばん早く空く④（21:10）から、1本ずつつなぐ。①〜③を行う録音の予定は変えない
+    for n in "de":
+        q.record(n, {"runs": [run([step(one, "済")])]})
+    run_queue.write_queue(q.t, {"items": [*({"path": str(q.inbox / f"{n}.m4a"), "model": "sonnet", "only4": True, "added": "x"} for n in "de"), *items]})
+    for n in "de":
+        write_json(q.t / n / f"{n}.meta.json", {"audio_duration_sec": 6000.0})
+    assert finish() == got | {"d": "21:30ごろ（④まで）", "e": "21:50ごろ（④まで）", "z": ""}
+    record("z", [step("テキストの取り込み", "済"), step("④ 議事録の作成", "処理中", start=at("20:59"))], command=[str(q.inbox / "z.vtt")])
+    assert finish() == got | {"d": "", "e": "", "z": ""}  # テキストの④がいつ終わるかは分からない
+    # 見込みを出せないもの
+    lengths["b"] = None
+    assert (finish()["b"], finish()["c"]) == ("", "")
+    lengths["y"] = None
+    assert finish()["y"] == "" and finish()["c"] == "" and finish()["x"]
+    monkeypatch.setattr(forecast, "load", lambda: (_ for _ in ()).throw(ToolError("S101")))
+    assert set(finish().values()) == {""}
+    idle = [dict.fromkeys(run_status.OVERVIEW_COLUMNS, "")]
+    assert forecast.add_finish(idle, q.t) == idle
+
+
+def test_T_U55_pipeline_records_what_comes_next():
+    assert run_pipeline.next_step(types.SimpleNamespace(then_minutes=True)) == "④ 議事録の作成"
+    assert run_pipeline.next_step(types.SimpleNamespace(then_minutes=False)) == ""
+
+
+NO_MEMORY = {"code": "S301", "message": "② 話者分離：メモリが足りずに止まりました", "notify": "システム管理者"}
+
+
+def stopped(q, name: str, source: str | None = None, options=(), error=NO_MEMORY, **more) -> dict:
+    """①が済み、②で止まった録音の記録。source は元のファイルの名前（なければ name と同じ）。"""
+    steps = [step("① 文字起こし", "済"), step("② 話者分離", "失敗", **error), step("③ 抜けの補完", "未着手")]
+    data = {"runs": [run(steps, error=error) | {"command": [str(q.inbox / f"{source or name}.m4a"), *options]} | more]}
+    q.record(name, data)
+    return data
+
+
+def test_T_U64_rerun_from_status_screen_and_command(queue, inbox_server, monkeypatch, capsys):
+    q, (url, token, places) = queue, inbox_server
+    minutes_run = run([step("① 文字起こし", "済", reused=True), step("④ 議事録の作成", "失敗")], error={"code": "A101", "message": "Word がない"}) | {"how": "④議事録の作成"}
+    stopped(q, "a", then="④ 議事録の作成")
+    stopped(q, "b", then="", error={"code": "R101", "message": "止まりました"})
+    stopped(q, "c")  # 元の始め方が記録にない
+    stopped(q, "別の名前", "c", ["--name", "別の名前", "--speakers", "4"], then="")
+    stopped(q, "直してから", "c", then="", error={"code": "U204", "message": "欄の値が違う"})  # 先に直すことがあるエラーでも、ボタンを出す
+    stopped(q, "録音なし", "ない録音")
+    stopped(q, "引数なし", command=[])
+    q.record("④の失敗", {"runs": [run([step("① 文字起こし", "済")]), minutes_run]})  # 元の録音がなくても、④だけはやり直せる
+    q.record("④待ち", {"runs": [run([step("① 文字起こし", "済")])]})
+    q.record("済み", {"runs": [run([step("① 文字起こし", "済"), step("④ 議事録の作成", "済")])]})
+    before = snapshot(q.t)
+    page = get(f"{url}&p=status")[1]
+    cells_ = {re.sub("<[^>]*>", "", row.split("</td>")[0]): row.split("</td>")[-2] for row in page.split("<tbody>")[1].split("<tr>")[1:]}
+    assert {name for name, cell in cells_.items() if "<button>再処理</button>" in cell} == {"a", "b", "c", "直してから", "別の名前", "④の失敗"}
+    assert {name for name, cell in cells_.items() if "name='model'" in cell} == {"a", "④の失敗", "④待ち"}
+    for name, text in (("a", "①〜④を続きから"), ("b", "①〜③を続きから"), ("c", "①〜③を続きから"), ("④の失敗", "④だけをやり直す"),
+                       ("録音なし", "元のファイル（ない録音.m4a）が元の場所にない"), ("引数なし", "記録に残っていない")):
+        assert text in cells_[name]
+    assert re.fullmatch("<td>", cells_["済み"]) and "「エラー」の録音は、終わった工程もやり直すことがあります" in page and snapshot(q.t) == before
+
+    base = {"t": token, "r": USER, "p": "status", "op": "rerun", "model": "sonnet"}
+    for name, code in (("ない録音", "U101"), ("../transcripts/a", "U101"), ("", "U101"), ("済み", "U101"), ("④待ち", "U101"), ("録音なし", "U101"), ("引数なし", "U101")):
+        assert f"（{code}）" in post(url, base | {"f": name})[1]
+    for name in ("a", "④の失敗"):
+        assert "（S103）" in post(url, base | {"f": name, "model": "ないモデル"})[1]
+    assert not q.started
+    for name, notice, command in (
+            ("a", "①〜④を続きから：始めました", ["new_meeting", "run-all", "a", "sonnet", "a", "--name=a", "--resume"]),
+            ("b", "①〜③を続きから：始めました", ["run_pipeline", "b", "--name=b", "--resume"]),
+            ("c", "①〜③を続きから：始めました", ["run_pipeline", "c", "--name=c", "--resume"]),
+            ("別の名前", "①〜③を続きから：始めました", ["run_pipeline", "c", "--name", "別の名前", "--speakers", "4", "--resume"]),
+            ("④の失敗", "④だけをやり直す：始めました", ["new_meeting", "run-minutes", "④の失敗", "sonnet"])):
+        page = post(url, base | {"f": name})[1]
+        assert notice in page and [what(c) for c in q.started] == [command]
+        assert (places.logs / f"{name}.{'minutes' if name == '④の失敗' else 'pipeline'}.log").exists()
+        q.started.clear()
+        q.later()
+    # コマンドも同じ関数
+    for module, name, value in ((new_meeting, "TRANSCRIPTS", q.t), (new_meeting, "LOGS", q.logs), (new_meeting, "INPUT", q.inbox), (new_meeting, "MINUTES", places.minutes)):
+        monkeypatch.setattr(module, name, value)
+    monkeypatch.setattr(sys, "argv", ["new_meeting.py", "rerun", "a", "sonnet"])
+    new_meeting.main()
+    assert "①〜④を続きから：始めました" in capsys.readouterr().out and what(q.started[0])[-1] == "--resume"
+
+
+def test_T_U64_rerun_plan_in_unusual_cases(queue, tmp_path):
+    q = queue
+
+    def plan(name: str) -> tuple[str, list[str]]:
+        return new_meeting.rerun_plan(new_meeting.stopped_status(name, q.t, tmp_path / "minutes"))
+
+    before_steps = run([], error={"code": "U204", "message": "欄の値が違う"}) | {"how": "工程を始める前", "command": [str(q.inbox / "a.m4a")]}
+    done = run([step("① 文字起こし", "済"), step("② 話者分離", "済")]) | {"command": [str(q.inbox / "a.m4a")]}
+    q.record("a", {"runs": [done, before_steps]})  # 済んだ結果があり、出力の名前が決まる前に止まった：済んだ結果に上書きしないよう、名前は一括実行が決める
+    assert plan("a") == ("①〜③", [str(q.inbox / "a.m4a"), "--resume"])
+    q.record("a", {"runs": [*stopped(q, "a")["runs"], before_steps]})  # 途中までの結果がある：それに続ける
+    assert plan("a")[1][-2:] == ["--name=a", "--resume"]
+    # 引数にない、同じ名前のテキスト・録音と組み合わせていた
+    q.record("b", {"runs": [run([step("① 文字起こし", "失敗"), step("テキストの取り込み", "未着手")], error=NO_MEMORY) | {"command": [str(q.inbox / "b.m4a")]}]})
+    assert "b と同じ名前のテキスト" in str(pytest.raises(ToolError, plan, "b").value)
+    (q.inbox / "b.vtt").write_text("WEBVTT", encoding="utf-8")
+    assert plan("b")[0] == "①〜③"
+    # ①〜③が済んだ録音の④が失敗した：録音を渡す
+    minutes_run = run([step("④ 議事録の作成", "失敗")], error={"code": "A101", "message": "x"}) | {"how": "④議事録の作成"}
+    q.record("a", {"runs": [done, minutes_run]})
+    assert new_meeting.rerun("a", "sonnet", q.inbox, q.t, tmp_path / "minutes", q.logs)[0] == "④だけ" and q.started.pop()[-2:] == ["a.m4a", "sonnet"]
+    q.later()
+    # テキストから④だけを始めて失敗した。同じ名前の録音もある
+    q.record("b", {"runs": [minutes_run]})
+    assert new_meeting.rerun("b", "sonnet", q.inbox, q.t, tmp_path / "minutes", q.logs)[0] == "④だけ" and q.started[0][-2:] == ["b.vtt", "sonnet"]
+
+
+def test_T_U65_rerun_waits_and_is_not_doubled(queue, inbox_server, monkeypatch):
+    q, (_, _, places) = queue, inbox_server
+
+    def rerun(name: str) -> int:
+        return new_meeting.rerun(name, "sonnet", q.inbox, q.t, places.minutes, q.logs)[2]
+
+    def refused(name: str) -> bool:
+        return pytest.raises(ToolError, rerun, name).value.error_code == "R103"
+
+    stopped(q, "a", then="④ 議事録の作成")
+    stopped(q, "b", then="")
+    stopped(q, "別の名前", "b", ["--name", "別の名前"], then="")
+    q.record("x", BUSY)
+    q.pc[0] = (0.5, 99.0)
+    assert [rerun("a"), rerun("別の名前")] == [1, 2] and [what(c) for c in q.started] == [["new_meeting", "run-queue"]]
+    assert refused("a") and refused("別の名前") and refused("b")  # b は、順番待ちの「別の名前」と元のファイルが同じ
+    assert pytest.raises(ToolError, q.start, "b").value.error_code == "R103"
+    assert states(run_status.overview(q.t, places.minutes))["a"]["状態"] == "順番待ち"
+    old = {"path": str(q.inbox / "c.m4a"), "model": None, "only4": False, "added": "x"}  # 続きから行う仕組みの前の項目
+    data = run_queue.read_queue(q.t)
+    run_queue.write_queue(q.t, data | {"items": [*data["items"], old]})
+    q.pc[0] = (16.0, 5.0)
+    q.started.clear()
+    for _ in range(3):
+        if q.logs.joinpath(".last_start").exists():
+            q.later()
+        if len(q.started) == 1:  # 元のファイルが同じ録音が処理中の間は待つ
+            q.record("b", {"runs": [BUSY["runs"][0] | {"command": [str(q.inbox / "b.m4a")]}]})
+            q.record("x", {"runs": []})
+            assert new_meeting.begin_next(q.t, q.logs) and len(q.started) == 1
+            stopped(q, "b", then="")
+        assert new_meeting.begin_next(q.t, q.logs)
+    assert [what(c) for c in q.started] == [["new_meeting", "run-all", "a", "sonnet", "a", "--name=a", "--resume"],
+                                           ["run_pipeline", "b", "--name", "別の名前", "--resume"], ["run_pipeline", "c"]]
+    q.later()
+    assert rerun("b") == 0 and refused("b")  # 二度押し
+    q.later()
+    q.record("b", {"runs": [BUSY["runs"][0] | {"command": [str(q.inbox / "b.m4a")]}]})
+    assert refused("別の名前")  # 元のファイルが同じ録音が処理中
+    stopped(q, "b", then="")
+    assert rerun("別の名前") == 0 and pytest.raises(ToolError, q.start, "b").value.error_code == "R103"  # 元のファイルが同じ録音を始めた直後
+
+
+def test_T_U64_recording_comes_before_text_of_the_same_name(queue):
+    (queue.inbox / "a.txt").write_text("x", encoding="utf-8")
+    assert [new_meeting.input_of(n, queue.inbox).name for n in ("a", "ない録音")] == ["a.m4a", "ない録音.m4a"]
+
+
+def test_T_U65_entry_continues_then_makes_minutes(queue, inbox_server, monkeypatch):
+    q, (_, _, places) = queue, inbox_server
+    args = [str(q.inbox / "c.m4a"), "--name", "別の名前", "--resume"]
+    calls = []
+    q.logs.mkdir()
+
+    def pipeline(cmd, **kw):
+        calls.append(cmd)
+        q.record("別の名前", {"runs": [run([step("① 文字起こし", "済")]) | {"command": args[:-1]}]})
+        return subprocess.CompletedProcess(cmd, 0)
+
+    class Claude:
+        pid = 2**22 + 54321
+
+        def __init__(self, cmd, **kw):
+            calls.append(cmd)
+
+        def wait(self):
+            (places.minutes / "別の名前").mkdir(parents=True, exist_ok=True)
+            (places.minutes / "別の名前" / "議事録.docx").write_bytes(b"PK")
+            return 0
+
+    stopped(q, "別の名前", "c", ["--name", "別の名前"], then="④ 議事録の作成")
+    monkeypatch.setattr(new_meeting.subprocess, "run", pipeline)
+    monkeypatch.setattr(new_meeting.subprocess, "Popen", Claude)
+    for name, value in (("TRANSCRIPTS", q.t), ("LOGS", q.logs), ("INPUT", q.inbox), ("MINUTES", places.minutes)):
+        monkeypatch.setattr(new_meeting, name, value)
+    monkeypatch.setattr(sys, "argv", ["new_meeting.py", "run-all", "別の名前.m4a", "sonnet", *args])  # input/ に「別の名前」の録音はない
+    new_meeting.main()
+    assert calls[0][2:] == [*args, "--then-minutes"] and calls[1][1] == "-p"
+    assert states(run_status.overview(q.t, places.minutes))["別の名前"]["状態"] == "済"
+
+
+def test_T_U65_finish_time_skips_finished_steps(queue, inbox_server, monkeypatch):
+    q, (_, _, places) = queue, inbox_server
+    now = forecast.datetime(2026, 12, 21, 21, 0)
+    ratios = {"① 文字起こし": 0.8, "② 話者分離": 1.0, "③ 抜けの補完": 0.2, "④ 議事録の作成": 0.1, "⑤ 自己点検": 0.1}
+    monkeypatch.setattr(forecast, "time_ratios", lambda values: (ratios, {}))
+    monkeypatch.setattr(forecast, "audio_seconds", lambda path: 6000.0)  # 100分
+    monkeypatch.setattr(forecast, "diarize_enabled", lambda info, values: (info.name.startswith("c."), ""))  # 元のファイルの会議情報を見る
+    stopped(q, "別の名前", "c", ["--name", "別の名前"], then="④ 議事録の作成")
+    item = {"path": str(q.inbox / "別の名前.m4a"), "model": "sonnet", "only4": False, "added": "x"}
+
+    def finish(item: dict) -> str:
+        run_queue.write_queue(q.t, {"items": [item]})
+        return states(forecast.add_finish(run_status.overview(q.t, places.minutes), q.t, now))["別の名前"]["完了予定"]
+
+    assert finish(item | {"args": [str(q.inbox / "c.m4a"), "--resume"]}) == "23:20ごろ（④まで）"  # ② 100 + ③ 20 + ④⑤ 20分

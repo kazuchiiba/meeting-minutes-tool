@@ -97,6 +97,12 @@ DEFAULTS = {
     "suspect_snr_step": 0.0,  # 声と雑音の差が小さい文ほど基準を 0 に近づける幅（1dB あたり）。0 なら使わない
     "suspect_keep_chars": 0,  # この文字数以下の文には、自信の度合いでは印を付けない。0 なら使わない
     "suspect_phrases": "ご視聴ありがとうございました",  # 自信の度合いによらず印を付ける定型文（「、」区切り。使わないなら「なし」）
+    # 並行と順番待ち（GitHub Issue #118。REQ-U31・表 U-2）
+    "parallel_max": 2,  # 同時に動かす①〜③の本数の上限。1 ならいつも1本ずつ
+    "parallel_minutes_max": 2,  # 同時に動かす④の本数の上限
+    "parallel_min_free_gb": 4.0,  # 2本目以降を始めるのに必要な空きメモリ（GB）
+    "parallel_max_cpu": 60,  # 2本目以降を始めてよい CPU の使用率の上限（%）
+    "queue_check_sec": 60,  # 順番待ちの列と PC の余裕を見る間隔（秒）
     # 会議体の候補（GitHub Issue #35。REQ-M69・表 M-5）
     "body_top_n": 3,  # 入る会議体の候補として出す数
     "body_weight_people": 0.6,  # 入る会議体の点数：参加者の重なりの重み
@@ -111,6 +117,11 @@ DEFAULTS = {
 # 数値の項目の入力できる値（下限, 上限）。既定値が整数の項目は整数だけ（REQ-V03・V04）
 RANGES = {
     "auto_resume_limit": (1, 10),
+    "parallel_max": (1, 4),
+    "parallel_minutes_max": (1, 4),
+    "parallel_min_free_gb": (0.5, 64.0),
+    "parallel_max_cpu": (10, 100),
+    "queue_check_sec": (10, 600),
     "body_top_n": (1, 10),
     "body_weight_people": (0.0, 1.0),
     "body_weight_name": (0.0, 1.0),

@@ -44,6 +44,7 @@ from archive import (
 )
 from decision_ledger import ACTIVE, PENDING, SUPERSEDED
 from errors import ToolError
+from forecast import add_finish
 from ledger_review import HISTORY_COLUMNS, PRIVATE, by_of, decisions, read_history
 from meeting_info import FIELDS as INFO_FIELDS
 from merge_speakers import fmt_ts
@@ -61,19 +62,25 @@ from minutes_check import find as find_draft
 from minutes_check import save as save_draft
 from new_meeting import (
     INPUT_COLUMNS,
+    UNTIL3,
     claude_models,
     estimate_of,
     find_for_minutes,
-    input_files,
+    input_of,
     inputs,
     kind_of,
     minutes_job,
     minutes_ready,
     read_info,
+    rerun,
+    rerun_notice,
+    rerun_plan,
+    rerun_text,
     save_upload,
     set_range,
     start,
     status_of,
+    stopped_status,
     write_info,
     write_minutes,
 )
@@ -82,13 +89,17 @@ from paths import GLOSSARY, INPUT, LOGS, MINUTES, TRANSCRIPTS
 from patterns import DEFINITIONS, GENERIC, PATTERNS, label
 from records import COLUMNS as RECORD_COLUMNS
 from records import STEP_COLUMNS, records, run_detail
+from run_queue import wake
 from run_status import (
+    ERROR_STATE,
     MINUTES_WAITING,
     OVERVIEW_COLUMNS,
     OVERVIEW_STATES,
+    STOPPED_STATE,
     UNREADABLE,
     alive,
     overview,
+    record_files,
 )
 from setting import CHOICES, DEFAULTS, SETTING, items, load, save
 from setting import PRIVATE as PRIVATE_KEYS
@@ -155,7 +166,7 @@ th{background:#f9fafb;color:var(--sub);font-size:12px;font-weight:600}tr:last-ch
 .wipcard{max-width:640px;background:#fff;border:1px dashed #cbd5e1;border-radius:12px;padding:24px 28px}
 .wipcard .t{font-weight:700;font-size:16px;margin-bottom:8px}.wipcard dl{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;margin:14px 0 0;font-size:14px}
 .wipcard dt{color:var(--sub)}.wipcard dd{margin:0}.st{font-size:12px;padding:2px 9px;border-radius:999px;background:#eef2f7;white-space:nowrap}
-.st-処理中{background:#dbeafe;color:#1d4ed8}.st-止まった{background:#fef3c7;color:#92400e}.st-エラー{background:#fee2e2;color:#b91c1c}
+.st-処理中{background:#dbeafe;color:#1d4ed8}.st-順番待ち{background:#e0f2fe;color:#075985}.st-止まった{background:#fef3c7;color:#92400e}.st-エラー{background:#fee2e2;color:#b91c1c}
 .st-済{background:#d1fae5;color:#065f46}.st-④待ち{background:#ede9fe;color:#5b21b6}.lead{color:var(--sub);font-size:13px;margin:-8px 0 14px}
 h2{font-size:16px;margin:22px 0 8px}input,select{font:inherit;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;min-width:150px}
 input.wide{width:100%;max-width:560px}button{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 22px;cursor:pointer}
@@ -200,7 +211,7 @@ ABOUT = """<div class='panel pad about'><h2>このツールについて</h2>
 <p><b>使い方</b>（議事録の叩きを作るまで）</p><ol>
 <li>「録音の範囲の編集」で録音を置き、前後に別の話や雑談があれば、会議の開始と終了の位置を決める</li>
 <li>「新しい会議」でその録音を選び、会議情報（会議名・参加者・会議の種類など）を入れて保存する</li>
-<li>「新しい会議」で使うモデルを選び、「①〜④」のまま「始める」を押す（①〜③を行い、続けて Claude Code が議事録作成スキルで叩きを Word まで作る。重い処理なので1本ずつ）。「録音ステータス確認」で「済」になるのを待つ</li>
+<li>「新しい会議」で使うモデルを選び、「①〜④」のまま「始める」を押す（①〜③を行い、続けて Claude Code が議事録作成スキルで叩きを Word まで作る。ほかの録音を処理中でも始められ、PC に余裕がなければ順番待ちになって自動で始まる）。「録音ステータス確認」で「済」になるのを待つ</li>
 <li>声を確かめてから④をしたいときは「①〜③で止める」で始め、「④待ち」になったら「録音ステータス確認」か「新しい会議」の「④だけ」で④を始める</li>
 <li>「議事録の確認」で、できた叩きを根拠の発言の音声と見比べて直し、Word を出し直す。保管して、「会議体と保管」「決定・課題・TODO」で見る</li></ol></div>"""
 
@@ -224,6 +235,7 @@ MINUTES_COLUMN = "議事録"  # 録音ステータス確認の画面だけの列
 
 
 RUN_RECORD = "①〜③の記録"
+OPERATION = "操作"  # ④待ちの行の「④を始める」と、止まった行の「再処理」
 
 
 def run_detail_box(places: Places, view: View, name: str) -> str:
@@ -246,31 +258,47 @@ def run_detail_box(places: Places, view: View, name: str) -> str:
             + text_box("実行ログ") + text_box("話者付き文字起こし") + "</div><h2>一覧</h2>")
 
 
+def rerun_cell(places: Places, view: View, name: str, models: str) -> str:
+    """止まった録音の「再処理」のボタン。行えない録音は、その理由（REQ-U38）。"""
+    try:
+        scope, _ = rerun_plan(stopped_status(name, places.transcripts, places.minutes))
+    except ToolError as e:
+        return esc(e.message)
+    return view.form(f"{esc(rerun_text(scope))}{'' if scope == UNTIL3 else f'<br>{models}'}", "再処理", op="rerun", f=name)
+
+
 def run_status_page(places: Places, view: View) -> str:
     """録音ステータス確認（REQ-U15・U29）。記録は読むだけ。"""
-    rows = overview(places.transcripts, places.minutes)
+    rows = add_finish(overview(places.transcripts, places.minutes), places.transcripts)
     if not rows:
         return empty(NO_RECORDS)
 
-    files = {p.stem: p.name for p in input_files(places.input)}
     models = model_select()  # 設定を開くのは1回だけ
+    recorded = {path.parent.name for path in record_files(places.transcripts)}  # 順番待ちの録音は、記録がまだないことがある
 
     def show(r: dict, c: str) -> str:
         if c == RUN_RECORD:
-            return "" if r["状態"] == UNREADABLE else f"<a href='{esc(view.href(m=r['録音']))}'>開く</a>"
+            return "" if r["状態"] == UNREADABLE or r["録音"] not in recorded else f"<a href='{esc(view.href(m=r['録音']))}'>開く</a>"
         if c == MINUTES_COLUMN:  # 叩きがあれば、状態によらず議事録の確認で開く（REQ-U30）
             return minutes_link(view, r["録音"]) if has_draft(r["録音"], places.minutes) else ""
-        if c == "④":  # ④待ちの行から、その場で④だけを始める。input/ に録音がなくてもよい（REQ-U15・U25）
-            name = files.get(r["録音"], f"{r['録音']}.m4a")
+        if c == OPERATION:
+            if r["状態"] in (STOPPED_STATE, ERROR_STATE):
+                return rerun_cell(places, view, r["録音"], models)
+            name = input_of(r["録音"], places.input).name  # ④待ちなら、その場で④だけを始める。input/ に録音がなくてもよい（REQ-U15・U25）
             return view.form(models, "④を始める", op="minutes", f=name) if r["状態"] == MINUTES_WAITING else ""
         return f"<span class='st st-{esc(r[c])}'>{esc(r[c])}</span>" if c == "状態" else esc(r[c])
 
     picked = view.query.get("m")
     return (view.message() + (run_detail_box(places, view, picked) if picked else "") + cards([(state, sum(r["状態"] == state for r in rows)) for state in OVERVIEW_STATES])
-            + "<p class=lead>止まった録音は、同じ録音をもう一度始めると続きから行います。「④待ち」の録音は、モデルを選んでその場で④を始められます。"
+            + "<p class=lead>「止まった」「エラー」の録音は、「再処理」を押すと、終わった工程を飛ばして続きから行います。理由に直すことが書いてあれば、先に直してから押してください。"
+            "どこまで行うかは始めたときと同じです（記録に残っていない古い録音は①〜③で止めます）。"
+            "「新しい会議」でもう一度始めると、「エラー」の録音は、終わった工程もやり直すことがあります。"
+            "「④待ち」の録音は、モデルを選んでその場で④を始められます。"
             "議事録の叩きができた録音は、「議事録の確認で見る」から開けます。"
-            "「①〜③の記録」の「開く」で、工程ごとの記録・実行ログ・話者付き文字起こしを見られます。残り時間と順番待ちは、これから足します。</p>"
-            + table(rows, [*OVERVIEW_COLUMNS, RUN_RECORD, MINUTES_COLUMN, "④"], show))
+            "「①〜③の記録」の「開く」で、工程ごとの記録・実行ログ・話者付き文字起こしを見られます。"
+            "「④を始める」と「再処理」は、ほかの録音の処理中でも押せます。「順番待ち」の録音は、余裕ができると、受け付けた順に自動で始まります。完了予定は録音の長さからの見込みで、"
+            "並行で動いているときや、PC でほかのことをしているときは遅れることがあります。</p>"
+            + table(rows, [*OVERVIEW_COLUMNS, RUN_RECORD, MINUTES_COLUMN, OPERATION], show))
 
 
 def model_select() -> str:
@@ -279,7 +307,10 @@ def model_select() -> str:
 
 
 def run_status_action(places: Places, form: dict, _screen_id: str) -> str:
-    """録音ステータス確認の「④待ち」の行から④を始める（新しい会議の「④だけ」と同じ関数）。"""
+    """録音ステータス確認の、「④待ち」の行から④を始める（新しい会議の「④だけ」と同じ関数）・止まった行の続きを行う。"""
+    if form.get("op") == "rerun":
+        scope, log, number = rerun(form.get("f", ""), form.get("model", ""), places.input, places.transcripts, places.minutes, places.logs)
+        return f"{rerun_notice(scope, number)}（ログ：{log.parent.name}/{log.name}）。"
     if form.get("op") != "minutes":
         raise ToolError("U101", "何をするかが分かりません")
     return started_minutes(find_for_minutes(form.get("f", ""), places.input, places.transcripts), form.get("model", ""), places)
@@ -287,8 +318,9 @@ def run_status_action(places: Places, form: dict, _screen_id: str) -> str:
 
 def started_minutes(path: Path, model: str, places: Places) -> str:
     """④だけを始める（新しい会議の「④だけ」と録音ステータス確認のボタン。REQ-U25）。"""
-    log = write_minutes(path, model, places.transcripts, places.logs)
-    return f"④を始めました。終わると {places.minutes.name}/{path.stem}/ に Word ができます（ログ：{log.parent.name}/{log.name}）。"
+    log, number = write_minutes(path, model, places.transcripts, places.logs)
+    did = f"④を順番待ちの{number}番目に入れました。順番が来ると自動で始まります。" if number else "④を始めました。"
+    return f"{did}終わると {places.minutes.name}/{path.stem}/ に Word ができます（ログ：{log.parent.name}/{log.name}）。"
 
 
 def has_draft(name: str, minutes: Path) -> bool:
@@ -504,8 +536,8 @@ def new_meeting_page(places: Places, view: View) -> str:
         scopes += f"<label><input type=radio name=scope value={v}{checked}{off}> {esc(text)}</label><br>"
     page += (f"<h2>4. 処理を始める</h2><p class=lead>{plan}</p>" + (f"<p class=lead>{state} {done}</p>" if state or done else "") + view.form(
         f"<div class='panel pad'>{model_select()}<p>どこまで行うか<br>{scopes}</p>"
-        "<p class=lead>①文字起こし〜③抜けの補完は、この PC で1本ずつ行います。ほかの録音の①〜③を処理している間は始めません。"
-        "④議事録の作成〜Word の出力は、この PC の Claude Code を裏で起動し、議事録作成スキルで行います。裏で動くので、確認が要ることは推定で進め【推定】を付けます。"
+        "<p class=lead>①文字起こし〜③抜けの補完は、この PC で行います。ほかの録音を処理中でも始められます。PC に余裕があれば並行で動き、なければ順番待ちになって、前の処理が終わると自動で始まります。"
+        "④議事録の作成〜Word の出力は、この PC の Claude Code を裏で起動し、議事録作成スキルで行います（ほかの録音の①〜③の処理中でも始まり、④が上限の本数まで動いていれば順番待ちになります）。裏で動くので、確認が要ることは推定で進め【推定】を付けます。"
         "使う量は、Claude Code で頼むときと同じです。声を確かめてから④をしたいときは「①〜③で止める」で始め、あとで「④だけ」を選びます。"
         "「④だけ」は①〜③が済んでから選べます（④が済んだものも、④だけ作り直せます）。</p></div>", "始める", op="run", f=picked))
     return page
@@ -526,10 +558,12 @@ def new_meeting_action(places: Places, form: dict, _screen_id: str) -> str:
     if scope == "only4":
         return started_minutes(path, model, places)
     if scope == "all":
-        log, what = start(path, places.transcripts, places.logs, model), "①〜④を始めました。①〜③が済むと、続けて④を始めます"
+        steps, then = "①〜④", "①〜③が済むと、続けて④を始めます。"
     else:
-        log, what = start(path, places.transcripts, places.logs), "①〜③を始めました"
-    return f"{what}。状態は録音ステータス確認で見られます（ログ：{log.parent.name}/{log.name}）。"
+        steps, then, model = "①〜③", "", None
+    log, number = start(path, places.transcripts, places.logs, model)
+    did = f"{steps}を順番待ちの{number}番目に入れました。PC に余裕ができると自動で始まります。" if number else f"{steps}を始めました。"
+    return f"{did}{then}状態は録音ステータス確認で見られます（ログ：{log.parent.name}/{log.name}）。"
 
 
 RANGE_JS = """<script>
@@ -1064,6 +1098,7 @@ def main() -> None:
         for s in SCREENS:
             print("\t".join([ROLES[s["役割"]], s["機能群"], s["名前"], status(s)]))
         return
+    wake(TRANSCRIPTS)  # PC を再起動したあとなど、順番待ちの録音が残っていれば続きから始める（REQ-U34）
     server, url = make_server(Places())
     print(f"議事録叩き作成ツールの画面：{url}", flush=True)
     if not args.no_browser:
