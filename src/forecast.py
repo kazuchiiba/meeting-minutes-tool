@@ -10,6 +10,7 @@ from errors import ToolError
 from meeting_info import audio_seconds, info_path
 from paths import AUDIO_EXT, TEXT_EXT
 from run_status import (
+    DONE,
     FINISH,
     MINUTES_STEP,
     QUEUED,
@@ -18,6 +19,7 @@ from run_status import (
     RunStatus,
     lane,
     read_or_empty,
+    source_of,
     waiting_items,
 )
 from setting import diarize_enabled, estimate, load, time_ratios
@@ -79,6 +81,12 @@ def finish_of(name: str, transcripts: Path, ratios: dict, now: datetime) -> tupl
         return None, ""
 
 
+def finished_steps(item: dict, stem: Path) -> set[str]:
+    """続きから行う順番待ちの録音の、済んでいて飛ばす工程。最初から行うものは空。"""
+    status = RunStatus.peek(stem) if item.get("args") else None
+    return {s["step"] for s in status.steps() if s["state"] == DONE} if status else set()
+
+
 def add_finish(rows: list[dict], transcripts: Path, now: datetime | None = None) -> list[dict]:
     """処理中と順番待ちの行に、完了予定を足す。見込みを出せない行は空欄のままにする（一覧は止めない）。"""
     if not any(r["状態"] in (RUNNING, QUEUED) for r in rows):
@@ -108,18 +116,18 @@ def add_finish(rows: list[dict], transcripts: Path, now: datetime | None = None)
         return rows  # 前の処理の予定が分からないので、順番待ちの予定も出せない
     free = max(ends)
     for item in lane(items, only4=False):
-        path = Path(item["path"])
-        row = by_name.get(path.stem)
-        if not row or row["状態"] != QUEUED or text_only(path):
+        name, source = Path(item["path"]).stem, source_of(item)
+        row, stem = by_name.get(name), transcripts / name / name
+        if not row or row["状態"] != QUEUED or text_only(source):
             continue
-        seconds = length_of(path, transcripts / path.stem / path.stem)
+        seconds, finished = length_of(source, stem), finished_steps(item, stem)
         try:
-            steps = estimate(seconds, diarize_enabled(info_path(path), values)[0], ratios) if seconds else []
+            steps = estimate(seconds, diarize_enabled(info_path(source), values)[0], ratios) if seconds else []
         except ToolError:
             steps = []
         if not steps:
             break  # この録音が終わる予定が分からないので、後ろの録音の予定も出せない
-        free += timedelta(minutes=sum(m for step, m in steps if step not in (MINUTES_STEP, CHECK_STEP)))
+        free += timedelta(minutes=sum(m for step, m in steps if step not in (MINUTES_STEP, CHECK_STEP, *finished)))
         finish = free + step_time(MINUTES_STEP, seconds, ratios) if item["model"] else free
         row[FINISH] = shown(finish, now, bool(item["model"]))
     return rows

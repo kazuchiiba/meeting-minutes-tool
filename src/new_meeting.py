@@ -13,7 +13,8 @@ Claude Code は④の入口（run-minutes）から起動し、入口が終わる
     .venv/Scripts/python src/new_meeting.py start <ファイル名> sonnet     # ①〜④を、選んだモデルで続けて行う（終わるのを待たない）
     .venv/Scripts/python src/new_meeting.py start <ファイル名>     # ①〜③で止める（終わるのを待たない）
     .venv/Scripts/python src/new_meeting.py minutes <ファイル名> sonnet   # ④〜Word だけを、選んだモデルで始める（終わるのを待たない）
-    （run-all・run-minutes <ファイル名> <モデル> は、start・minutes が裏で動かす入口、run-queue は順番待ちの列の見張り。人は打たない）
+    .venv/Scripts/python src/new_meeting.py rerun <録音の名前> [sonnet]   # 止まった録音の続きを行う（④まで行うものはモデルを付ける。終わるのを待たない）
+    （run-all・run-minutes <ファイル名> <モデル> は、start・minutes・rerun が裏で動かす入口、run-queue は順番待ちの列の見張り。人は打たない）
 """
 
 import re
@@ -36,6 +37,7 @@ from paths import (
     TRANSCRIPTS,
     pipeline_log,
 )
+from resume import IMPORT, TRANSCRIBE
 from run_queue import (
     JUST_STARTED_SEC,
     ensure_waiter,
@@ -58,8 +60,10 @@ from run_status import (
     alive,
     lane,
     newest_word,
+    names_of,
     now,
     overview,
+    peek_recorded,
     process_id,
     read_or_empty,
     ready_for_minutes,
@@ -69,6 +73,7 @@ from run_status import (
 )
 
 STARTED_NOW = "いま始めたところです。30秒ほど待ってから、状態を確かめてください"
+BUSY_NOW = "この録音は今も処理中です（④を含む）。終わってから始めてください"
 KINDS = (*AUDIO_EXT, *TEXT_EXT)
 INPUT_COLUMNS = ["ファイル", "種類", "長さ（分）", "会議情報", "会議の開始位置", "会議の終了位置", "処理の状態"]
 BAD_NAME = re.compile(r'[\\/:*?"<>|]|^\.|\.会議情報\.txt$')
@@ -106,6 +111,12 @@ def input_files(input_dir: Path | None = None) -> list[Path]:
     """input/ の録音・テキスト（名前の順）。"""
     input_dir = input_dir or INPUT
     return sorted(p for p in input_dir.iterdir() if is_input(p)) if input_dir.is_dir() else []
+
+
+def input_of(name: str, input_dir: Path | None = None, kind: str = "録音") -> Path:
+    """録音ステータス確認の「録音」と同じ名前の、input/ の録音・テキスト。両方あれば kind の方。どちらもなければ <名前>.m4a（④は文字起こしだけで作れる。REQ-U25）。"""
+    same = [p for p in input_files(input_dir) if p.stem == name]
+    return min(same, key=lambda p: kind_of(p) != kind, default=(input_dir or INPUT) / f"{name}.m4a")
 
 
 def inputs(input_dir: Path | None = None, transcripts: Path | None = None, minutes: Path | None = None) -> list[dict]:
@@ -197,22 +208,26 @@ def busy(transcripts: Path | None = None, only4: bool = False) -> list[str]:
             if status and status.running() and (status.current().get("step") == MINUTES_STEP) == only4]
 
 
-def spawn(command: list[str], log: Path, name: str) -> None:
-    """録音 name の処理を裏で始め、始めたことを残す（locked の中で、直前に始めたものがないことを確かめてから使う）。"""
-    mark_start(name, log.parent)
+def spawn(command: list[str], log: Path, names: set[str]) -> None:
+    """録音（names はそれを見分ける名前）の処理を裏で始め、始めたことを残す（locked の中で、直前に始めたものがないことを確かめてから使う）。"""
+    mark_start(names, log.parent)
     launch(command, log)
 
 
-def in_progress(path: Path, transcripts: Path) -> bool:
+def in_progress(names: set[str], transcripts: Path) -> bool:
     """この録音を処理中か（④を含む）。出力の名前が録音と違う処理（<名前>_話者分離なし など）も、始めたときの引数で見分ける。"""
-    return any(path.stem in (name, Path((status.pipeline_run().get("command") or [""])[0]).stem)
+    return any(names & {name, Path((status.pipeline_run().get("command") or [""])[0]).stem}
                for name, status in recorded(transcripts) if status and status.running())
 
 
-def refuse_twice(path: Path, logs: Path) -> None:
-    """同じ録音を始めた直後なら止める。まだ状態が書かれず処理中と分からないので、ボタンの二度押しで二重に動かさない。"""
-    name, ago = last_start(logs)
-    if ago < JUST_STARTED_SEC and name == path.stem:
+def refuse_busy(names: set[str], transcripts: Path, logs: Path) -> None:
+    """同じ録音が処理中・順番待ち・始めた直後なら止める（locked の中で使う）。"""
+    if in_progress(names, transcripts):
+        raise ToolError("R103", BUSY_NOW)
+    if number := waiting_number(names, transcripts, logs):
+        raise ToolError("R103", f"この録音はもう順番待ちに入っています（{number}番目）。順番が来ると自動で始まります")
+    started, ago = last_start(logs)
+    if ago < JUST_STARTED_SEC and names & started:  # まだ状態が書かれず処理中と分からないので、ボタンの二度押しで二重に動かさない
         raise ToolError("R103", STARTED_NOW)
 
 
@@ -234,36 +249,37 @@ def room(transcripts: Path, logs: Path, only4: bool = False) -> bool:
     return pc is not None and pc[0] >= number("parallel_min_free_gb", values) and pc[1] <= number("parallel_max_cpu", values)
 
 
-def position_of(path: Path, items: list[dict]) -> int:
+def position_of(names: set[str], items: list[dict]) -> int:
     """順番待ちの何番目か（④だけの録音は、④だけの中で数える）。列になければ 0。"""
-    return next((i for only4 in (False, True) for i, item in enumerate(lane(items, only4), 1) if Path(item["path"]).stem == path.stem), 0)
+    return next((i for only4 in (False, True) for i, item in enumerate(lane(items, only4), 1) if names & names_of(item)), 0)
 
 
-def waiting_number(path: Path, transcripts: Path, logs: Path) -> int:
+def waiting_number(names: set[str], transcripts: Path, logs: Path) -> int:
     """position_of と同じ。順番待ちなら、見張りが止まっていれば動かし直す（locked の中で使う。REQ-U34）。"""
     data = read_queue(transcripts)
-    number = position_of(path, data["items"])
+    number = position_of(names, data["items"])
     if number and ensure_waiter(data, logs):
         write_queue(transcripts, data)
     return number
 
 
 def start_item(item: dict, logs: Path) -> Path:
-    """受け付けた録音の処理を始める（only4 なら④だけ、model があれば①〜④、なければ①〜③）。返すのはログ。"""
-    path, model = Path(item["path"]), item["model"]
+    """受け付けた録音の処理を始める（only4 なら④だけ、model があれば①〜④、なければ①〜③。args があれば続きから）。返すのはログ。"""
+    path, model, args = Path(item["path"]), item["model"], item.get("args", [])  # args のない項目は、続きから行う仕組みの前のものと、最初から行うもの
     if item["only4"]:
         command, log = entry_command("run-minutes", path, model), minutes_log(path, logs)
     else:
-        command, log = entry_command("run-all", path, model) if model else pipeline_command(path), pipeline_log(path.stem, logs)
-    spawn(command, log, path.stem)
+        command = [*entry_command("run-all", path, model), *args] if model else pipeline_command(path, args)
+        log = pipeline_log(path.stem, logs)
+    spawn(command, log, names_of(item))
     return log
 
 
-def accept(path: Path, model: str | None, only4: bool, transcripts: Path, logs: Path) -> tuple[Path, int]:
+def accept(path: Path, model: str | None, only4: bool, transcripts: Path, logs: Path, args: list[str] | None = None) -> tuple[Path, int]:
     """PC に余裕があればすぐ始め、なければ列の最後に入れる（locked の中で使う）。④だけの録音と、①〜③を行う録音は、別々に並ぶ。
-    返すのは、ログと、順番待ちの何番目か（すぐ始めたら 0）。"""
+    args は、続きから行うときに一括実行へ渡す引数。返すのは、ログと、順番待ちの何番目か（すぐ始めたら 0）。"""
     data = read_queue(transcripts)
-    item = {"path": str(path.resolve()), "model": model, "only4": only4, "added": now()}
+    item = {"path": str(path.resolve()), "model": model, "only4": only4, "added": now()} | ({"args": args} if args else {})
     if not lane(data["items"], only4) and room(transcripts, logs, only4):
         return start_item(item, logs), 0
     data["items"].append(item)
@@ -280,16 +296,81 @@ def start(path: Path, transcripts: Path | None = None, logs: Path | None = None,
     """
     transcripts, logs = transcripts or TRANSCRIPTS, logs or LOGS
     with locked(transcripts):
-        if in_progress(path, transcripts):
-            raise ToolError("R103", "この録音は今も処理中です（④を含む）。終わってから始めてください")
-        if number := waiting_number(path, transcripts, logs):
-            raise ToolError("R103", f"この録音はもう順番待ちに入っています（{number}番目）。順番が来ると自動で始まります")
-        refuse_twice(path, logs)
+        refuse_busy({path.stem}, transcripts, logs)
         if not info_path(path).exists():
             raise ToolError("U201", "会議情報がありません。先に会議情報を入れて保存してください")
         if model:
             claude_command(path, model_call(model))  # ①〜③の後で止まらないよう、受け付ける前に確かめる
         return accept(path, model, False, transcripts, logs)
+
+
+ONLY4, ALL, UNTIL3 = "④だけ", "①〜④", "①〜③"  # 再処理で行う範囲
+
+
+def missing_files(args: list[str], steps: set[str]) -> list[str]:
+    """一括実行の引数 args と、前に行った工程から分かる、要るのに今はないファイル。"""
+    files = [Path(args[0]), *(Path(value) for key, value in zip(args, args[1:]) if key == "--text")]
+    missing = [f.name for f in files if not f.exists()]
+    for step, kind, extensions in ((TRANSCRIBE, "録音", AUDIO_EXT), (IMPORT, "テキスト", TEXT_EXT)):  # 引数になくても、同じ名前のものを組み合わせる
+        if step in steps and kind not in map(kind_of, files) and not any(files[0].with_suffix(e).exists() for e in extensions):
+            missing.append(f"{files[0].stem} と同じ名前の{kind}")
+    return missing
+
+
+def rerun_plan(status: RunStatus) -> tuple[str, list[str]]:
+    """止まった録音の「再処理」で行う範囲と、一括実行に渡す引数（REQ-U38）。行えなければ、理由を付けて U101 で止める。"""
+    if status.runs[-1].get("how") == MINUTES_RUN:
+        return ONLY4, []
+    origin = status.origin()
+    if not origin:
+        raise ToolError("U101", "元のファイルが記録に残っていないので、再処理できません。「新しい会議」から始めてください")
+    args = origin["command"]
+    worked = next((run for run in reversed(status.runs) if run["steps"] and run.get("command")), {})  # 工程を始めた、最後の一括実行
+    if worked.get("error") and not any(a == "--name" or a.startswith("--name=") for a in args):
+        args = [*args, f"--name={status.name}"]  # 途中までの結果に続ける（設定を直すと、出力の名前が変わることがあるため）
+    if missing := missing_files(args, {s["step"] for s in worked.get("steps", [])}):
+        raise ToolError("U101", f"元のファイル（{'、'.join(missing)}）が元の場所にないので、再処理できません")
+    return ALL if origin.get("then") == MINUTES_STEP else UNTIL3, [*args, "--resume"]
+
+
+def rerun_text(scope: str) -> str:
+    return "④だけをやり直す" if scope == ONLY4 else f"{scope}を続きから"
+
+
+def rerun_notice(scope: str, number: int) -> str:
+    """再処理を受け付けたことの知らせ。"""
+    return f"{rerun_text(scope)}：" + (f"順番待ちの{number}番目に入れました。順番が来ると自動で始まります" if number else "始めました")
+
+
+def stopped_status(name: str, transcripts: Path, minutes: Path) -> RunStatus:
+    """エラーで止まったままの録音の記録（読むだけ）。記録のない名前・止まっていない録音なら止める。"""
+    status = peek_recorded(name, transcripts)
+    if status:
+        status.close_stopped(minutes)  # メモリの中だけ
+    if not status or not status.runs or not status.runs[-1].get("error"):
+        raise ToolError("U101", f"「{name}」は、止まっていないか、処理の記録を読めないので、再処理できません。録音ステータス確認を開き直して、状態を確かめてください")
+    return status
+
+
+def rerun(name: str, model: str = "", input_dir: Path | None = None, transcripts: Path | None = None, minutes: Path | None = None,
+          logs: Path | None = None) -> tuple[str, Path, int]:
+    """エラーなどで止まった録音を、止まった工程の続きから行う（REQ-U38）。name は録音ステータス確認の「録音」。
+
+    範囲は rerun_plan。④を行うときだけ model を使う。受け付け方は start・write_minutes と同じ。返すのは、行う範囲・ログ・順番待ちの何番目か。
+    """
+    transcripts, logs, minutes = transcripts or TRANSCRIPTS, logs or LOGS, minutes or MINUTES
+    with locked(transcripts):
+        if peek_recorded(name, transcripts):
+            refuse_busy({name}, transcripts, logs)  # 処理中の録音は「止まっていない」でなく、処理中と知らせる
+        status = stopped_status(name, transcripts, minutes)
+        scope, args = rerun_plan(status)
+        path = input_of(name, input_dir, "録音" if status.pipeline_run() else "テキスト")  # ①〜③の記録がないのは、テキストから④だけを始めたとき
+        if scope == ONLY4:
+            return scope, *accept_minutes(path, model, transcripts, logs)
+        refuse_busy({name, Path(args[0]).stem}, transcripts, logs)
+        if scope == ALL:
+            claude_command(path, model_call(model), transcripts)  # ①〜③の後で止まらないよう、受け付ける前に確かめる
+        return scope, *accept(path, model if scope == ALL else None, False, transcripts, logs, args)
 
 
 def begin_next(transcripts: Path, logs: Path) -> bool:
@@ -301,7 +382,7 @@ def begin_next(transcripts: Path, logs: Path) -> bool:
             write_queue(transcripts, data)
             return False
         heads = [(items[0], only4) for only4 in (True, False) if (items := lane(data["items"], only4))]
-        item = next((i for i, only4 in heads if not in_progress(Path(i["path"]), transcripts) and room(transcripts, logs, only4)), None)
+        item = next((i for i, only4 in heads if not in_progress(names_of(i), transcripts) and room(transcripts, logs, only4)), None)
         if not item:
             return True
         rest = [i for i in data["items"] if i is not item]
@@ -339,8 +420,9 @@ def watch_queue(transcripts: Path | None = None, logs: Path | None = None) -> No
             keep_awake(False, awake)
 
 
-def pipeline_command(path: Path) -> list[str]:
-    return [sys.executable, str(ROOT / "src" / "run_pipeline.py"), str(path)]
+def pipeline_command(path: Path, args: list[str] | None = None) -> list[str]:
+    """一括実行のコマンド。続きから行うときは、記録に残した引数 args（元のファイルから始まる）を渡す。"""
+    return [sys.executable, str(ROOT / "src" / "run_pipeline.py"), *(args or [str(path)])]
 
 
 def entry_command(verb: str, path: Path, model: str) -> list[str]:
@@ -361,14 +443,15 @@ def minutes_ready(path: Path, status: RunStatus | None) -> bool:
 NOT_READY = "①〜③がまだ済んでいません。録音ステータス確認で「④待ち」になってから始めてください"
 
 
-def run_all(path: Path, model: str, transcripts: Path | None = None, minutes: Path | None = None, logs: Path | None = None) -> dict | None:
+def run_all(path: Path, model: str, transcripts: Path | None = None, minutes: Path | None = None, logs: Path | None = None,
+            args: list[str] | None = None) -> dict | None:
     """①〜④の入口：①〜③の一括実行を終わるまで待ち、済んだら続けて④を行う（REQ-U22）。返すのは④の失敗の理由（済なら None）。
 
-    一括実行が失敗した・①〜③が済んでいないときは④を始めず、一括実行の記録のコードで止める。
+    一括実行が失敗した・①〜③が済んでいないときは④を始めず、一括実行の記録のコードで止める。args は、続きから行うときに一括実行へ渡す引数。
     """
     from setting import DO, choice
 
-    returncode = subprocess.run([*pipeline_command(path), "--then-minutes"], cwd=ROOT, stdin=subprocess.DEVNULL, check=False).returncode
+    returncode = subprocess.run([*pipeline_command(path, args), "--then-minutes"], cwd=ROOT, stdin=subprocess.DEVNULL, check=False).returncode
     status = status_of(path, transcripts)
     if returncode or not minutes_ready(path, status):
         error = (status.pipeline_run().get("error") if status else None) or {}
@@ -428,18 +511,21 @@ def write_minutes(path: Path, model: str, transcripts: Path | None = None, logs:
     """
     transcripts, logs = transcripts or TRANSCRIPTS, logs or LOGS
     with locked(transcripts):
-        status = status_of(path, transcripts)
-        if kind_of(path) == "録音" and status is None:
-            raise ToolError("A102", "処理の記録を読めません。録音ステータス確認で「記録を読めない」になっていれば、①〜③を始め直してください")
-        if not minutes_ready(path, status):
-            raise ToolError("A102", NOT_READY)
-        if waiting_number(path, transcripts, logs):
-            raise ToolError("R103", "この録音は順番待ちに入っています。順番が来ると自動で始まります")
-        if in_progress(path, transcripts) or alive(minutes_job(path, transcripts).get("process")):
-            raise ToolError("R103", "この録音は今も処理中です（④を含む）。終わってから始めてください")
-        refuse_twice(path, logs)
-        claude_command(path, model_call(model), transcripts)  # 選べないモデル・Claude Code がなければ、ここで止める
-        return accept(path, model, True, transcripts, logs)
+        return accept_minutes(path, model, transcripts, logs)
+
+
+def accept_minutes(path: Path, model: str, transcripts: Path, logs: Path) -> tuple[Path, int]:
+    """write_minutes の中身（locked の中で使う）。"""
+    status = status_of(path, transcripts)
+    if kind_of(path) == "録音" and status is None:
+        raise ToolError("A102", "処理の記録を読めません。録音ステータス確認で「記録を読めない」になっていれば、①〜③を始め直してください")
+    if not minutes_ready(path, status):
+        raise ToolError("A102", NOT_READY)
+    refuse_busy({path.stem}, transcripts, logs)
+    if alive(minutes_job(path, transcripts).get("process")):
+        raise ToolError("R103", BUSY_NOW)
+    claude_command(path, model_call(model), transcripts)  # 選べないモデル・Claude Code がなければ、ここで止める
+    return accept(path, model, True, transcripts, logs)
 
 
 def model_call(model: str) -> str:
@@ -534,8 +620,12 @@ def main() -> None:  # 出力の文字コードは、入り口の step_main が�
         if error := run_minutes(find_for_minutes(args[1]), args[2]):
             raise ToolError(error["code"], error["message"])
         print("④が済みました", flush=True)
-    elif args[:1] == ["run-all"] and len(args) == 3:
-        if error := run_all(find(args[1]), args[2]):
+    elif args[:1] == ["rerun"] and len(args) in (2, 3):
+        scope, log, number = rerun(*args[1:])
+        print(f"{rerun_notice(scope, number)}（ログ：logs/{log.name}）。状態は run_status.py --all で見られます")
+    elif args[:1] == ["run-all"] and len(args) >= 3:
+        path = find_for_minutes(args[1]) if args[3:] else find(args[1])  # 続きからなら、出力の名前と同じ録音は input/ にないことがある
+        if error := run_all(path, args[2], args=args[3:]):
             raise ToolError(error["code"], error["message"])
         print("①〜④が済みました", flush=True)
     elif args[:1] == ["start"] and len(args) in (2, 3):
@@ -545,7 +635,7 @@ def main() -> None:  # 出力の文字コードは、入り口の step_main が�
     elif args == ["run-queue"]:
         watch_queue()
     else:
-        raise ToolError("U101", "使い方：new_meeting.py list | estimate <ファイル名> | range <ファイル名> <開始> <終了> | start <ファイル名> [<モデル>] | minutes <ファイル名> <モデル>")
+        raise ToolError("U101", "使い方：new_meeting.py list | estimate <ファイル名> | range <ファイル名> <開始> <終了> | start <ファイル名> [<モデル>] | minutes <ファイル名> <モデル> | rerun <録音の名前> [<モデル>]")
 
 
 if __name__ == "__main__":

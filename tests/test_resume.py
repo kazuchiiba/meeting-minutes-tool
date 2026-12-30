@@ -18,6 +18,7 @@ import pytest
 import errors
 import fill_gaps
 import merge_speakers
+import new_meeting
 import resume
 import run_pipeline
 import run_queue
@@ -675,7 +676,7 @@ def test_T_R25_queue_comes_before_stopped_recordings(pipe, other, monkeypatch, c
     add_to_queue(pipe, "待っている会議")
     pipe.main(other)
     assert pipe.done == ALL and "止まったままの録音は再開しません" in capsys.readouterr().out and woken == [pipe.folder]
-    assert run_queue.last_start(run_queue.LOGS)[0] == ""
+    assert run_queue.last_start(run_queue.LOGS)[0] == set()
     (pipe.folder / run_status.QUEUE_FILE).unlink()
     monkeypatch.setattr(run_pipeline, "just_started", lambda other_than: other_than != "別の会議")
     pipe.done.clear()
@@ -698,7 +699,7 @@ def test_T_R25_queue_filled_during_auto_resume(pipe, other, monkeypatch):
     def process(args, how="続きから"):
         resumed.append(how)
         if how == run_status.AUTO:
-            assert run_queue.last_start(run_queue.LOGS)[0] == "会議"  # 始めたことを残す（ほかの処理が重ねて始めない）
+            assert run_queue.last_start(run_queue.LOGS)[0] == {"会議"}  # 始めたことを残す（ほかの処理が重ねて始めない）
             add_to_queue(pipe, "あとから入った会議")
 
     monkeypatch.setattr(run_pipeline, "process", process)
@@ -729,6 +730,75 @@ def test_T_R25_then_minutes_is_recorded_only_for_the_asked_one(pipe, other):
     assert pipe.runs[-1]["how"] != run_status.AUTO  # 止まった録音の再開は、④のあとに new_meeting.py が行う
     pipe.main("--resume")
     assert pipe.runs[-1]["how"] == run_status.AUTO and "then" not in pipe.runs[-1]
+
+
+def test_T_R30_how_it_was_started_is_kept_for_rerun(pipe):
+    def origin() -> dict:
+        return {"then": "", **run_status.RunStatus(pipe.stem()).origin()}
+
+    asked = [str(pipe.audio.resolve()), "--speakers", "3"]
+    for option, then in (("--then-minutes", run_status.MINUTES_STEP), (None, "")):
+        extra = [option] if option else []
+        pipe.fail = {"diarize": 0xC0000017}  # 工程の途中
+        assert pipe.stop("--from", "1", "--speakers", "3", *extra).error_code == "S301"
+        assert (origin()["command"], origin()["then"]) == (asked, then)
+        pipe.fail = {}
+        pipe.values["diar_shift_sec"] = 99  # 工程を始める前
+        assert pipe.stop("--speakers", "3", *extra).error_code == "S101"
+        assert not pipe.runs[-1]["steps"] and (pipe.runs[-1]["command"], pipe.runs[-1].get("then", "")) == (asked, then)
+        pipe.values["diar_shift_sec"] = 2.0
+    # ①〜④で始めた録音が PC の停止で止まり、自動の再開が、工程の途中でも、工程を始める前でも、また止まる
+    pipe.fail = {"diarize": 0xC0000017}
+    assert pipe.stop("--from", "1", "--speakers", "3", "--then-minutes").error_code == "S301"
+    for trouble in ({"diarize": 0xC0000017}, {}):
+        runs = pipe.runs
+        runs[-1]["error"]["code"] = "R101"
+        write(f"{pipe.stem()}.status.json", {"runs": runs})
+        pipe.fail = trouble
+        pipe.values["diar_shift_sec"] = 2.0 if trouble else 99
+        (run_queue.LOGS / ".last_start").unlink(missing_ok=True)  # 始めた直後の待ちを飛ばす
+        pipe.main("--resume")
+        assert len(pipe.runs) == len(runs) + 1 and pipe.runs[-1]["error"]["code"] == ("S301" if trouble else "S101")
+        assert (origin()["command"], origin()["then"]) == (asked, run_status.MINUTES_STEP)
+
+
+def test_T_R30_wrong_meeting_info_is_kept_and_stops_again(pipe):
+    right = pipe.info.read_text(encoding="utf-8")
+    pipe.info.write_text("話者分離: どちらでもない\n", encoding="utf-8")
+    assert pipe.stop("--speakers", "3", "--then-minutes").error_code == "U204"
+    scope, args = new_meeting.rerun_plan(run_status.RunStatus(pipe.stem()))
+    assert scope == "①〜④" and args == [str(pipe.audio.resolve()), "--speakers", "3", "--resume"]
+    assert pipe.stop(*args[1:]).error_code == "U204"  # 直さずに再処理すると、同じ理由でまた止まる
+    pipe.info.write_text(right, encoding="utf-8")
+    pipe.main(*args)
+    assert "error" not in pipe.runs[-1]
+
+
+def test_T_R30_rerun_keeps_the_output_name(pipe):
+    pipe.fail = {"fill_gaps": 0xC0000017}
+    pipe.stop()
+    pipe.fail = {}
+    pipe.info.write_text("話者分離: しない\n", encoding="utf-8")  # 直してから再処理する
+    pipe.main(*new_meeting.rerun_plan(run_status.RunStatus(pipe.stem()))[1])
+    assert "error" not in pipe.runs[-1] and [p.name for p in pipe.folder.iterdir() if p.is_dir()] == ["会議"]
+    pipe.info.write_text("話者分離: する\n", encoding="utf-8")
+    assert pipe.stop("--name", "別の名前", "--resume").error_code == "U204"
+
+
+def test_T_R30_name_starting_with_a_hyphen(pipe):
+    audio = pipe.audio.with_name("-会議.m4a")
+    audio.write_bytes(b"1")
+    audio.with_name("-会議.会議情報.txt").write_text("話者分離: する\n", encoding="utf-8")
+    for _ in range(2):  # 再処理したあとの記録からも、もう一度再処理できる
+        pipe.fail = {"diarize": 0xC0000017}
+        status = run_status.RunStatus(pipe.stem("-会議"))
+        args = new_meeting.rerun_plan(status)[1] if status.runs else [str(audio)]
+        with pytest.raises(ToolError) as e:
+            pipe.main(*args)
+        assert e.value.error_code == "S301"
+    pipe.fail = {}
+    pipe.main(*new_meeting.rerun_plan(run_status.RunStatus(pipe.stem("-会議")))[1])
+    assert "error" not in run_status.RunStatus(pipe.stem("-会議")).runs[-1]
 
 
 def test_T_R17_wrong_setting_stops_before_the_work(pipe):

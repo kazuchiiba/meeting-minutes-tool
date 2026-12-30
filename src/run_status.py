@@ -174,6 +174,11 @@ class RunStatus:
         """①〜③の一括実行の、最後の実行（④の実行を除く）。なければ空。"""
         return next((run for run in reversed(self.runs) if run.get("how") != MINUTES_RUN), {})
 
+    def origin(self) -> dict:
+        """続きから行うときに引き継ぐ、元の始め方（引数 command と、続けて行う工程 then）が残る、最後の実行。なければ空。
+        自動の再開は、頼まれた範囲によらず①〜③だけを行うので見ない。④の実行は引数を持たない。"""
+        return next((run for run in reversed(self.runs) if run.get("command") and run.get("how") != AUTO), {})
+
     def interrupted(self) -> str | None:
         """再開するだけで直る止まり方（R101・R102）をしたままなら、そのコード。そのあとの、工程を始める前の失敗は数えない。"""
         last = next((run for run in reversed(self.runs) if run["steps"] and run["command"]), {})  # 続きからの引数のない実行（④）は見ない
@@ -187,8 +192,8 @@ class RunStatus:
         return next((i for i, run in enumerate(reversed(self.runs)) if run["how"] != AUTO), len(self.runs))
 
     def start(self, how: str, steps: list[dict], reason: str = "", command: list[str] | None = None, then: str = "") -> None:
-        """実行を1つ足す。steps は工程ごとの記録（飛ばす工程は、前の記録に reused を付けたもの）、command は自動で再開するための引数、
-        then は続けて行う工程（①〜④を続けて行うときの④）。"""
+        """実行を1つ足す。steps は工程ごとの記録（飛ばす工程は、前の記録に reused を付けたもの）、command は続きから行うための引数、
+        then は続けて行う工程（①〜④を続けて行うときの④。なければ残さない）。"""
         self.runs.append({"start": now(), "how": how, "reason": reason, "command": command or [], "process": process_id(), "steps": steps,
                           **({"then": then} if then else {})})
         self.save()
@@ -279,6 +284,12 @@ def record_files(transcripts: Path = TRANSCRIPTS) -> list[Path]:
     return sorted(transcripts.glob("*/*.status.json")) if transcripts.is_dir() else []
 
 
+def peek_recorded(name: str, transcripts: Path) -> RunStatus | None:
+    """画面などから渡された名前の録音の記録（読むだけ）。記録がない・読めない・ほかの場所を指す名前なら None。"""
+    path = transcripts / name / f"{name}.status.json"
+    return RunStatus.peek(path.with_name(name)) if name and Path(name).name == name and path.exists() else None
+
+
 def recorded(transcripts: Path) -> list[tuple[str, RunStatus | None]]:
     """記録のある録音すべての、名前と記録（読むだけ。読めなければ None）。"""
     found = record_files(transcripts)
@@ -293,7 +304,7 @@ def overview(transcripts: Path = TRANSCRIPTS, minutes: Path = MINUTES) -> list[d
 
 def queue_items(data: dict) -> list[dict]:
     """列のファイルの中の、順番待ちの録音。形が違えば例外（KeyError・TypeError・ValueError）。"""
-    if not all(isinstance(i["path"], str) and {"model", "only4", "added"} <= i.keys() for i in data["items"]):
+    if not all(isinstance(i["path"], str) and {"model", "only4", "added"} <= i.keys() and isinstance(i.get("args", []), list) for i in data["items"]):
         raise ValueError("順番待ちの列の形が違います")
     return data["items"]
 
@@ -304,6 +315,16 @@ def waiting_items(transcripts: Path) -> list[dict]:
         return queue_items(read_or_empty(transcripts / QUEUE_FILE) or {"items": []})
     except (KeyError, TypeError, ValueError):
         return []
+
+
+def source_of(item: dict) -> Path:
+    """列の録音の、元のファイル。続きから行うもの（args がある）は、出力の名前が元のファイルと違うことがある。"""
+    return Path((item.get("args") or [item["path"]])[0])
+
+
+def names_of(item: dict) -> set[str]:
+    """列の録音を見分ける名前：出力の名前と、元のファイルの名前。"""
+    return {Path(item["path"]).stem, source_of(item).stem}
 
 
 def lane(items: list[dict], only4: bool) -> list[dict]:

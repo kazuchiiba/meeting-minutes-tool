@@ -40,7 +40,6 @@ import ctypes
 import json
 import os
 import subprocess
-import sys
 import time
 from dataclasses import dataclass
 from datetime import datetime
@@ -299,8 +298,8 @@ def write_timing(stem: Path, timing: dict) -> None:
     Path(f"{stem}.timing.json").write_text(json.dumps(timing, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def record_failure(status: RunStatus, error: BaseException) -> None:
-    """止まった理由を記録に残す。工程を始める前に止まったときは、工程のない実行として残す。"""
+def record_failure(status: RunStatus, error: BaseException, command: list[str] | None = None, then: str = "") -> None:
+    """止まった理由を記録に残す。工程を始める前に止まったときは、工程のない実行として残す（command・then は、画面の「再処理」が使う）。"""
     if status.running() and not status.mine():  # 別の一括実行が動いている記録には書かない
         return
     coded = as_tool_error(error)
@@ -309,7 +308,7 @@ def record_failure(status: RunStatus, error: BaseException) -> None:
         reason["detail"] = f"{type(error).__name__}: {error}"
     if not status.mine():
         status.close_stopped()
-        status.start("工程を始める前", [])
+        status.start("工程を始める前", [], command=command, then=then)
     for step in status.runs[-1]["steps"]:
         if step["state"] == RUNNING:
             step.update(state=FAILED, end=now(), **reason)
@@ -366,7 +365,7 @@ def build_steps(job: Job, speakers: int | None, timing: dict) -> list[tuple[str,
                       (ALIGN, [str(PY), "src/import_text.py", "align", name])]
         return steps
     if name != job.audio.stem:
-        sys.exit("音声のみの通常処理では --name は使えません（②話者分離の出力先が音声ファイル名で決まるため）")
+        raise ToolError("U204", f"話者分離をするときは、出力の名前を録音と同じにします。「{name}」の続きを行うときは、会議情報の「話者分離」を「しない」にしてください")
     values, models = load(), diar_models()
     timing["diar_model"] = model = diar_model(values, models)
     print(f"② 話者分離のモデル：{model}", flush=True)
@@ -548,14 +547,15 @@ def start_point(args: argparse.Namespace, job: Job, stem: Path, steps: list[tupl
 
 
 def next_step(args: argparse.Namespace) -> str:
-    """①〜③のあと、続けて行う工程（完了予定時刻を出すために記録に残す。自動の再開は①〜③だけなので付かない）。"""
+    """①〜③のあと、続けて行う工程（完了予定時刻と「再処理」のために記録に残す。自動の再開は①〜③だけなので空）。"""
     return MINUTES_STEP if args.then_minutes else ""
 
 
 def command_of(args: argparse.Namespace) -> list[str]:
-    """あとから自動で再開するための、同じ処理の引数。"""
-    options = [("--text", args.text and args.text.resolve()), ("--name", args.name), ("--speakers", args.speakers)]
+    """あとから続きを行う（自動の再開・画面の「再処理」）ための、同じ処理の引数。"""
+    options = [("--text", args.text and args.text.resolve()), ("--speakers", args.speakers)]
     return [str(args.input.resolve()), *(str(x) for key, value in options if value for x in (key, value)),
+            *([f"--name={args.name}"] if args.name else []),  # 「-」で始まる名前が、オプションと読まれないように、1つの引数にする
             *(["--no-diarize"] if args.no_diarize else [])]
 
 
@@ -599,7 +599,7 @@ def restart_stopped(parser: argparse.ArgumentParser, name: str = "") -> None:
                 if not command or queue_comes_first(name):
                     return
                 name = Path(command[0]).stem
-                mark_start(name)
+                mark_start({name})
             done.append(command)
             print(f"\n止まったままの録音を、続きから行います：{Path(command[0]).name}", flush=True)
             process(parser.parse_args([*command, "--resume"]), AUTO)
@@ -654,7 +654,10 @@ def process(args: argparse.Namespace, how: str = "続きから") -> None:
             run(args, job, status, how)
     except (Exception, KeyboardInterrupt, ToolError) as e:
         if status and code_of(e) != "R103":
-            record_failure(status, e)
+            if how == AUTO:  # 頼まれた始め方ではないので、引数を残さない
+                record_failure(status, e)
+            else:
+                record_failure(status, e, command_of(args), next_step(args))
         if isinstance(e, KeyboardInterrupt):
             raise ToolError("R102") from None
         raise
