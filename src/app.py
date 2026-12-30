@@ -16,6 +16,7 @@ import argparse
 import json
 import secrets
 import shutil
+import tempfile
 import webbrowser
 from dataclasses import dataclass, field, replace
 from html import escape as esc
@@ -27,7 +28,8 @@ from urllib.parse import parse_qs, quote, urlencode
 
 import glossary_book as glossary
 import people_ledger as people_book
-from app_screens import ROLES, SCREENS, USER, find, menu
+import word_templates
+from app_screens import ADMIN, ROLES, SCREENS, USER, find, menu
 from archive import (
     ALL_DECISIONS,
     ARCHIVE,
@@ -35,6 +37,7 @@ from archive import (
     DECISION_VIEW_COLUMNS,
     INDEX_COLUMNS,
     OTHER,
+    bodies,
     body_list,
     decision_list,
     meeting_list,
@@ -46,6 +49,7 @@ from decision_ledger import ACTIVE, PENDING, SUPERSEDED
 from errors import ToolError
 from forecast import add_finish
 from ledger_review import HISTORY_COLUMNS, PRIVATE, by_of, decisions, read_history
+from make_docx import TEMPLATE as COMMON_TEMPLATE
 from meeting_info import FIELDS as INFO_FIELDS
 from merge_speakers import fmt_ts
 from minutes_check import (
@@ -495,6 +499,13 @@ def kind_help() -> str:
             "const f=()=>{o.textContent=d[s.value]||'';};s.addEventListener('change',f);f();})();</script>")
 
 
+def body_field(places: Places, picked: str) -> str:
+    """会議体を選ぶ欄。議事録の Word のひな形が、選んだ会議体で決まる（REQ-U41）。"""
+    names = [b for b in bodies(places.archive) if b != OTHER] if places.archive.is_dir() else []
+    options = [("", "決めていない"), *((b, b) for b in dict.fromkeys([*names, *([picked] if picked else [])]))]
+    return f"<label>会議体（議事録の Word のひな形が決まります）<br>{select('会議体', options, picked)}</label>"
+
+
 def new_meeting_page(places: Places, view: View) -> str:
     """新しい会議（REQ-U22）。録音・テキストを置き、会議情報を入れ、見込みを見て ①〜③ を始める。"""
     rows, picked = inputs(places.input, places.transcripts, places.minutes), view.query.get("f", "")
@@ -516,7 +527,7 @@ def new_meeting_page(places: Places, view: View) -> str:
         return select(name, [("", "設定どおり"), *((v, v) for v in values)], info[name])
 
     form = ("<div class='panel pad grid'>" + text_field("会議名", True) + text_field("日時", True) + text_field("場所")
-            + f"<label class=span2>会議の種類<br>{kinds}</label>" + text_field("記録者") + text_field("参加者", True) + text_field("資料", True)
+            + f"<label class=span2>会議の種類<br>{kinds}</label>" + body_field(places, info["会議体"]) + text_field("記録者") + text_field("参加者", True) + text_field("資料", True)
             + f"<label>話者分離<br>{choose('話者分離', ('する', 'しない'))}</label>"
             + f"<label>Whisperに用語集を渡す<br>{choose('Whisperに用語集を渡す', ('渡す', '渡さない'))}</label>"
             + text_field("Whisperに渡す追加の語", True) + "</div>")
@@ -676,7 +687,8 @@ def minutes_action(places: Places, form: dict, _screen_id: str) -> str:
         kept = save_draft(folder, form.get("text", ""))
         return f"叩きを保存しました。前の叩きは {kept.parent.name}/{kept.name} に残しました。"
     if op == "docx":
-        return f"Word を出し直しました：{remake(folder, places.input).name}"
+        word, note = remake(folder, places.input)
+        return f"Word を出し直しました：{word.name}" + (f"。{note}" if note else "")
     if op == "open":
         return f"Word で開きました：{open_word(folder).name}"
     raise ToolError("U101", "画面の操作が分かりません")
@@ -905,10 +917,77 @@ def people_action(places: Places, form: dict, _screen_id: str) -> str:
     return ledger_action(people_book, form, PERSON_FIELDS, where)
 
 
+TEMPLATE_JS = """<script>
+document.getElementById('tpup').onclick=async()=>{const f=document.getElementById('tpfile').files[0],m=document.getElementById('tpmsg'),
+old=document.getElementById('tpold').value,name=old||document.getElementById('tpname').value.trim();
+if(!f||!name){m.textContent='名前（か差し替えるもの）と Word を選んでください';return}
+m.textContent='確かめています…';let r;try{r=await fetch('template?'+new URLSearchParams({t:TOKEN,r:ROLE,name,replace:old?'1':''}),{method:'POST',body:f})}
+catch{m.textContent='送れませんでした。画面を開き直して、登録されたかを確かめてください';return}
+if(r.ok){location.href=NEXT+'&done='+encodeURIComponent(name)}else{m.textContent=await r.text()}}</script>"""
+
+
+def templates_page(places: Places, view: View) -> str:
+    """議事録のテンプレート（REQ-U19）。登録・差し替え・使わないにする・会議体ごとの選択。"""
+    rows = word_templates.listing(places.archive, places.private)
+    done = next((r for r in rows if r["名前"] == view.query.get("done")), None)
+    note = (f"<div class='msg ok' role=alert>「{esc(done['名前'])}」を登録しました。"
+            + (f"この文字は、どの議事録にもそのまま入ります：{esc(done['そのまま残る文字'])}" if done["そのまま残る文字"] else "") + "</div>" if done else "")
+
+    def download(name: str, label: str) -> str:
+        return f"<a href='{esc('/template?' + urlencode({'t': view.token, 'r': view.role, 'name': name}))}'>{esc(label)}</a>"
+
+    def show(r: dict, c: str) -> str:
+        if c == "名前":
+            return download(r[c], r[c])
+        if c != OPERATION:
+            return esc(r[c])
+        active = r["状態"] == word_templates.ACTIVE
+        return view.form("", "使わないにする" if active else "使うに戻す", op="stop" if active else "resume", name=r["名前"])
+
+    page = (view.message() + note + "<p class=lead>議事録の Word の見た目（会社名・ロゴ・表の色・フォントなど）を、会議体ごとに変えられます。"
+            "登録したものはこの PC の中だけに置き、GitHub には上げません。作成者や会社名の情報（Word のプロパティ）は、登録するときに消します。</p>"
+            + (table(rows, [*word_templates.COLUMNS, OPERATION], show) if rows else empty("登録したテンプレートはありません。今は、どの議事録も共通のひな形で作ります。")))
+    olds = select("", [("", "新しく登録する"), *((r["名前"], f"「{r['名前']}」を差し替える") for r in rows)]).replace("<select name=''", "<select id=tpold")
+    page += ("<h2>登録・差し替え</h2><div class='panel pad'><ol>"
+             f"<li>{download('', '共通のひな形をダウンロード')}し、Word で見た目を直します。冒頭の表、「【会議内容】」の行、その下の見出しと本文の行は残します。</li>"
+             "<li>直した Word を選んで登録します。ツールが書き込む表や見出しがそろっているかを、登録の前に確かめます。</li></ol>"
+             f"<label>すること {olds}</label> <label>名前 <input id=tpname placeholder='新しく登録するとき'></label> "
+             "<input type=file id=tpfile accept='.docx'> <button type=button id=tpup>登録する</button> <p id=tpmsg class=lead role=status></p></div>"
+             + TEMPLATE_JS.replace("TOKEN", js(view.token)).replace("ROLE", js(view.role)).replace("NEXT", js(view.href())))
+    use = word_templates.chosen(places.archive)
+    names = [r["名前"] for r in rows if r["状態"] == word_templates.ACTIVE]
+
+    def pick(r: dict, c: str) -> str:
+        options = [("", word_templates.COMMON), *((n, n) for n in dict.fromkeys([*names, *([r["今"]] if r["今"] else [])]))]
+        return esc(r[c]) if c == "会議体" else view.form(select("name", options, r["今"]), "決める", op="choose", group=r["会議体"])
+
+    page += "<h2>会議体ごとのテンプレート</h2>" + (table([{"会議体": b, "今": t} for b, t in use.items()], ["会議体", "使うテンプレート"], pick)
+                                                     if use else empty("会議体はまだありません。「会議体と保管」で作れます。"))
+    return (page + "<p>「新しい会議」の会議情報で会議体を選ぶと、その会議体のテンプレートで Word を作ります。"
+            "決めた後に作る Word から変わり、できている Word は変わりません（議事録の確認で出し直せます）。</p>"
+            + history_box(read_history(places.private, word_templates.LEDGER)))
+
+
+def js(text: str) -> str:
+    """JavaScript の中に入れる文字。"""
+    return json.dumps(text).replace("<", "\\u003c")
+
+
+def templates_action(places: Places, form: dict, _screen_id: str) -> str:
+    op, name = form.get("op"), form.get("name", "")
+    if op == "choose":
+        word_templates.choose(form.get("group", ""), name, places.archive, places.private, by_of(form))
+        return f"会議体「{form.get('group', '')}」は「{name or word_templates.COMMON}」で作ります。"
+    if op in ("stop", "resume"):
+        word_templates.set_state(name, word_templates.STOPPED if op == "stop" else word_templates.ACTIVE, places.archive, places.private, by_of(form))
+        return f"「{name}」を{'使わないにしました' if op == 'stop' else '使うに戻しました'}。"
+    raise ToolError("U306", "画面の操作が分かりません")
+
+
 PAGES = {"home": home, "status": run_status_page, "records": records_page, "settings": settings_page,
          "user_notice": notice_page, "admin_notice": notice_page, "bodies": bodies_page, "decisions": decisions_page,
          "new_meeting": new_meeting_page, "audio_range": audio_range_page, "minutes": minutes_page,
-         "glossary": glossary_page, "people": people_page}  # 画面の ID → 中身を作る関数。ここにない画面は作成中の画面になる（REQ-U04）
+         "glossary": glossary_page, "people": people_page, "templates": templates_page}  # 画面の ID → 中身を作る関数。ここにない画面は作成中の画面になる（REQ-U04）
 def save_setting_form(places: Places, form: dict, screen_id: str) -> str:
     """設定と通知先の画面の保存。保存は setting.save だけで行う。"""
     backup = save(SETTING_FORMS[screen_id](form, screen_id), places.setting)
@@ -919,7 +998,7 @@ def save_setting_form(places: Places, form: dict, screen_id: str) -> str:
 SETTING_FORMS = {"settings": settings_changes, "user_notice": notice_changes, "admin_notice": notice_changes}  # 画面の ID → 変える値を作る関数
 ACTIONS = {**dict.fromkeys(SETTING_FORMS, save_setting_form), "bodies": bodies_action,
            "new_meeting": new_meeting_action, "status": run_status_action, "audio_range": audio_range_action, "minutes": minutes_action,
-           "glossary": glossary_action, "people": people_action}  # 画面の ID → POST で呼ぶ保存の関数（知らせの文を返す）
+           "glossary": glossary_action, "people": people_action, "templates": templates_action}  # 画面の ID → POST で呼ぶ保存の関数（知らせの文を返す）
 
 
 def submit(places: Places, screen_id: str, form: dict) -> tuple[str, str]:
@@ -988,10 +1067,12 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
             path, _, query = self.path.partition("?")
             q = parse_qs(query, keep_blank_values=True)
             given = q.get("t", [""])[0]
-            if path not in ("/", "/media", "/file", "/clip", "/voice") or not secrets.compare_digest(given, token):
+            if path not in ("/", "/template", "/media", "/file", "/clip", "/voice") or not secrets.compare_digest(given, token):
                 return self.reply(404)
             if path == "/media":
                 return self.media(q)
+            if path == "/template":
+                return self.template(q)
             if path == "/clip":
                 return self.clip(q)
             if path == "/voice":
@@ -1002,22 +1083,48 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
             extra = {k: v[0] for k, v in q.items() if k not in ("t", "r", "p")}
             self.reply(200, render(places, token, role, screen_id, query=extra).encode(), "text/html; charset=utf-8")
 
+        def received(self, left: int):
+            """送られたファイルの中身を、1MB ずつ。"""
+            while left > 0:
+                data = self.rfile.read(min(left, 1 << 20))
+                if not data:
+                    raise ToolError("U101", "送っている途中で切れました。もう一度置いてください")
+                left -= len(data)
+                yield data
+
+        def upload_template(self) -> None:
+            """議事録のテンプレートの登録・差し替え（管理者だけ。REQ-U19）。"""
+            q = parse_qs(self.path.partition("?")[2])
+            size = int(self.headers.get("Content-Length") or 0)
+            if not secrets.compare_digest(q.get("t", [""])[0], token) or q.get("r") != [ADMIN] or size <= 0:
+                return self.reply(404)
+            try:
+                with tempfile.TemporaryDirectory() as folder:
+                    word = Path(folder) / "upload.docx"
+                    with word.open("wb") as f:
+                        for data in self.received(size):
+                            f.write(data)
+                    word_templates.save_word(q.get("name", [""])[0], word, places.private, by_of({}), replace="replace" in q)
+            except ToolError as e:
+                return self.reply(400, f"登録しませんでした：{e.message}（{e.error_code}）".encode())
+            self.reply(200)
+
+        def template(self, q: dict) -> None:
+            """登録したテンプレートか、共通のひな形（name が空）のダウンロード（管理者だけ）。"""
+            name = q.get("name", [""])[0]
+            path = word_templates.file_of(name, places.private) if name in word_templates.registered(places.private) else COMMON_TEMPLATE
+            if q.get("r") != [ADMIN] or (name and path == COMMON_TEMPLATE) or not path.is_file():
+                return self.reply(404)
+            self.send_word(path, f"{name or word_templates.COMMON}.docx")
+
         def upload(self) -> None:
             """新しい会議の録音・テキストを受け取って input/ に置く（REQ-U22）。合言葉は URL で確かめる。"""
             q = parse_qs(self.path.partition("?")[2])
             size = int(self.headers.get("Content-Length") or 0)
             if not secrets.compare_digest(q.get("t", [""])[0], token) or size <= 0:
                 return self.reply(404)
-            def chunks():
-                left = size
-                while left > 0:
-                    data = self.rfile.read(min(left, 1 << 20))
-                    if not data:
-                        raise ToolError("U101", "送っている途中で切れました。もう一度置いてください")
-                    left -= len(data)
-                    yield data
             try:
-                path = save_upload(q.get("name", [""])[0], chunks(), places.input)
+                path = save_upload(q.get("name", [""])[0], self.received(size), places.input)
             except ToolError as e:
                 return self.reply(400, f"置けませんでした：{e.message}（{e.error_code}）".encode())
             self.reply(200, path.name.encode())
@@ -1081,9 +1188,12 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
                 path = None
             if not path:
                 return self.reply(404)
+            self.send_word(path, path.name)
+
+        def send_word(self, path: Path, name: str) -> None:
             self.send_response(200)
             self.send_header("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
-            self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + quote(path.name))
+            self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + quote(name))
             self.send_header("Content-Length", str(path.stat().st_size))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
@@ -1094,6 +1204,8 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
             """保存する画面のフォーム。合言葉はフォームの中で確かめる。その役割の、保存する画面でなければ答えない。"""
             if self.path.partition("?")[0] == "/upload":
                 return self.upload()
+            if self.path.partition("?")[0] == "/template":
+                return self.upload_template()
             size = int(self.headers.get("Content-Length") or 0)
             if self.path.partition("?")[0] != "/" or not 0 < size <= 1_000_000:
                 return self.reply(404)

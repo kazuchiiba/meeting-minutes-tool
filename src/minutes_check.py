@@ -111,8 +111,8 @@ def save(folder: Path, text: str) -> Path:
     return kept
 
 
-def remake(folder: Path, input_dir: Path | None = None) -> Path:
-    """叩きから Word を出し直す（make_docx.py。古い Word は old/ へ）。返すのは新しい Word。"""
+def remake(folder: Path, input_dir: Path | None = None) -> tuple[Path, str]:
+    """叩きから Word を出し直す（make_docx.py。古い Word は old/ へ）。返すのは新しい Word と、選んだテンプレートを使えなかったときの注意。"""
     command = [sys.executable, str(ROOT / "src" / "make_docx.py"), str(draft_of(folder))]
     kinds = source_of(folder.name, input_dir)[1]["会議の種類"]  # 書き方は make_docx が確かめる（空欄は汎用）
     if kinds:
@@ -125,7 +125,7 @@ def remake(folder: Path, input_dir: Path | None = None) -> Path:
     word = latest_word(folder)
     if not word:
         raise ToolError("A102", f"{folder.name} に Word ができませんでした")
-    return word
+    return word, next((line.partition("：")[2] for line in done.stdout.splitlines() if line.startswith("テンプレート：注意")), "")
 
 
 def open_word(folder: Path) -> Path:
@@ -144,7 +144,8 @@ def main() -> None:  # 出力の文字コードは、入り口の step_main が�
         for row in drafts():
             print("\t".join(row[c] for c in DRAFT_COLUMNS))
     elif args[:1] == ["docx"] and len(args) == 2:
-        print(f"Word を出しました：{remake(find(args[1])).name}")
+        word, note = remake(find(args[1]))
+        print(f"Word を出しました：{word.name}" + (f"\n{note}" if note else ""))
     else:
         raise ToolError("U101", "使い方：minutes_check.py list | docx <名前>")
 

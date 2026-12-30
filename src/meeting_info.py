@@ -24,7 +24,7 @@ from timecode import to_sec
 
 ROOT = Path(__file__).resolve().parent.parent
 WEEKDAYS = "月火水木金土日"
-FIELDS = ["会議名", "日時", "場所", "会議の種類", "記録者", "参加者", "資料", "会議の開始位置", "会議の終了位置", "話者分離", "Whisperに用語集を渡す", "Whisperに渡す追加の語"]
+FIELDS = ["会議名", "日時", "場所", "会議の種類", "会議体", "記録者", "参加者", "資料", "会議の開始位置", "会議の終了位置", "話者分離", "Whisperに用語集を渡す", "Whisperに渡す追加の語"]
 UNKNOWN_TIME = "XX:XX-XX:XX"
 
 
@@ -134,6 +134,8 @@ def template(audio: Path, participants: list[str], recorder: str, values: dict |
         f"# {' / '.join(label(c) for c in PATTERNS)}（記号だけでもよい。空欄なら汎用）",
         "# 1つの録音に会議が複数あるときは、前から順に「、」区切りで（例：F、A）。1つだけなら全部の会議に使う",
         f"会議の種類: {v.get('会議の種類', '')}",
+        "# どの会議体の会議か（任意）。議事録の Word のひな形が会議体で決まる。空欄なら、保管してある所の会議体か、共通のひな形",
+        f"会議体: {v.get('会議体', '')}",
         f"記録者: {v.get('記録者') or recorder}",
         "# 氏名を「、」区切りで（所属は用語集の「人名」シートから付く）",
         f"参加者: {joined(v.get('参加者')) or joined(participants)}",
@@ -178,7 +180,8 @@ def parse(text: str) -> dict:
                 info["話者対応表"][key] = value
         elif key in FIELDS:
             # ひな形の説明書き（「（空欄なら…）」など）は値として扱わない。値の後ろに残っていても除く
-            value = re.sub(r"\s*（[^）]*(空欄なら|から1つ|任意)[^）]*）", "", value).strip()
+            if key != "会議体":  # 会議体は後から足した欄で、値の後ろに説明が付いたことはない。名前に（任意参加）などが入ることがある
+                value = re.sub(r"\s*（[^）]*(空欄なら|から1つ|任意)[^）]*）", "", value).strip()
             info[key] = value
     info["参加者"] = [p.strip() for p in re.split(r"[、,]", info["参加者"]) if p.strip()]
     return info

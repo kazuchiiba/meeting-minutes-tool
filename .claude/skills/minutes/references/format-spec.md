@@ -3,7 +3,7 @@
 記録者が参考に示した人手版の議事録（2026/11/20 の2会議）の書式を、固定の仕様とする（docs/issue/issue_md/ISSUE-003）。
 この仕様を変える場合は、記録者の指示を受けてから、このファイルとテンプレートを直す。
 
-テンプレートは**全パターン共通の1つ**：[../assets/template_hearing.docx](../assets/template_hearing.docx)（見本 `INPUT/20261120_Bさんヒアリング_Ver0.1.docx` をそのまま複製したもの。会議パターン対応 REQ-F07）。`src/make_docx.py` が本文を差し替えて使う。
+テンプレートは**全パターン共通の1つ**：[../assets/template_hearing.docx](../assets/template_hearing.docx)（見本 `INPUT/20261120_Bさんヒアリング_Ver0.1.docx` をそのまま複製したもの。会議パターン対応 REQ-F07）。`src/make_docx.py` が本文を差し替えて使う。会議体でテンプレートを選んでいる会議は、そのテンプレートを使う（要件定義書 REQ-U19・U41）。
 
 - [../assets/template_checkin.docx](../assets/template_checkin.docx) は使わない（ヒアリング用とはフッターの総ページ数と参加者欄の空行だけが違い、総ページ数が「2」で固定されている）。削除はしない。
 

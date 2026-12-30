@@ -200,7 +200,7 @@ description: 会議の録音（.m4a など）から、人手版と同じ書式�
 .venv\Scripts\python src\make_docx.py output_MeetingMinutes\<名前>\evidence_log\<名前>_議事録.md --type <会議パターン>
 ```
 
-- テンプレートは全パターン共通（[assets/template_hearing.docx](assets/template_hearing.docx)）。`--type` には会議情報ファイルの「会議の種類」欄の値（`A`、`F、A` など）を渡す。会議ごとのパターンが表示されるので、md の会議の数と合っているか確かめる。
+- テンプレートは全パターン共通（[assets/template_hearing.docx](assets/template_hearing.docx)）。会議体でテンプレートを選んでいれば自動でそれを使い、名前が表示される（`--template` は付けない）。「注意」が出たら、最後の報告に書く。`--type` には会議情報ファイルの「会議の種類」欄の値（`A`、`F、A` など）を渡す。会議ごとのパターンが表示されるので、md の会議の数と合っているか確かめる。
 - 1ページ目の欄の後（【会議内容】の前）と、複数の会議の間で改ページされる。
 
 - **既存の Word は消さず、上書きもしない。** 同じ名前の Word があれば `<名前>_議事録_Ver2.0.docx`、`_Ver3.0` … と版を上げて保存される（2026/11/23 Aさんの指示）。

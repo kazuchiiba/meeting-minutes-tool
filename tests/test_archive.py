@@ -108,7 +108,7 @@ def test_T_M04_body_definition_has_all_items(work):
     meeting(work, "m1")
     store(work, "m1", body="チーム定例")
     definition = archive.body_definition(root_of(work), "チーム定例")
-    assert set(definition) == {"名前", "目的", "メンバー", "頻度", "作った日", "終えた日", "変更日"}
+    assert set(definition) == {"名前", "目的", "メンバー", "頻度", "テンプレート", "作った日", "終えた日", "変更日"}
     assert definition["メンバー"] == []  # 人の ID だけを入れる欄（氏名は持たない）
 
 

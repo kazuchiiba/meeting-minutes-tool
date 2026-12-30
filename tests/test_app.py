@@ -1,4 +1,4 @@
-"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46〜T-U51・T-U53・T-U55・T-U64・T-U65）。"""
+"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46〜T-U51・T-U53・T-U55・T-U64・T-U65・T-U75）。"""
 
 import html
 import json
@@ -31,6 +31,7 @@ import run_pipeline
 import run_queue
 import run_status
 import setting
+import word_templates
 from app_screens import ADMIN, ROLES, SCREENS, USER
 from archive import INFO_FILE, write_json
 from errors import ToolError
@@ -135,9 +136,10 @@ def test_T_U04_screens_can_be_added_or_moved_by_editing_the_table(archive_root):
     assert moved["id"] not in [s["id"] for s in groups[app_screens.COMMON]]
 
 
-@pytest.mark.parametrize("screen", [s for s in SCREENS if s["id"] not in app.PAGES], ids=lambda s: s["id"])
-def test_T_U05_wip_screens_show_plan_and_change_nothing(served, screen):
+@pytest.mark.parametrize("screen", [s for s in SCREENS if s["id"] not in app.PAGES] or [SCREENS[-1]], ids=lambda s: s["id"])
+def test_T_U05_wip_screens_show_plan_and_change_nothing(served, monkeypatch, screen):
     _, url = served
+    monkeypatch.delitem(app.PAGES, screen["id"], raising=False)  # 作成中の画面がないときは、できている画面を作成中とみなす
     code, page = get(f"{url}&r={screen['役割']}&p={screen['id']}")
     main = page[page.index("<main>"):]
     assert code == 200
@@ -497,6 +499,61 @@ def stored(tmp_path):
         line | {"番号": "R-0001", "種類": "残論点", "内容": "会場をどうするか", "状態": "保留"}])
     archive.rebuild(root)
     return root
+
+
+def test_T_U75_template_screen(stored, tmp_path, inbox, monkeypatch, capsys):
+    from make_docx import TEMPLATE
+
+    name = "取引先&用"
+    private = tmp_path / "private"
+    server, url = app.make_server(app.Places(archive=stored, private=private, input=inbox, transcripts=tmp_path / "t", minutes=tmp_path / "m"))
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+    base, token = url.partition("?")[0], url.partition("t=")[2]
+    screen = f"{url}&r={ADMIN}&p=templates"
+
+    def send(body: bytes = TEMPLATE.read_bytes(), **q) -> tuple[int, str]:
+        query = urllib.parse.urlencode({"t": token, "r": ADMIN, "name": name} | q)
+        try:
+            with urllib.request.urlopen(urllib.request.Request(f"{base}template?{query}", data=body)) as r:
+                return r.status, r.read().decode()
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode()
+
+    def form(**kw) -> str:
+        return post(url, {"t": token, "r": ADMIN, "p": "templates", **kw})[1]
+
+    try:
+        assert "登録したテンプレートはありません" in get(screen)[1]
+        assert send(b"x", t="wrong")[0] == send(b"x", r=USER)[0] == 404 and not private.exists()
+        code, text = send(b"not a word file")
+        assert code == 400 and "登録しませんでした" in text and "U307" in text and not private.exists()
+        assert send()[0] == 200 and send()[0] == 400 and send(replace="1")[0] == 200
+        page = get(f"{screen}&done={urllib.parse.quote(name)}")[1]
+        assert "取引先&amp;用" in page and "取引先&用" not in page and "を登録しました" in page and "差し替える" in page
+        file = f"{base}template?" + urllib.parse.urlencode({"t": token, "r": ADMIN, "name": name})
+        with urllib.request.urlopen(file) as r:
+            assert r.read() == word_templates.file_of(name, private).read_bytes()
+        assert [get(file.replace(*w))[0] for w in (("name=", "name=x"), ("r=admin", "r=user"), (token, "x"))] == [404] * 3
+        with urllib.request.urlopen(f"{base}template?t={token}&r=admin&name=") as r:
+            assert r.read() == TEMPLATE.read_bytes()
+        assert "で作ります" in form(op="choose", group="週次&定例", name=name)
+        assert "が使っています" in form(op="stop", name=name)
+        monkeypatch.setattr(word_templates, "ARCHIVE", stored)
+        monkeypatch.setattr(word_templates, "PRIVATE", private)
+        monkeypatch.setattr(sys, "argv", ["word_templates.py", "list"])
+        word_templates.main()
+        row = capsys.readouterr().out.strip("\n").split("\t")
+        assert row[:3] == [name, "使用中", "週次&定例"] and all(html.escape(c) in get(screen)[1] for c in row)
+        form(op="choose", group="週次&定例", name="")
+        assert "使わないにしました" in form(op="stop", name=name) and "使わない状態です" in form(op="choose", group="週次&定例", name=name)
+        assert post(url, {"t": token, "r": USER, "p": "templates", "op": "resume", "name": name})[0] == 404
+        page = get(f"{url}&p=new_meeting&f=" + urllib.parse.quote("20261210_定例.m4a"))[1]
+        assert "<option value='週次&amp;定例'>" in page and "<option value='その他'>" not in page
+        post(url, {"t": token, "r": USER, "p": "new_meeting", "op": "info", "f": "20261210_定例.m4a", "会議体": "勉強会（任意参加）"})
+        assert new_meeting.read_info(inbox / "20261210_定例.m4a")["会議体"] == "勉強会（任意参加）"
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 def test_T_U20_bodies_screen_and_command(stored, monkeypatch, capsys):
