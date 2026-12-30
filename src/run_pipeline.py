@@ -58,6 +58,7 @@ from errors import (
 )
 from meeting_info import audio_seconds, check_meeting_range, info_path
 from merge_speakers import write_first
+from notice_mail import mail_done, mail_failure
 from paths import AUDIO_EXT, OLD, TEXT_EXT, TRANSCRIPTS, move_into, transcript_stem
 from resume import (
     ALIGN,
@@ -335,6 +336,7 @@ def record_failure(status: RunStatus, error: BaseException, command: list[str] |
         if step["state"] == RUNNING:
             step.update(state=FAILED, end=now(), **reason)
     status.finish(reason)
+    mail_failure(reason)
 
 
 @dataclass
@@ -687,6 +689,8 @@ def process(args: argparse.Namespace, how: str = "続きから") -> None:
         if isinstance(e, KeyboardInterrupt):
             raise ToolError("R102") from None
         raise
+    if status and not args.then_minutes:  # ④まで続けるときは、④が終わってから知らせる
+        mail_done("①〜③")
 
 
 if __name__ == "__main__":

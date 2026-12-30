@@ -1,4 +1,4 @@
-"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46〜T-U51・T-U53・T-U55・T-U56〜T-U61・T-U64・T-U65・T-U67・T-U68）。"""
+"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46〜T-U51・T-U53・T-U55・T-U56〜T-U61・T-U64・T-U65・T-U67・T-U68・T-U70・T-U72）。"""
 
 import html
 import json
@@ -26,6 +26,7 @@ import forecast
 import meeting_info
 import minutes_check
 import new_meeting
+import notice_mail
 import patterns
 import records
 import run_pipeline
@@ -458,7 +459,7 @@ def test_T_U18_notice_screens_save_only_their_own_address(setting_copy, tmp_path
     try:
         token = url.partition("t=")[2]
         code, page = get(f"{url}&r={USER}&p=user_notice")
-        assert code == 200 and "name=mail" in page and "メールは送りません" in page
+        assert code == 200 and "name=mail" in page and "議事録の中身は入れません" in page
         code, page = post(url, {"t": token, "r": USER, "p": "user_notice", "mail": "a@example.com, b@example.com"})
         assert code == 200 and "保存しました" in page
         values = setting.load(setting_copy)
@@ -475,6 +476,63 @@ def test_T_U18_notice_screens_save_only_their_own_address(setting_copy, tmp_path
                      {"t": token, "r": USER, "p": "home", "mail": "x@example.com"}):
             assert post(url, form)[0] == 404
         assert snapshot(setting_copy.parent) == before
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_T_U70_alerts_only_for_the_role(tmp_path):
+    t, dead = tmp_path / "transcripts", "2026-12-14T10:00:00"
+    for name, code, who in ((ODD, "U202", "ユーザー"), ("b録音", "S302", "システム管理者"), ("c録音", "A101", None), ("d録音", "S301", "システム管理者")):
+        error = {"code": code, "message": f"{code}の理由", **({"notify": who} if who else {})}
+        write_json(t / name / f"{name}.status.json", {"runs": [run([step("① 文字起こし", "失敗", **error)], error=error)]})
+    write_json(t / "e録音" / "e録音.status.json", {"runs": [run([step("① 文字起こし", "処理中")], end=None)]})  # R101
+    write_json(t / "f録音" / "f録音.status.json", {"runs": [run([step("① 文字起こし", "処理中")], end=None)]})  # 一括実行が止まったあとに、工程が U101 で失敗
+    write_json(t / "f録音" / "f録音.step.json", {"end": dead, "code": "U101", "message": "ない", "notify": "ユーザー"})
+    write_json(t / run_status.QUEUE_FILE, {"items": [{"path": "input/d録音.m4a", "model": "", "only4": False, "added": dead}]})
+    server, url = app.make_server(app.Places(archive=tmp_path / "なし", transcripts=t, minutes=tmp_path / "なし"))
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+    try:
+        before, at = snapshot(tmp_path), url.replace("/?", "/alerts?")
+        for role, name, code, again in ((USER, ODD, "U202", "直してから再開"), (ADMIN, "b録音", "S302", "直してから再開")):
+            item, *others = json.loads(get(f"{at}&r={role}")[1])
+            assert [i["録音"] for i in others] == (["f録音"] if role == USER else [])
+            assert item == {"id": f"{name} 2026-12-14T09:00:00", "録音": name, "理由": f"{code}の理由（{code}）", "再開のしかた": again}
+        assert get(f"{at}&r=x")[1] == get(f"{at}&r={USER}")[1]  # 知らない役割は、画面と同じくユーザーとして扱う
+        base = at.partition("?")[0]
+        assert get(base)[0] == 404 and get(base + "?t=wrong&r=user")[0] == 404
+        for s in SCREENS:
+            page = get(f"{url}&r={s['役割']}&p={s['id']}")[1]
+            assert page.count("<dialog id=alerts") == 1 and f"&amp;r={s['役割']}'" in page and f"{app.ALERT_TO[s['役割']]}が直すエラー" in page
+        assert snapshot(tmp_path) == before
+        broken = tmp_path / "broken.xlsx"
+        broken.write_bytes(b"PK")
+        assert app.alert_every(app.Places(setting=broken)) == 30  # 設定の Excel が壊れていても、画面は開ける
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_T_U72_notice_screen_explains_and_sends_a_test(setting_copy, tmp_path, monkeypatch):
+    word, sent = "secret-word-in-this-pc", []
+    monkeypatch.setattr(setting, "ROOT", tmp_path)
+    for key in notice_mail.GMAIL_KEYS:
+        monkeypatch.delenv(key, raising=False)
+    server, url = app.make_server(app.Places(archive=tmp_path / "なし", setting=setting_copy, logs=tmp_path / "logs"))
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+    try:
+        form = {"t": url.partition("t=")[2], "r": ADMIN, "p": "admin_notice"}
+        test = form | {"op": "test"}
+        page = post(url, test)[1]
+        assert "まだ登録されていません" in page and "GMAIL_APP_PASSWORD" in page and "送れませんでした：宛先がありません" in page and "（S501）" in page
+        post(url, form | {"mail": "admin@example.com"})
+        before = setting_copy.read_bytes()
+        assert "送れませんでした：送る側の Gmail が登録されていません" in post(url, test)[1]
+        (tmp_path / ".env").write_text(f"GMAIL_ADDRESS=a\nGMAIL_APP_PASSWORD={word}\n", encoding="utf-8")
+        monkeypatch.setitem(notice_mail.SENDERS, "Gmail", lambda m, timeout: sent.append(m["To"]))
+        page = post(url, test)[1]
+        assert "テストのメールを送りました" in page and sent == ["admin@example.com"] and word not in page
+        assert "登録されています" in page and "最後に送った結果" in page and setting_copy.read_bytes() == before
     finally:
         server.shutdown()
         server.server_close()
@@ -1440,7 +1498,7 @@ def test_T_U61_setting_is_opened_only_when_changed(setting_copy, inbox, ready, m
         opened.clear()
         for _ in range(2):
             app.render(places, "tok", role, screen, query=query)
-        assert len(opened) == 1, screen
+        assert opened and len(opened) == len(set(opened)), screen  # どの Excel も1回だけ（画面の写しと、既定の設定は別のファイル）
     setting.save({"coverage_threshold": "0.61"}, setting_copy)
     assert setting.load(setting_copy)["coverage_threshold"] == 0.61
     wb = load_workbook(setting_copy)  # 別のプログラムで書き換える
