@@ -1,4 +1,4 @@
-"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46〜T-U51・T-U53・T-U55・T-U64・T-U65）。"""
+"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46〜T-U51・T-U53・T-U55・T-U64・T-U65・T-U67・T-U68）。"""
 
 import html
 import json
@@ -824,6 +824,108 @@ def test_T_U33_minutes_check_saves_draft_and_keeps_old(drafted):
     assert [p.read_text(encoding="utf-8") for p in (folder / "evidence_log" / "old").iterdir()] == [DRAFT]
     before = snapshot(folder)
     assert "（U101）" in post(url, base | {"text": "  "})[1] and snapshot(folder) == before
+
+
+def test_T_U67_typed_text_is_kept_apart_from_the_draft(drafted, monkeypatch):
+    url, token, places, folder = drafted
+    name, evidence = "20261210_定例", folder / "evidence_log"
+    page_url, typed = f"{url}&p=minutes&m={urllib.parse.quote(name)}", minutes_check.typed_of(folder)
+    def opened() -> str:
+        return re.search(r"data-stamp=(\w+)", get(page_url)[1])[1]
+
+    stamp = opened()
+    before = snapshot(folder)
+
+    def send(text: str, **changes) -> tuple[int, str]:
+        nonlocal stamp
+        data = urllib.parse.urlencode({"t": token, "m": name, "stamp": stamp, "text": text} | changes).encode()
+        try:
+            with urllib.request.urlopen(url.partition("?")[0] + "draft", data=data) as r:
+                answer = json.loads(r.read())
+                stamp = answer["stamp"]
+                return r.status, answer["message"]
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode()
+
+    assert send("x", t="wrong")[0] == 404 and send("x", m="../minutes")[0] == 409
+    assert send("x", stamp="古い印")[0] == 409 and snapshot(folder) == before
+    code, message = send(DRAFT + "- 途中\r\n")
+    assert code == 200 and message.startswith("下書きを自動で保存しました")
+    assert typed.read_text(encoding="utf-8") == DRAFT + "- 途中\n"
+    typed_only = {k: v for k, v in snapshot(folder).items() if not str(k).endswith(typed.name)}
+    assert typed_only == before  # 叩きと Word は変わらない
+    page = get(page_url)[1]
+    assert "まだ叩きに保存していない下書き" in page and "- 途中\n</textarea>" in page
+    assert "<div class=mline>- 途中</div>" not in page  # 根拠の欄は、保存した叩きのまま
+    base = {"t": token, "r": USER, "p": "minutes", "m": name, "k": "m"}
+    page = post(url, base | {"op": "save", "text": DRAFT + "- 途中\n"})[1]
+    assert not typed.exists() and "保存していない下書き" not in page
+    assert send(DRAFT + "- 遅れて届いた文")[0] == 409 and not typed.exists()
+    stamp = opened()
+    send("やめる文")
+    page = post(url, base | {"op": "discard"})[1]
+    assert "下書きをやめました" in page and "やめる文</textarea>" not in page and not typed.exists()
+    assert [p.read_text(encoding="utf-8") for p in (evidence / "old").glob("*.txt")] == ["やめる文"]
+    assert send("遅れて届いた文")[0] == 409 and not typed.exists()
+    stamp = opened()
+    send("古くなる下書き")
+    draft = evidence / f"{name}_議事録.md"
+    os.utime(typed, (1, 1))  # ④の作り直しで、叩きの方が新しくなった
+    page = get(page_url)[1]
+    assert "保存していない下書き" not in page and "古くなる下書き</textarea>" not in page and f">{typed.name}</a>" in page
+    stamp = opened()
+    send("新しい下書き")
+    assert typed.read_text(encoding="utf-8") == "新しい下書き" and draft.read_text(encoding="utf-8") == DRAFT + "- 途中\n"
+    assert "古くなる下書き" in [p.read_text(encoding="utf-8") for p in (evidence / "old").iterdir()]
+    other = stamp  # 2つ目の画面を、同じ時に開いた
+    send("先の画面で続けた文")
+    assert send("後の画面の文", stamp=other)[0] == 409 and typed.read_text(encoding="utf-8") == "先の画面で続けた文"
+
+    def locked(*_):
+        raise PermissionError("使用中")
+
+    with monkeypatch.context() as m:
+        m.setattr(minutes_check, "replace_text", locked)
+        assert send("書けない")[0] == 503
+    with monkeypatch.context() as m:
+        m.setattr(minutes_check, "patiently", locked)
+        assert "（U305）" in post(url, base | {"op": "discard"})[1]
+        assert "叩きを保存しました" in post(url, base | {"op": "save", "text": "保存する文"})[1]
+    assert draft.read_text(encoding="utf-8") == "保存する文"
+
+
+def test_T_U68_earlier_versions_can_be_compared_and_restored(drafted, monkeypatch, capsys):
+    url, token, places, folder = drafted
+    name, old = "20261210_定例", folder / "evidence_log" / "old"
+    draft, first = folder / "evidence_log" / f"{name}_議事録.md", f"{name}_議事録.md"
+    base = {"t": token, "r": USER, "p": "minutes", "m": name, "k": "m"}
+    page_url = f"{url}&p=minutes&m={urllib.parse.quote(name)}"
+    assert "前の版はまだありません" in get(page_url)[1]
+    post(url, base | {"op": "save", "text": DRAFT.replace("雑談の行", "<b>直した行")})
+    (old / f"{name}_議事録.check.md").write_text("点検の結果", encoding="utf-8")
+    (old / "ほかの会議_議事録.md").write_text("ほか", encoding="utf-8")
+    assert [v["版"] for v in minutes_check.versions(folder)] == [first]
+    page = get(f"{page_url}&v={urllib.parse.quote(first)}")[1]
+    assert "- - &lt;b&gt;直した行</div>" in page and "+ - 雑談の行</div>" in page and "この版に戻す" in page
+    before = snapshot(folder)
+    for bad in ("ほかの会議_議事録.md", f"../{first}", ""):
+        assert "（U101）" in post(url, base | {"op": "restore", "v": bad})[1]
+        assert "この版に戻す" not in get(f"{page_url}&v={urllib.parse.quote(bad)}")[1]
+    assert snapshot(folder) == before
+    word = (folder / f"{name}_議事録.docx").read_bytes()
+    page = post(url, base | {"op": "restore", "v": first, "k": "m,v"})[1]
+    assert "前の版に戻しました" in page and "今の叩きと同じです" in page
+    assert draft.read_text(encoding="utf-8") == DRAFT and (folder / f"{name}_議事録.docx").read_bytes() == word
+    texts = {p.name: p.read_text(encoding="utf-8") for p in old.iterdir()}
+    assert texts[first] == DRAFT and DRAFT.replace("雑談の行", "<b>直した行") in texts.values()  # 戻す前の叩きも残る
+    second = next(v["版"] for v in minutes_check.versions(folder) if v["版"] != first)
+    monkeypatch.setattr(minutes_check, "MINUTES", places.minutes)
+    monkeypatch.setattr(sys, "argv", ["minutes_check.py", "versions", name])
+    minutes_check.main()
+    assert {line.split("\t")[0] for line in capsys.readouterr().out.splitlines()} == {first, second}
+    monkeypatch.setattr(sys, "argv", ["minutes_check.py", "restore", name, second])
+    minutes_check.main()
+    assert "<b>直した行" in draft.read_text(encoding="utf-8")
 
 
 def test_T_U34_minutes_check_remakes_and_opens_word(drafted, monkeypatch):

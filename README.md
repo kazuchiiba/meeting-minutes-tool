@@ -225,6 +225,8 @@ SPEAKER_00: 氏名
 .venv\Scripts\python src\new_meeting.py rerun <録音の名前> sonnet  # 「エラー」「止まった」の録音の続きを行う（録音ステータス確認の「再処理」と同じ。①〜③だけで始めたものは、モデルを付けなくてよい）
 .venv\Scripts\python src\minutes_check.py list    # 議事録の確認と同じ、叩きのある会議の一覧
 .venv\Scripts\python src\minutes_check.py docx <名前>  # 叩きから Word を出し直す
+.venv\Scripts\python src\minutes_check.py versions <名前>  # 叩きの前の版の一覧
+.venv\Scripts\python src\minutes_check.py restore <名前> <版>  # 前の版に戻す（今の叩きも残る）
 ```
 
 ## テストのしかた
