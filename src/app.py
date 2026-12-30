@@ -53,15 +53,24 @@ from meeting_info import FIELDS as INFO_FIELDS
 from merge_speakers import fmt_ts
 from minutes_check import (
     DRAFT_COLUMNS,
+    VERSION_COLUMNS,
+    autosave,
+    differences,
+    discard,
     drafts,
     evidence_rows,
     latest_word,
     open_word,
     remake,
     source_of,
+    stamp_of,
+    unsaved,
+    version_text,
+    versions,
 )
 from minutes_check import draft_of as draft_md
 from minutes_check import find as find_draft
+from minutes_check import restore as restore_draft
 from minutes_check import save as save_draft
 from new_meeting import (
     INPUT_COLUMNS,
@@ -650,6 +659,18 @@ MINUTES_JS = """<script>
 const au=document.getElementById('au');document.querySelectorAll('button.play').forEach(b=>b.onclick=()=>{
 if(!au)return;au.currentTime=+b.dataset.t;au.play();});</script>"""
 
+# 打つ手が1秒止まったら、下書きを送る。送っている間に打った分は、返事が来てから送る。つながらない・書けないときは5秒後にやり直す。残せていない間に画面を離れようとしたら、ブラウザが確かめる（REQ-U11）
+AUTOSAVE_JS = """<script>(()=>{
+const x=document.getElementById('draft'),m=document.getElementById('draftmsg'),f=x.form;let timer=0,busy=false,dirty=false,leaving=false;
+const send=async()=>{clearTimeout(timer);if(busy||!dirty)return;busy=true;dirty=false;let again=1000;m.textContent='下書きを保存しています…';
+try{const r=await fetch('draft',{method:'POST',body:new URLSearchParams({t:f.t.value,m:f.m.value,stamp:x.dataset.stamp,text:x.value})});
+const d=await r.json();m.textContent=d.message;if(r.ok)x.dataset.stamp=d.stamp;else{dirty=true;again=r.status===503?5000:0}}catch{m.textContent='下書きを保存できませんでした（アプリが動いているか確かめてください）';dirty=true;again=5000}
+busy=false;if(dirty&&again)timer=setTimeout(send,again)};
+x.addEventListener('input',()=>{dirty=true;clearTimeout(timer);timer=setTimeout(send,1000)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)send()});
+f.addEventListener('submit',()=>{clearTimeout(timer);leaving=true});
+addEventListener('pageshow',()=>{leaving=false});addEventListener('beforeunload',e=>{if((dirty||busy)&&!leaving)e.preventDefault()})})();</script>"""
+
 
 def minutes_page(places: Places, view: View) -> str:
     """議事録の確認（REQ-U26）。叩きの一覧、行ごとの根拠の発言と音声、叩きの直し、Word の出し直し。"""
@@ -680,17 +701,43 @@ def minutes_page(places: Places, view: View) -> str:
                        f"{esc(e.get('speaker', ''))}：{esc(e.get('text', ''))}</li>" for e in r["evidence"])
         return f"<details class=mline><summary>{esc(r['text'])}</summary><ul class=lead>{said}</ul></details>"
 
-    text = draft_md(folder).read_text(encoding="utf-8")
+    text, typed = draft_md(folder).read_text(encoding="utf-8"), unsaved(folder)
     lines = evidence_rows(folder, text, places.transcripts)
     has = any(r["evidence"] for r in lines)
     page += ("<h2>叩きと根拠の発言</h2><p class=lead>" + ("行を開くと、根拠の発言が出ます。▶ でその位置から録音を聞けます。" if has
              else "根拠の結び付け（自己点検）がまだないので、行だけを出します。") + "</p>"
              + player + "<div class='panel pad'>" + "".join(line(r) for r in lines) + "</div>" + MINUTES_JS)
-    page += "<h2>叩きを直す</h2>" + view.form(
-        f"<textarea name=text rows=24 style='width:100%;font:13px/1.6 monospace'>{esc(text)}</textarea>"
-        "<p class=lead>保存すると、前の叩きは evidence_log/old に残ります。直したら、上の「叩きから Word を出し直す」を押してください。</p>",
-        "叩きを保存", op="save", m=picked)
-    return page
+    page += "<h2>叩きを直す</h2>"
+    if typed is not None:
+        page += ("<div class=msg style='background:#fef3c7'>まだ叩きに保存していない下書きを出しています。「叩きを保存」を押すまで、叩きと Word には入りません。</div>"
+                 + view.form("", "下書きをやめて、保存した叩きに戻す", op="discard", m=picked))
+    page += view.form(
+        f"<textarea id=draft data-stamp={stamp_of(folder)} name=text rows=24 style='width:100%;font:13px/1.6 monospace'>{esc(text if typed is None else typed)}</textarea>"
+        "<p class=lead><span id=draftmsg role=status>打った文は、下書きとして自動で保存します。</span></p>"
+        "<p class=lead>「叩きを保存」を押すと叩きに入り、前の叩きは evidence_log/old に残ります。直したら、上の「叩きから Word を出し直す」を押してください。</p>",
+        "叩きを保存", op="save", m=picked) + AUTOSAVE_JS
+    return page + versions_box(view, folder, text)
+
+
+def versions_box(view: View, folder: Path, text: str) -> str:
+    """前の版の一覧と、選んだ版の今の叩きとの違い、その版に戻すボタン（REQ-U11）。"""
+    rows, picked = versions(folder), view.query.get("v", "")
+
+    def link(r: dict, c: str) -> str:
+        return f"<a href='{esc(view.href(m=folder.name, v=r[c]))}#version'>{esc(r[c])}</a>" if c == "版" else esc(r[c])
+
+    page = "<h2 id=version>前の版に戻す</h2>" + (
+        "<p class=lead>版を選ぶと、今の叩きとの違いを見てから戻せます。戻しても、今の叩きは前の版として残ります。</p>" + table(rows, VERSION_COLUMNS, link)
+        if rows else empty("前の版はまだありません。叩きを保存すると、保存する前の叩きがここに出ます。"))
+    if picked not in [r["版"] for r in rows]:
+        return page
+    changes = differences(text, version_text(folder, picked))
+    colors = {"-": "#fee2e2", "+": "#d1fae5"}
+    shown = "".join(f"<div style='background:{colors.get(d[0], 'none')}'>{esc('…' if d[0] == '@' else f'{d[0]} {d[1:]}')}</div>" for d in changes)
+    return page + f"<h3>{esc(picked)}</h3>" + (
+        f"<p class=lead>赤い行（-）は今の叩きだけにある行、緑の行（+）はこの版だけにある行です。</p><div class='panel pad'>{shown}</div>"
+        + view.form("", "この版に戻す", op="restore", m=folder.name, v=picked)
+        if changes else "<p class=lead>今の叩きと同じです。</p>")
 
 
 def minutes_action(places: Places, form: dict, _screen_id: str) -> str:
@@ -698,6 +745,12 @@ def minutes_action(places: Places, form: dict, _screen_id: str) -> str:
     if op == "save":
         kept = save_draft(folder, form.get("text", ""))
         return f"叩きを保存しました。前の叩きは {kept.parent.name}/{kept.name} に残しました。"
+    if op == "restore":
+        kept = restore_draft(folder, form.get("v", ""))
+        return f"前の版に戻しました。戻す前の叩きは {kept.parent.name}/{kept.name} に残しました。Word は変わっていません。"
+    if op == "discard":
+        kept = discard(folder)
+        return f"下書きをやめました。{kept.parent.name}/{kept.name} に残っています。" if kept else "下書きはありません。"
     if op == "docx":
         return f"Word を出し直しました：{remake(folder, places.input).name}"
     if op == "open":
@@ -1186,6 +1239,15 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
             with path.open("rb") as f:
                 shutil.copyfileobj(f, self.wfile, 1 << 20)
 
+        def draft(self, form: dict) -> None:
+            """議事録の確認で打っている途中の文を、下書きに残す（REQ-U11）。"""
+            try:
+                message, stamp = autosave(find_draft(form.get("m", ""), places.minutes), form.get("text", ""), form.get("stamp", ""))
+                code = 200
+            except ToolError as e:  # 書けないだけ（U305）なら、画面がやり直す
+                code, message, stamp = 503 if e.error_code == "U305" else 409, f"{e.message}（{e.error_code}）", ""
+            self.reply(code, json.dumps({"message": message, "stamp": stamp}).encode(), "application/json")
+
         def do_POST(self) -> None:
             """保存する画面のフォーム。合言葉はフォームの中で確かめる。その役割の、保存する画面でなければ答えない。
 
@@ -1194,11 +1256,16 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
             if keep_file := {"/upload": self.upload, "/revised": self.revised}.get(self.path.partition("?")[0]):
                 return self.receive(keep_file)
             size = int(self.headers.get("Content-Length") or 0)
-            if self.path.partition("?")[0] != "/" or not 0 < size <= 1_000_000:
+            path = self.path.partition("?")[0]
+            if path not in ("/", "/draft") or not 0 < size <= 1_000_000:
                 return self.reply(404)
             form = {k: v[0] for k, v in parse_qs(self.rfile.read(size).decode("utf-8"), keep_blank_values=True).items()}
+            if not secrets.compare_digest(form.get("t", ""), token):
+                return self.reply(404)
+            if path == "/draft":
+                return self.draft(form)
             role, screen_id = form.get("r", USER), form.get("p", "")
-            if not secrets.compare_digest(form.get("t", ""), token) or screen_id not in ACTIONS or find(role, screen_id)["id"] != screen_id:
+            if screen_id not in ACTIONS or find(role, screen_id)["id"] != screen_id:
                 return self.reply(404)
             notice, error = submit(places, screen_id, form)
             keep = {k: form[k] for k in form.get("k", "").split(",") if k in form}
