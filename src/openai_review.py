@@ -17,7 +17,6 @@ Claude のレビュー Agent（.claude/agents/minutes-reviewer.md）と同じ指
 
 import contextlib
 import io
-import os
 import re
 import sys
 from datetime import datetime
@@ -26,7 +25,7 @@ from pathlib import Path
 from check_evidence import review_part
 from errors import ToolError, step_main
 from paths import transcript_stem
-from setting import review_agent
+from setting import review_agent, secret
 
 ROOT = Path(__file__).resolve().parent.parent
 AGENT = ROOT / ".claude" / "agents" / "minutes-reviewer.md"
@@ -35,13 +34,7 @@ RULES = ROOT / ".claude" / "skills" / "minutes" / "references"
 
 def api_key() -> str:
     """環境変数 OPENAI_API_KEY、なければプロジェクト直下の .env から読む。"""
-    key = os.environ.get("OPENAI_API_KEY")
-    env = ROOT / ".env"
-    if not key and env.exists():
-        for line in env.read_text(encoding="utf-8").splitlines():
-            m = re.match(r"\s*OPENAI_API_KEY\s*=\s*['\"]?([^'\"\s]+)", line)
-            if m:
-                key = m.group(1)
+    key = secret("OPENAI_API_KEY")
     if not key:
         raise ToolError("S202", "OPENAI_API_KEY がありません（環境変数か、プロジェクト直下の .env に書く）")
     return key

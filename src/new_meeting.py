@@ -27,6 +27,7 @@ from pathlib import Path
 
 from errors import ToolError, code_of, code_of_exit, failure
 from meeting_info import FIELDS, audio_seconds, info_path, parse, position, template
+from notice_mail import mail_done, mail_failure
 from paths import (
     AUDIO_EXT,
     INPUT,
@@ -455,7 +456,7 @@ def run_all(path: Path, model: str, transcripts: Path | None = None, minutes: Pa
     status = status_of(path, transcripts)
     if returncode or not minutes_ready(path, status):
         error = (status.pipeline_run().get("error") if status else None) or {}
-        raise ToolError(error.get("code", "A101"), f"①〜③が済まなかったので、④は始めません（{error.get('message', f'終了コード {returncode}')}）")
+        raise ToolError(error.get("code", "A101"), f"①〜③が済まなかったので、④は始めません（{error.get('message', f'終了コード {returncode}')}）", told=bool(returncode))
     log = minutes_log(path, logs)
     print(f"①〜③が済んだので、④を始めます（ログ：logs/{log.name}）", flush=True)
     try:
@@ -598,6 +599,10 @@ def run_minutes(path: Path, model: str, transcripts: Path | None = None, minutes
         error = failure(code_of(e), f"④で想定外の誤りが起きました：{type(e).__name__}: {e}")
     record.update(state=FAILED if error else DONE, end=now(), **(error or {}))
     status.finish(error)
+    if error:
+        mail_failure(error)
+    else:
+        mail_done("④議事録の作成")
     return error
 
 

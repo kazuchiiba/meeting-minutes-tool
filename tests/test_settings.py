@@ -1,4 +1,4 @@
-"""処理の設定のテスト（テスト指示書 T-V01〜T-V09・T-V13〜T-V18。GitHub Issue #37・#48）。
+"""処理の設定のテスト（テスト指示書 T-V01〜T-V09・T-V13〜T-V19。GitHub Issue #37・#48・#21）。
 
 設定を変えて確かめる項目は、一時フォルダに作った setting.xlsx を使い、リポジトリの setting/setting.xlsx は変えない。
 T-V06・T-V07 は「設定値の直書き」の検査。新しい定数で不合格になったら、setting.xlsx に移すか、
@@ -6,6 +6,7 @@ T-V06・T-V07 は「設定値の直書き」の検査。新しい定数で不合
 """
 
 import ast
+import json
 import re
 import types
 from datetime import UTC, datetime
@@ -35,7 +36,7 @@ TABLE_V2 = {
     "format_heading_max": 40, "format_topic_max": 15, "format_item_max": 70, "format_summary_max": 300,
     "format_page_lines": 38, "format_line_chars": 42,
     "estimate_transcribe": 0.8, "estimate_diarize": 1.0, "estimate_detect": 0.07, "estimate_gap_fill": 0.25,
-    "estimate_minutes": 0.06, "estimate_check": 0.02,
+    "estimate_minutes": 0.06, "estimate_check": 0.02, "estimate_outlier_factor": 3.0,
     "gap_min_chunk_sec": 0.3, "detect_model": "pyannote/segmentation-3.0", "detect_venv": ".venv-diar", "detect_min_on_sec": 0.0, "detect_min_off_sec": 0.0,
     "timezone_hours": 9.0, "keep_awake": "する", "publish_max_mb": 5.0,
 }
@@ -74,7 +75,6 @@ FIXED = {
     "glossary_book.C_COMMENT": "用語集の Excel の列の位置（用語集の形で決まる）。調整する値ではない",
     "glossary_book.C_ADVICE": "用語集の Excel の列の位置（用語集の形で決まる）。調整する値ではない",
     "errors.DISK_FULL_WINERROR": "Windows が決めたエラー番号（ディスクの空き不足）。調整する値ではない",
-    "check.KNOWN_GAPS": "要件とテストの対応で、今は抜けていてよいものの一覧（理由付き）。運用で変える値ではなく、抜けを直したら消す（REQ-Q05）",
     "errors.EXIT_NO_MEMORY": "Windows が決めた終了コード（メモリ不足）。調整する値ではない",
     "errors.EXIT_CTRL_C": "Windows が決めた終了コード（Ctrl+C）。調整する値ではない",
     "run_queue.JUST_STARTED_SEC": "ボタンの二度押しで二重に始めないための待ち（REQ-U22・U31）。始めた処理が記録に「処理中」と出るまでの時間で決まり、PC の負荷の調整は queue_check_sec で行う",
@@ -396,3 +396,34 @@ def test_T_V18_format_limits_follow_setting(tmp_path, monkeypatch):
     doc = (ROOT / "docs" / "design" / "要件定義書.md").read_text(encoding="utf-8")
     for key in ("format_heading_max", "format_topic_max", "format_item_max", "format_summary_max"):
         assert f"`{key}`" in doc  # 要件定義書の表 V-2 に、要件の値を既定値として載せている
+
+
+def past_records(root: Path, ratios: list[float]) -> None:
+    """60分の録音の①の記録を、倍率ごとに1件ずつ置く。"""
+    for i, ratio in enumerate(ratios):
+        folder = root / "transcripts" / f"録音{i}"
+        folder.mkdir(parents=True)
+        (folder / f"録音{i}.meta.json").write_text('{"audio_duration_sec": 3600}', encoding="utf-8")
+        steps = [{"step": "① 文字起こし", "elapsed_min": 60 * ratio, "returncode": 0}]
+        (folder / f"録音{i}.timing.json").write_text(json.dumps({"steps": steps}, ensure_ascii=False), encoding="utf-8")
+
+
+def test_T_V19_outliers_are_left_out_of_the_estimate(tmp_path, monkeypatch, capsys):
+    import run_pipeline
+
+    step = "① 文字起こし"
+    monkeypatch.setattr(setting, "ROOT", tmp_path)
+    monkeypatch.setattr(run_pipeline, "audio_seconds", lambda path: 3600.0)
+    past_records(tmp_path, [1.0, 9.0, 1.2, 1.0])
+    before = {p: p.read_bytes() for p in tmp_path.rglob("*.json")}
+    ratios, used, left_out = setting.time_ratios(dict(setting.DEFAULTS))
+    assert (ratios[step], used[step], left_out[step]) == (1.0, 3, 1)
+    run_pipeline.print_estimate(tmp_path / "x.m4a", tmp_path / "ない.txt", "音声のみ", False)
+    shown = capsys.readouterr().out
+    assert "①3件" in shown and "見込みに使っていません：① 文字起こし 1件\n" in shown
+    ratios, used, left_out = setting.time_ratios({**setting.DEFAULTS, "estimate_outlier_factor": 10})
+    assert (ratios[step], used[step], left_out[step]) == (pytest.approx(1.1), 4, 0)
+    assert {p: p.read_bytes() for p in tmp_path.rglob("*.json")} == before
+    (tmp_path / "transcripts" / "録音1" / "録音1.timing.json").unlink()
+    run_pipeline.print_estimate(tmp_path / "x.m4a", tmp_path / "ない.txt", "音声のみ", False)
+    assert "使っていません" not in capsys.readouterr().out

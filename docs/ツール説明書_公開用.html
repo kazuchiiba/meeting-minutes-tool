@@ -24,8 +24,11 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/30 03:18 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/30 03:33 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
 <li>版数：Ver1.52（2026/12/30。10章に、会議体で選んだテンプレートで Word を作る REQ-U41 を追加し、REQ-U19・表 U-1・2章の表 M-3 を変更、9章の表 R-2 に U307 を追加（GitHub Issue #100））</li>
+<li>前の版：Ver1.51（2026/12/30。9章に、お知らせのメールを送る時と中身の REQ-R23、送り方の REQ-R24、エラーコード S501 を追加し、REQ-R20・R21 と 9.2・9.3 を変更。10章に、画面に出すエラーのお知らせ REQ-U39、メールの用意とテスト送信 REQ-U40 を追加し、REQ-U08・U13・U18 と表 V-2 を変更（GitHub Issue #96））</li>
+<li>前の版：Ver1.50（2026/12/30。10章の REQ-U11（議事録の編集画面の自動の下書きと、前の版に戻す操作）を具体的にして実装（GitHub Issue #98））</li>
+<li>前の版：Ver1.49（2026/12/30。6章に、処理時間の見込みからおかしい記録を除く REQ-V17・V18 と、表 V-2 の <code>estimate_outlier_factor</code>・<code>estimate_notice_min</code> を追加（GitHub Issue #21））</li>
 <li>前の版：Ver1.48（2026/12/30。10章に、画面の操作の反応を速くする REQ-U35（押した瞬間の反応）・REQ-U36（選んだ所・保存した所に戻る）・REQ-U37（録音の長さと設定を覚えておく）を追加（GitHub Issue #133）。REQ-U35〜U37 は、この変更のために空けてあった番号を使う）</li>
 <li>前の版：Ver1.47（2026/12/30。17章に、見直した議事録から用語集の候補を出す REQ-G14〜G17 を追加し、REQ-G02・G05・G11・G13 と 6章の表 V-2 を変更（GitHub Issue #125））</li>
 <li>前の版：Ver1.46（2026/12/30。17章に、用語集の件数を押してその分の語だけを出す REQ-G13 を追加し、REQ-G04 の一覧の切り替えを件数に合わせて変更（GitHub Issue #124））</li>
@@ -1465,6 +1468,16 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>自己点検の書式の目安（見出し・話題・欄の1項目・会議要旨の字数、1ページ目の行数と1行の字数）は、要件（REQ-H04・H05・W01・W06）の値を既定値として設定に出す。要件の値を変えるときは、要件定義書と設定の既定値を一緒に直す</td>
 <td>2026/12/13</td>
 </tr>
+<tr>
+<td>REQ-V17</td>
+<td>処理時間の見込みを過去の記録から求めるとき、同じ工程の記録の中央値の <code>estimate_outlier_factor</code> 倍を超える記録（PC のスリープなどで延びたもの）を除いてから、中央値を取り直す。除いた記録があれば、見込みの処理時間の表示に、工程ごとの除いた件数を出す。除くのは見込みの計算だけで、記録のファイルは変えない</td>
+<td>2026/12/30</td>
+</tr>
+<tr>
+<td>REQ-V18</td>
+<td>一括実行の最後に、今回動かした工程のうち、始める前の見込みの <code>estimate_outlier_factor</code> 倍を超え、差が <code>estimate_notice_min</code> 分を超えて時間がかかったものを、かかった時間と見込みを添えて知らせる。続きから行った①は、残りの長さの見込みと比べる。飛ばした工程と、見込みを出さない工程（声の照合・テキストの取り込み）は知らせない</td>
+<td>2026/12/30</td>
+</tr>
 </tbody>
 </table>
 <p>表 V-1 設定に移す値（既定値は今までコードに書いていた値）</p>
@@ -1624,6 +1637,18 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>0.8・1.0・0.07・0.25・0.06・0.02</td>
 </tr>
 <tr>
+<td>処理時間の見込み</td>
+<td><code>estimate_outlier_factor</code></td>
+<td>おかしい記録とみなす、中央値（見込み）に対する倍数（REQ-V17・V18）</td>
+<td>3.0</td>
+</tr>
+<tr>
+<td>処理時間の見込み</td>
+<td><code>estimate_notice_min</code></td>
+<td>見込みとの差がこの分数以下なら知らせない（REQ-V18）</td>
+<td>10</td>
+</tr>
+<tr>
 <td>抜けの補完</td>
 <td><code>gap_min_chunk_sec</code></td>
 <td>これより短い区切りは文字起こしし直さない（秒）</td>
@@ -1670,6 +1695,18 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td><code>notify_user_mail</code>・<code>notify_admin_mail</code></td>
 <td>通知メールの宛先（ユーザー用・システム管理者用。9章）</td>
 <td>空欄</td>
+</tr>
+<tr>
+<td>お知らせと再開</td>
+<td><code>mail_sender</code>・<code>mail_on_done</code></td>
+<td>通知メールの送り方・処理が終わったときも知らせるか（9章）</td>
+<td>Gmail・送る</td>
+</tr>
+<tr>
+<td>お知らせと再開</td>
+<td><code>mail_timeout_sec</code>・<code>alert_check_sec</code></td>
+<td>通知メールの返事を待つ秒数・画面が新しいエラーを確かめる間隔（秒）</td>
+<td>20・30</td>
 </tr>
 <tr>
 <td>お知らせと再開</td>
@@ -1854,7 +1891,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tbody>
 </table>
 <h2>9. 処理の再開とエラーコード（GitHub Issue #73）</h2>
-<p>状態：段階1（この章の REQ-R01〜R21）を実装済み（2026/12/14 記録者の OK「記録と工程ごとの再開から」と、同じ日に受けた方針）。REQ-R22（④も記録に残す）は 2026/12/20 に実装した。仕様書：<a href="#spec-処理の再開とエラーコード">処理の再開とエラーコード</a></p>
+<p>状態：段階1（この章の REQ-R01〜R21）を実装済み（2026/12/14 記録者の OK「記録と工程ごとの再開から」と、同じ日に受けた方針）。REQ-R22（④も記録に残す）は 2026/12/20 に、REQ-R23・R24（お知らせのメール）は 2026/12/30 に実装した。仕様書：<a href="#spec-処理の再開とエラーコード">処理の再開とエラーコード</a></p>
 <p>63分の録音では、①文字起こしに約1.7時間、②話者分離に約6時間かかる。今までは途中で止まると①から全部やり直しになり、止まった理由もどこにも残らなかった。<strong>途中までの結果を残し、止まったところから続けられるようにする。</strong> 議事録の作り方は変えない。</p>
 <table>
 <thead>
@@ -1985,18 +2022,28 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-R20</td>
-<td>U・S のエラーで止まったとき、Windows の窓（ポップアップ）で、何が起きたか・どうすればよいか・コード・対応する人・再開のしかたを知らせる。窓を閉じなくてもコマンドは終わる。出すかどうかは設定で変えられる。一括実行では1つのエラーに1回だけ出す</td>
-<td>2026/12/14</td>
+<td>U・S のエラーで止まったとき、Windows の窓（ポップアップ）で、何が起きたか・どうすればよいか・コード・対応する人・再開のしかたを知らせる。窓を閉じなくてもコマンドは終わる。出すかどうかは設定で変えられる。一括実行では1つのエラーに1回だけ出す（①〜④を続けて行うときも同じ）</td>
+<td>2026/12/30（変更）</td>
 </tr>
 <tr>
 <td>REQ-R21</td>
-<td>通知メールの宛先を、ユーザー用とシステム管理者用で別々に <code>setting.xlsx</code> に登録できる。既定は空欄。公開用コピーに書き出すときは自動で空欄にし、GitHub に上げない。メールは送らない（送り方は別に決める）</td>
-<td>2026/12/14</td>
+<td>通知メールの宛先を、ユーザー用とシステム管理者用で別々に <code>setting.xlsx</code> に登録できる。既定は空欄。公開用コピーに書き出すときは自動で空欄にし、GitHub に上げない。メールを送る時と中身は REQ-R23、送り方は REQ-R24</td>
+<td>2026/12/30（変更）</td>
 </tr>
 <tr>
 <td>REQ-R22</td>
 <td>④議事録の作成も、①〜③と同じ記録（<code>.status.json</code>）に工程「④ 議事録の作成」として残す。④を始めるたびに実行を1つ足し、済んでいる①〜③の工程は前の記録を写して「前の結果を使う」とする。④の始めと終わりの時刻・使ったモデル・状態（処理中・済・失敗）を書き、失敗したときはエラーコードと文を残す（Claude Code が 0 以外で終わった、終わっても Word ができなかったときは A101、記録者が止めたときは R102）。④のプログラムが動かないまま「処理中」なら、①〜③と同じく止まった（R101）とする（④の入口だけが止まり、Claude Code が最後まで動いて Word を作っていれば「済」とする）。④の実行中は、同じ録音の①〜③も始めない。④の失敗は、①〜③の続きからの判断（何も変わっていなければ何もしない）に使わない。④の実行は、①〜③の自動の再開（REQ-R17）の対象にしない（GitHub Issue #109）</td>
 <td>2026/12/20</td>
+</tr>
+<tr>
+<td>REQ-R23</td>
+<td>登録した宛先に、お知らせのメールを送る。(1) 処理がエラーで止まったとき、U のエラーはユーザーの宛先へ、S のエラーはシステム管理者の宛先へ、1回だけ送る。A・R では送らない。(2) 頼んだ処理が終わったとき、ユーザーの宛先へ送る（①〜④を続けて行うときは、④が終わったときの1回だけ）。送るかどうかは設定で選べる。(3) 中身は、エラーコード・コードごとに決まった案内の文・対応する人・再開のしかた・時刻だけにする。録音の名前・会議の名前・人の名前・議事録や文字起こしの中身・ファイルの場所は入れない。(4) 宛先が空欄なら何も送らない</td>
+<td>2026/12/30</td>
+</tr>
+<tr>
+<td>REQ-R24</td>
+<td>メールは Gmail で送る。送り方は設定で選ぶ形にし、Gmail 以外の送り方を後から足せるようにする。送る側のアドレスと合言葉（アプリ パスワード）は、この PC の <code>.env</code> か環境変数だけに置く（REQ-V08）。画面・ログ・エラーの文に合言葉を出さない。送れなくても、処理の結果・記録・終わり方は変えず、送れなかった理由をログ（<code>logs/notice_mail.log</code>）に残す。決めた秒数より長く返事を待たない</td>
+<td>2026/12/30</td>
 </tr>
 </tbody>
 </table>
@@ -2158,6 +2205,12 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>直してから再開</td>
 </tr>
 <tr>
+<td>S501</td>
+<td>お知らせのメールを送れない</td>
+<td>お知らせのメールを送れませんでした。通知先の画面で送り方を確かめてください</td>
+<td>直してから再開</td>
+</tr>
+<tr>
 <td>A101</td>
 <td>工程が想定していない理由で失敗した</td>
 <td>想定外の理由で止まりました。記録を AI に渡して調べます</td>
@@ -2222,10 +2275,6 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>段階3</td>
 <td>PC の起動時に、自動で動かして再開すること（重い処理の順番待ちは、10章の REQ-U12・U31・U34 で実装した）</td>
 </tr>
-<tr>
-<td>統合アプリ</td>
-<td>エラーの案内を画面に出すことと、通知メールの宛先を登録する画面（ユーザー用・システム管理者用）</td>
-</tr>
 </tbody>
 </table>
 <h3>9.3 未決事項（記録者に決めてもらう）</h3>
@@ -2241,13 +2290,13 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>1</td>
 <td>通知メールの送り方</td>
-<td>PC のメールソフトから送るか、メールサーバーを使うか。決まるまでは宛先の登録だけ</td>
+<td>決定（2026/12/20 記録者）：まず Gmail で送る。必要になったら Gmail 以外でも送れるように、差し替えられる形にする（REQ-R24）</td>
 </tr>
 </tbody>
 </table>
 <p>4つ目の分類 R を設けることは、2026/12/14 に記録者が決めた。</p>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）と、設定と通知先の画面（REQ-U17・U18）と、会議体と保管・決定・課題・TODO の画面の最初の範囲（REQ-U20・U21）と、新しい会議・録音の範囲の編集の画面（REQ-U22・U23）、ホームの説明（REQ-U24）、④を画面から始める仕組み（REQ-U25）と、議事録の確認の画面（REQ-U26）、録音の範囲の編集を先にする変更（REQ-U27）を実装した。2026/12/20 に、用語集と人と声の台帳の画面と、候補を確定する共通の部品（REQ-U09）・論理削除（REQ-U10）を 17章の形で実装した。2026/12/21 に、録音ステータス確認から議事録の確認へのリンク（REQ-U30）と、①〜③の処理の記録を開く仕組み（REQ-U29）、左のメニューの固定（REQ-U32）、並行と順番待ち（REQ-U12・U31・U34）と完了予定時刻（REQ-U33）を実装した。2026/12/22 に、止まった録音の再処理（REQ-U38）を実装した。2026/12/30 に、画面の操作の反応を速くする仕組み（REQ-U35〜U37）を実装した。REQ-U28 は次に作る。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U11 は未実装。2026/12/30 に、議事録のテンプレート（REQ-U19・U41）を実装した。REQ-U20・U21 は見る・作る・移すまで。REQ-U13 は通知先の登録だけ実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
+<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）と、設定と通知先の画面（REQ-U17・U18）と、会議体と保管・決定・課題・TODO の画面の最初の範囲（REQ-U20・U21）と、新しい会議・録音の範囲の編集の画面（REQ-U22・U23）、ホームの説明（REQ-U24）、④を画面から始める仕組み（REQ-U25）と、議事録の確認の画面（REQ-U26）、録音の範囲の編集を先にする変更（REQ-U27）を実装した。2026/12/20 に、用語集と人と声の台帳の画面と、候補を確定する共通の部品（REQ-U09）・論理削除（REQ-U10）を 17章の形で実装した。2026/12/21 に、録音ステータス確認から議事録の確認へのリンク（REQ-U30）と、①〜③の処理の記録を開く仕組み（REQ-U29）、左のメニューの固定（REQ-U32）、並行と順番待ち（REQ-U12・U31・U34）と完了予定時刻（REQ-U33）を実装した。2026/12/22 に、止まった録音の再処理（REQ-U38）を、2026/12/30 に、議事録の確認の自動の下書きと前の版に戻す操作（REQ-U11）を実装した。2026/12/30 に、画面の操作の反応を速くする仕組み（REQ-U35〜U37）を実装した。REQ-U28 は次に作る。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（2026/12/30 に、議事録のテンプレート（REQ-U19・U41）を実装した。REQ-U20・U21 は見る・作る・移すまで。2026/12/30 に、エラーのお知らせとメール（REQ-U13・U39・U40）を実装した）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
 <p>ツールの機能を1つのアプリケーションの画面から使えるようにする。機能は今までどおり単独でも（コマンドからも）動き、アプリはそれを呼ぶ入口にする。機能は次の3つの機能群に分ける：議事録を作る機能、会議情報から正しい情報を取り出す機能、ツール全体を正しい状態に維持管理する機能。</p>
 <table>
 <thead>
@@ -2321,8 +2370,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-U08</td>
-<td>アプリは中身（会議の内容・氏名・声）を外に送らない。ただし④（REQ-U25）は、記録者が自分で議事録作成スキルを頼むときと同じく、この PC の Claude Code が文字起こしなどの文字を Claude に送る（録音そのものは送らない。ISSUE-012）。アプリが作るファイルは、GitHub に上げない置き場（保管場所の中身・<code>private/</code>・<code>setting/old/</code>・<code>input/</code>・<code>logs/</code>・<code>transcripts/</code> の④の実行の記録・<code>output_MeetingMinutes/</code> の叩きと Word）にだけ置く。設定の画面は <code>setting/setting.xlsx</code> を書き換えるが、通知メールの宛先は GitHub に上げるときに空欄にする（REQ-R21）</td>
-<td>2026/12/14（変更）</td>
+<td>アプリは中身（会議の内容・氏名・声）を外に送らない。ただし④（REQ-U25）は、記録者が自分で議事録作成スキルを頼むときと同じく、この PC の Claude Code が文字起こしなどの文字を Claude に送る（録音そのものは送らない。ISSUE-012）。アプリが作るファイルは、GitHub に上げない置き場（保管場所の中身・<code>private/</code>・<code>setting/old/</code>・<code>input/</code>・<code>logs/</code>・<code>transcripts/</code> の④の実行の記録・<code>output_MeetingMinutes/</code> の叩きと Word）にだけ置く。設定の画面は <code>setting/setting.xlsx</code> を書き換えるが、通知メールの宛先は GitHub に上げるときに空欄にする（REQ-R21）。例外は、記録者が登録した宛先への、中身のないお知らせのメールだけ（REQ-R23）</td>
+<td>2026/12/30（変更）</td>
 </tr>
 <tr>
 <td>REQ-U09</td>
@@ -2336,8 +2385,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-U11</td>
-<td>議事録の編集画面は、操作にすぐ反応し、下書きを自動で保存し、直す前に戻せるようにする。行を選ぶと根拠の発言の時刻から音声を再生する。画面の内容を Word に出力して、Word でも直せる。未実装</td>
-<td>2026/12/14</td>
+<td>議事録の編集画面（議事録の確認。REQ-U26）は、操作にすぐ反応し、下書きを自動で保存し、直す前に戻せるようにする。(1) 叩きを直す欄に打つと、手が止まって約1秒で、打った文を叩きとは別の下書きに残し、残した時刻を出す。残せないときは理由を出し、残せていないまま画面を離れようとしたら確かめる。(2) 下書きは「叩きを保存」を押すまで、叩きと Word に入れない。画面を開き直すと、保存していない下書きを、そう断って出す。下書きをやめて、保存した叩きに戻せる。(3) 画面を開いた後に、叩きか下書きが別の画面や操作で変わったときは、下書きを残さずに知らせる。叩きの方が新しい下書きは、欄に出さずに前の版の一覧に出す。(4) 前の版（保存した叩きと、使わなかった下書き）を新しい順に一覧にし、選ぶと今の叩きとの違いを出し、その版に戻せる。戻す前の叩きも残す。版は消さず、数の上限を設けない。行を選ぶと根拠の発言の時刻から音声を再生する。画面の内容を Word に出力して、Word でも直せる</td>
+<td>2026/12/30（変更）</td>
 </tr>
 <tr>
 <td>REQ-U12</td>
@@ -2346,8 +2395,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-U13</td>
-<td>エラーは、ユーザーが直すものと管理者が直すものを、それぞれの画面にポップアップで、エラーコードと対応の案内を付けて出す。通知のメールの宛先は、ユーザー用と管理者用をそれぞれの画面で登録する（REQ-U18。実装済み）。メールには会議の中身を入れない。ポップアップとメールの送信は未実装（エラーコードは9章）</td>
-<td>2026/12/14</td>
+<td>エラーは、ユーザーが直すものと管理者が直すものを、それぞれの画面にポップアップで、エラーコードと対応の案内を付けて出す。ポップアップは REQ-U39、通知のメールの宛先は REQ-U18、メールの中身と送り方は 9章の REQ-R23・R24、テスト送信は REQ-U40。メールには会議の中身を入れない（エラーコードは9章）</td>
+<td>2026/12/30（変更）</td>
 </tr>
 <tr>
 <td>REQ-U15</td>
@@ -2366,8 +2415,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-U18</td>
-<td>ユーザーの通知先と管理者の通知先の画面で、それぞれの通知メールの宛先（9章の REQ-R21 の2つの項目）を登録する。複数は「,」か「、」で区切る。メールアドレスの形でない値は保存しない。保存の仕方は REQ-U17 と同じ。メールの送信とテスト送信は、送り方が決まってから足す</td>
-<td>2026/12/14</td>
+<td>ユーザーの通知先と管理者の通知先の画面で、それぞれの通知メールの宛先（9章の REQ-R21 の2つの項目）を登録する。複数は「,」か「、」で区切る。メールアドレスの形でない値は保存しない。保存の仕方は REQ-U17 と同じ</td>
+<td>2026/12/30（変更）</td>
 </tr>
 <tr>
 <td>REQ-U19</td>
@@ -2448,6 +2497,16 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>REQ-U38</td>
 <td>録音ステータス確認の「止まった」と「エラー」の行に「再処理」ボタンを出し、押すと、終わった工程を飛ばして止まった工程から続きを行う（REQ-R04・R05 の「続きから」）。(1) 行う範囲：①〜③で止まったものは、元の始め方を引き継ぐ。「①〜④」で始めたものは④まで続け、④のモデルはその行の選ぶ欄で選ぶ。①〜③だけで始めたものは①〜③で止める。元の始め方が記録にないもの（この仕組みの前に始めた録音）は、頼まれていない④を始めないよう①〜③で止める（済むと「④待ち」になり、その行から④を始められる）。④で止まったものは④だけをやり直す（REQ-U25 と同じ関数と条件）。どこまで行うかは、ボタンの横に出す。(2) 元のファイル・出力の名前・参加人数などは、処理の記録に残した引数を使う。画面からは録音の名前だけを受け取り、処理の記録がある名前でなければ受け付けない（U101）。(3) 元のファイルがない行と、元のファイルが記録に残っていない行には、ボタンの代わりに理由を出す（④だけのやり直しは録音を使わないので、ボタンを出す）。(4) ほかの録音を処理中でも受け付け、PC に余裕がなければ順番待ちに入れる（REQ-U12・U31）。順番が来たときも続きから行う。同じ録音（元のファイルが同じものを含む）が処理中か順番待ちのとき、始めてから30秒以内のとき、止まっていないときは受け付けない。(5) 先に直すことがあるエラー（表 R-2 の「直してから再開」など）でもボタンを出す。直っていなければ、同じ理由でまた止まる。(6) 新しい会議の「始める」の動きは変えない（「止まった」録音は続きから。「エラー」の録音は①からで、話者分離をしない録音の文字起こしの再利用などのときだけ、終わった工程を使う。REQ-R12・R17）。違いが分かるように、画面の説明に書く。コマンド（<code>new_meeting.py rerun</code>）でも同じ関数で行える。2026/12/22 記録者の指示（メモリ不足で止まった録音に「続きから再開してください」と出るのに、画面から再開できなかったため。GitHub Issue #135）</td>
 <td>2026/12/22</td>
+</tr>
+<tr>
+<td>REQ-U39</td>
+<td>画面のどのページでも、エラーで止まっている録音があれば、開いている役割の人が直すもの（ユーザーの画面は U、システム管理者の画面は S）だけを、ポップアップで知らせる。録音の名前・起きたこととコード・再開のしかたと、録音ステータス確認へのリンクを出す。出すのは、画面を開いたときと、開いている間に新しいエラーがあったとき（決めた間隔で確かめる）。閉じたものは、アプリを開き直すか、同じ録音がもう一度エラーになるまで出さない。再処理を始めた録音は出さない</td>
+<td>2026/12/30</td>
+</tr>
+<tr>
+<td>REQ-U40</td>
+<td>通知先の画面に、送る側の Gmail が登録されているか、用意のしかた、最後に送った結果を出し、保存してある宛先へテストのメールを送るボタンを付ける。送れなければ理由（S501）を出す。合言葉は画面に出さず、画面からは入れない</td>
+<td>2026/12/30</td>
 </tr>
 <tr>
 <td>REQ-U41</td>
@@ -3510,7 +3569,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>テスト項目：テスト指示書の表で、1列目が <code>T-</code> の行。2列目の REQ-ID は、「REQ-M13〜M16・E09」のような続けた書き方を1つずつに開く。</li>
 <li>テストコード：<code>tests</code> の下の <code>def test_…</code> の名前に入っている <code>T_X00</code>（1つの関数に複数あってもよい）。</li>
 <li>仕様書：要件定義書の <code>## 番号.</code> の章の中に <code>(仕様書/&lt;名前&gt;.md)</code> のリンクがあり、<code>docs/design/仕様書/&lt;名前&gt;.md</code> があること。</li>
-<li>抜けていてよいもの：<code>KNOWN_GAPS</code>（ID と理由）。理由を書いてから足し、直したら消す。今は、未実装の画面（REQ-U09〜U11・U13・U14・U19）と、録音の範囲の中だけの処理（REQ-U28）、決定台帳の書き出し（T-M11〜M15・M18〜M20、GitHub Issue #5）、会議情報の残りの項目（T-M21〜M23）、テストコードがない理由が分からないもの（T-M24・T-M29・T-N03。ISSUE-057）。</li>
+<li>抜けていてよいもの：<code>KNOWN_GAPS</code>（ID と理由）。理由を書いてから足し、直したら消す。今は、未実装の画面（REQ-U13・U19）と、録音の範囲の中だけの処理（REQ-U28）、決定台帳の書き出し（T-M11〜M15・M18〜M20、GitHub Issue #5）、会議情報の残りの項目（T-M21〜M23）、テストコードがない理由が分からないもの（T-M24・T-M29・T-N03。ISSUE-057）。</li>
 </ul>
 <h2>設定と既定値（コードの中）</h2>
 <table>
@@ -3535,7 +3594,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td><code>KNOWN_GAPS</code></td>
 <td>上のとおり</td>
-<td><code>tests/test_settings.py</code> の固定値の一覧に、理由を書いてある</td>
+<td>ID ごとに、理由をここに書く</td>
 </tr>
 </tbody>
 </table></div></details><details id="spec-コードの整理" class="doc"><summary>仕様書：コードの整理</summary><div class="doc-body"><ul>
@@ -4524,9 +4583,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </table>
 <p>公開用コピーの場所や作業フォルダの場所を変えたときは、<code>--install-hook</code> をやり直す（フックに場所を書き込んでいるため）。</p>
 <p>許可リストや検査を変える・弱めるときは、記録者の OK を得てから PR で行う（CLAUDE.md）。</p></div></details><details id="spec-処理の再開とエラーコード" class="doc"><summary>仕様書：処理の再開とエラーコード</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-R01〜R22（<a href="#requirements">要件定義書</a> 9章）</li>
-<li>対象のコード：<code>src/run_pipeline.py</code>（一括実行）、<code>src/run_status.py</code>（状態の記録）、<code>src/resume.py</code>（どこから始めるか・片付け）、<code>src/errors.py</code>（エラーコード）、<code>src/transcribe.py</code>（①の途中保存）、<code>src/merge_speakers.py</code>（①の元の結果）、<code>src/setting.py</code>（見込みの時間）、<code>src/new_meeting.py</code> の <code>run_minutes</code>（④の記録）。コード付きで止める側は <code>src/</code> の全体</li>
-<li>テスト：T-R01〜T-R25・T-R30（<a href="#tests">テスト指示書</a> 9章）、<code>tests/test_resume.py</code></li>
+<li>満たす要件：REQ-R01〜R24（<a href="#requirements">要件定義書</a> 9章）</li>
+<li>対象のコード：<code>src/run_pipeline.py</code>（一括実行）、<code>src/run_status.py</code>（状態の記録）、<code>src/resume.py</code>（どこから始めるか・片付け）、<code>src/errors.py</code>（エラーコード）、<code>src/transcribe.py</code>（①の途中保存）、<code>src/merge_speakers.py</code>（①の元の結果）、<code>src/setting.py</code>（見込みの時間）、<code>src/new_meeting.py</code> の <code>run_minutes</code>（④の記録）、<code>src/notice_mail.py</code>（お知らせのメール）。コード付きで止める側は <code>src/</code> の全体</li>
+<li>テスト：T-R01〜T-R25・T-R30〜T-R33（<a href="#tests">テスト指示書</a> 9章）、<code>tests/test_resume.py</code></li>
 </ul>
 <h2>使い方</h2>
 <table>
@@ -4672,7 +4731,18 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <ul>
 <li>別のプログラム（<code>errors.py</code> を直接動かす）として Windows の窓（MessageBox）を出す。待たないので、窓を閉じなくてもコマンドは終わる。</li>
 <li>一括実行の中の工程は出さず、一括実行が1回だけ出す。止まらずに続ける失敗（区間検出・声の照合）では出さない。</li>
+<li>①〜④の入口（<code>run_all</code>）は、一括実行が窓で知らせたエラーを <code>told=True</code> で投げ直し、もう一度は出さない。</li>
 <li><code>setting.xlsx</code> を読めない環境と、設定の誤りを知らせるときは、出す。自動テストでは、環境変数 <code>MINUTES_NO_POPUP</code> で出さない。</li>
+</ul>
+<h2>お知らせのメール（<code>notice_mail</code>。REQ-R23・R24）</h2>
+<ul>
+<li>送る時：エラーは、止まった理由を記録に残した直後（<code>run_pipeline.record_failure</code>・<code>new_meeting.run_minutes</code> の終わり）。コマンドの使い方の誤りなど、記録に残らないエラーでは送らない。終わりは、<code>process</code>（<code>--then-minutes</code> が付いていないとき）と <code>run_minutes</code> の終わり。</li>
+<li>宛先：U と終わりの知らせは <code>notify_user_mail</code>、S は <code>notify_admin_mail</code>。空欄か、<code>mail_sender</code> が「送らない」なら何もしない。</li>
+<li>中身：<code>CODES</code> の文だけを使う（止まった理由の文は、録音の名前やファイルの場所を含むので使わない）。</li>
+<li>送り方：<code>SENDERS</code>（名前 → 関数）。今は <code>send_gmail</code> だけ（<code>smtp.gmail.com</code> の 465 番。始めから暗号化）。足すときは、<code>SENDERS</code> と <code>setting.CHOICES["mail_sender"]</code> に同じ名前を足す。</li>
+<li>送る側：<code>.env</code> か環境変数の <code>GMAIL_ADDRESS</code>・<code>GMAIL_APP_PASSWORD</code>（<code>setting.secret</code>。レビューの <code>OPENAI_API_KEY</code> も同じ関数で読む）。Google アカウントの2段階認証とアプリ パスワードが要る。</li>
+<li>送れないとき：S501 の理由を画面の出力と <code>logs/notice_mail.log</code>（時刻・題名・結果）に残し、処理は止めない。合言葉・アドレス・サーバーの返事の文は残さない。返事は <code>mail_timeout_sec</code> まで待つ。</li>
+<li>自動テストでは、環境変数 <code>MINUTES_NO_POPUP</code> で送らない。</li>
 </ul>
 <h2>①の途中保存（<code>transcribe.Partial</code>）</h2>
 <ul>
@@ -4692,9 +4762,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>見分けられないこと：Windows がメモリ不足でほかの終わり方をさせたときは A101、一括実行ごと終わらせたときは R101 になる。</li>
 <li>新しい止め方を足すときは、表 R-2 と <code>CODES</code> の両方を直す（T-R11・T-R12 が食い違いを見つける）。</li>
 </ul></div></details><details id="spec-処理の設定" class="doc"><summary>仕様書：処理の設定</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-V01〜V16（<a href="#requirements">要件定義書</a> 6章）</li>
+<li>満たす要件：REQ-V01〜V18（<a href="#requirements">要件定義書</a> 6章）</li>
 <li>対象のコード：<code>src/setting.py</code>（読み出しと値のチェック）、<code>src/transcribe.py</code>・<code>src/fill_gaps.py</code>・<code>src/split_transcript.py</code>・<code>src/check_coverage.py</code>・<code>src/glossary_tool.py</code>・<code>src/run_pipeline.py</code>・<code>src/diarize.py</code>・<code>src/detect_speech.py</code>・<code>src/meeting_info.py</code>・<code>tools/export_public.py</code>（値を使う側）、<code>src/paths.py</code>（用語集の場所）、<code>setting/setting.xlsx</code></li>
-<li>テスト：T-V01〜T-V18（<a href="#tests">テスト指示書</a> 6章）、<code>tests/test_settings.py</code></li>
+<li>テスト：T-V01〜T-V20（<a href="#tests">テスト指示書</a> 6章）、<code>tests/test_settings.py</code></li>
 </ul>
 <h2>設定ファイル</h2>
 <p><code>setting/setting.xlsx</code>。シートごとに工程をまとめ、どのシートも1行目が「キー / 項目 / 設定値 / 既定値 / 入力できる値 / 説明」。プログラムは「キー」列で項目を見分け、「設定値」列の値を使う。記録者が変えるのは黄色の「設定値」列だけ。</p>
@@ -4732,7 +4802,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td><strong>処理時間の見込み</strong>（新規）</td>
-<td><strong><code>estimate_transcribe</code>、<code>estimate_diarize</code>、<code>estimate_detect</code>、<code>estimate_gap_fill</code>、<code>estimate_minutes</code>、<code>estimate_check</code></strong></td>
+<td><strong><code>estimate_transcribe</code>、<code>estimate_diarize</code>、<code>estimate_detect</code>、<code>estimate_gap_fill</code>、<code>estimate_minutes</code>、<code>estimate_check</code></strong>、<code>estimate_outlier_factor</code>・<code>estimate_notice_min</code>（GitHub Issue #21）</td>
 </tr>
 <tr>
 <td><strong>共通</strong>（新規）</td>
@@ -4740,7 +4810,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>お知らせと再開（GitHub Issue #73）</td>
-<td><code>error_popup</code>、<code>notify_user_mail</code>、<code>notify_admin_mail</code>、<code>auto_resume</code>、<code>auto_resume_limit</code>。意味は仕様書「処理の再開とエラーコード」。宛先の2つ（<code>PRIVATE</code>）は、公開用コピーでは空欄になる</td>
+<td><code>error_popup</code>、<code>notify_user_mail</code>、<code>notify_admin_mail</code>、<code>mail_sender</code>、<code>mail_on_done</code>、<code>mail_timeout_sec</code>、<code>alert_check_sec</code>（この4つは GitHub Issue #96）、<code>auto_resume</code>、<code>auto_resume_limit</code>。意味は仕様書「処理の再開とエラーコード」。宛先の2つ（<code>PRIVATE</code>）は、公開用コピーでは空欄になる</td>
 </tr>
 <tr>
 <td>並行と順番待ち（GitHub Issue #118・#95）</td>
@@ -4936,8 +5006,14 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>処理時間の見込み</td>
 <td><code>setting.py</code></td>
-<td>過去の記録がない工程は <code>default_ratios()</code></td>
-<td>画面の見込み</td>
+<td>過去の記録がない工程は <code>default_ratios()</code>。記録があれば <code>time_ratios()</code> が、中央値の <code>estimate_outlier_factor</code> 倍を超える記録を <code>usual()</code> で除いてから中央値を取る。(倍率, 使った件数, 除いた件数) を返す</td>
+<td>画面の見込み。除いた件数は <code>--estimate</code> と一括実行の始めに出す</td>
+</tr>
+<tr>
+<td>見込みから外れた工程</td>
+<td><code>run_pipeline.py</code></td>
+<td><code>print_slow()</code> が、今回動かした工程の時間を、始める前に求めた倍率の見込みと比べる。倍数と差（<code>estimate_notice_min</code>）の両方を超えたら最後に知らせる。続きからの①は <code>.meta.json</code> の <code>resumed_from_sec</code> を引いた長さで比べる</td>
+<td>実行ログ（<code>logs/&lt;名前&gt;.pipeline.log</code>）</td>
 </tr>
 </tbody>
 </table>
@@ -5673,9 +5749,9 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details><details id="spec-統合アプリケーション" class="doc"><summary>仕様書：統合アプリケーション</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-U01〜U08・U15〜U18・U20・U21（見る・作る・移すまで）・U12・U19・U22〜U27・U29〜U38・U41、REQ-U13 のうち通知先の登録（<a href="#requirements">要件定義書</a> 10章）。REQ-U11 は未実装（画面ができたときにこの仕様書に足す）</li>
-<li>対象のコード：<code>src/app.py</code>（画面のサーバーとコマンド）、<code>src/app_screens.py</code>（画面の一覧）、<code>src/archive.py</code> の <code>meeting_list</code>（ホームの会議の一覧）、<code>src/run_status.py</code> の <code>overview</code>（録音ステータス確認）、<code>src/records.py</code>（処理の記録と精度、①〜③の処理の記録）、<code>src/setting.py</code> の <code>items</code>・<code>validate</code>・<code>save</code>（設定と通知先）、<code>src/new_meeting.py</code>（新しい会議と録音の範囲）、<code>src/run_queue.py</code>（順番待ちの列と PC の空き）、<code>src/forecast.py</code>（完了予定時刻）、<code>src/minutes_check.py</code>（議事録の確認）、<code>src/word_templates.py</code>（議事録のテンプレート）、<code>src/archive.py</code> の <code>body_list</code>・<code>new_body</code>・<code>move</code>・<code>decision_list</code>（会議体と保管、決定・課題・TODO）</li>
-<li>テスト：T-U01〜T-U66・T-U73〜T-U76（<a href="#tests">テスト指示書</a> 10章）、テストコード <code>tests/test_app.py</code>・<code>tests/test_word_templates.py</code></li>
+<li>満たす要件：REQ-U01〜U08・U11・U15〜U18・U20・U21（見る・作る・移すまで）・U12・U19・U22〜U27・U29〜U41・U13（<a href="#requirements">要件定義書</a> 10章）</li>
+<li>対象のコード：<code>src/app.py</code>（画面のサーバーとコマンド）、<code>src/app_screens.py</code>（画面の一覧）、<code>src/archive.py</code> の <code>meeting_list</code>（ホームの会議の一覧）、<code>src/run_status.py</code> の <code>overview</code>（録音ステータス確認）、<code>src/records.py</code>（処理の記録と精度、①〜③の処理の記録）、<code>src/setting.py</code> の <code>items</code>・<code>validate</code>・<code>save</code>（設定と通知先）、<code>src/new_meeting.py</code>（新しい会議と録音の範囲）、<code>src/run_queue.py</code>（順番待ちの列と PC の空き）、<code>src/forecast.py</code>（完了予定時刻）、<code>src/alerts.py</code>（画面のエラーのお知らせ）、<code>src/notice_mail.py</code>（テスト送信）、<code>src/minutes_check.py</code>（議事録の確認）、<code>src/word_templates.py</code>（議事録のテンプレート）、<code>src/archive.py</code> の <code>body_list</code>・<code>new_body</code>・<code>move</code>・<code>decision_list</code>（会議体と保管、決定・課題・TODO）</li>
+<li>テスト：T-U01〜T-U76（<a href="#tests">テスト指示書</a> 10章）、テストコード <code>tests/test_app.py</code>・<code>tests/test_word_templates.py</code></li>
 </ul>
 <h2>作り</h2>
 <pre><code>画面（ブラウザ）──┐
@@ -5859,11 +5935,18 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
   5. openpyxl で開き、変える項目の「設定値」のセルだけを書き、一時ファイルに保存してから置き換える（OneDrive などが使っているときは <code>paths.patiently</code> で少し待ってやり直す）。それでも書けなければ（Excel で開いているなど）U305。</li>
 <li>コマンド：<code>setting.py show</code>（同じ一覧をタブ区切り）、<code>setting.py set キー 値 [キー 値 ...]</code>（同じ <code>save</code>。値を <code>""</code> にすると既定値）。</li>
 </ul>
-<h2>通知先（REQ-U18）</h2>
+<h2>通知先（REQ-U18・U40）</h2>
 <ul>
 <li>ユーザーの通知先は <code>notify_user_mail</code>、管理者の通知先は <code>notify_admin_mail</code> を、それぞれの画面で変える（<code>app.NOTICES</code>）。保存は設定と同じ <code>setting.save</code>。</li>
 <li>宛先は「,」か「、」で区切って複数書ける。<code>setting.mails</code> が、1つずつメールアドレスの形（<code>名前@example.com</code> のような形）かを確かめる。</li>
-<li>今は登録だけで、メールは送らない。GitHub に上げるときは、公開用コピーの書き出しで空欄になる（REQ-R21）。</li>
+<li>GitHub に上げるときは、公開用コピーの書き出しで空欄になる（REQ-R21）。</li>
+<li>送る側の Gmail が登録されているか（<code>notice_mail.gmail_ready</code>）、用意のしかた、最後に送った結果（<code>logs/notice_mail.log</code> の最後の行）を出す。合言葉は画面に出さず、画面からは入れない（<code>.env</code> に書いてもらう）。</li>
+<li>「テスト送信」（<code>op=test</code>）は <code>notice_mail.send_test</code>。保存してある、その画面の宛先だけに送る。送れなければ S501 で「送れませんでした」と理由を出す。</li>
+</ul>
+<h2>画面のエラーのお知らせ（REQ-U39）</h2>
+<ul>
+<li><code>GET /alerts?t=&lt;合言葉&gt;&amp;r=&lt;役割&gt;</code> が、<code>alerts.alerts</code> の結果（JSON）を返す。録音ステータス確認と同じ <code>run_status.overview</code> で「止まった」「エラー」の録音のうち、記録の「知らせる相手」が、その役割（<code>app.ALERT_TO</code>）のもの。順番待ち・処理中になったものは出ない。</li>
+<li>どの画面にも、枠（<code>&lt;dialog id=alerts&gt;</code>）と JavaScript を付ける。開いたときと <code>alert_check_sec</code> ごとに聞き、閉じたもの（録音の名前と始めの時刻で見分け、ブラウザの localStorage に残す）のほかにあれば、まとめて出す。画面のサーバーは起動のたびに番号と合言葉が変わるので、アプリを開き直すと、直っていないものはもう一度出る。文字は <code>textContent</code> で入れる（REQ-U07）。</li>
 </ul>
 <h2>新しい会議（REQ-U22）</h2>
 <ul>
@@ -5909,13 +5992,19 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <li>範囲の外は灰色、今の再生の位置は赤い線。波形をクリックするとその位置へ移る。「今の位置を開始に／終了に」で欄に入れる。</li>
 <li>保存は <code>new_meeting.set_range</code>。書き方（<code>position</code>）、開始 &lt; 終了、録音の長さを超えないかを確かめ（U202・U203）、<code>write_info</code> で会議情報に書く。</li>
 </ul>
-<h2>議事録の確認（REQ-U26）</h2>
+<h2>議事録の確認（REQ-U26・U11）</h2>
 <ul>
 <li>一覧：<code>minutes_check.drafts</code>。<code>output_MeetingMinutes/&lt;名前&gt;/evidence_log/&lt;名前&gt;_議事録.md</code> がある会議を、名前・最新の Word・根拠の結び付けの有無・叩きの更新日時で出す。名前は <code>minutes_check.find</code> で、<code>output_MeetingMinutes/</code> の直下のフォルダだけを指せる（ほかは U101）。</li>
 <li>選んだ叩き（<code>?m=&lt;名前&gt;</code>）：会議情報は <code>minutes_check.source_of</code>（<code>input/</code> のその名前の録音と、その会議情報ファイル）、最新の Word は <code>latest_word</code>（<code>archive.latest_docx</code>）、叩きの行と根拠は <code>evidence_rows</code>。根拠は <code>&lt;名前&gt;_議事録.evidence.json</code> の <code>links</code>（md の行番号 → 発言番号）と、<code>transcripts/&lt;名前&gt;/&lt;名前&gt;.json</code> の発言（番号・開始・話者・文）から作る。結び付けがなければ、行だけを出す。</li>
 <li>音声：録音は <code>input/</code> の <code>&lt;名前&gt;.&lt;録音の拡張子&gt;</code>。根拠の発言の「▶」で、<code>/media</code> の録音をその発言の開始から再生する（録音の範囲の編集と同じ取り出し）。</li>
 <li>Word：<code>GET /file?t=&amp;m=&lt;名前&gt;</code> で最新の Word をダウンロードする（その会議フォルダの直下の Word だけ）。「Word で開く」（op=open）は、この PC の Word で開く（Windows の <code>os.startfile</code>。ほかの OS では S103）。</li>
 <li>直す（op=save）：<code>minutes_check.save</code>。前の叩きを <code>evidence_log/old/</code> に移して（<code>move_into</code>。消さない）、送られた文を書く。空なら U101 で書かない。</li>
+<li>自動の下書き（REQ-U11）：欄に打つと、手が止まって1秒で <code>POST /draft</code>（合言葉・会議・文・叩きの印）を送り、<code>minutes_check.autosave</code> が <code>evidence_log/&lt;名前&gt;_議事録.下書き.txt</code> に書く。保管（<code>*.md</code> を写す）や点検が叩きと間違えないよう、md にしない。1秒は打つ手の切れ目を見るための間で、運用で変える値ではないので設定に出さない。</li>
+<li>送っている間に打った分は、返事が来てから送る。つながらない・書けない（503）ときは5秒後にやり直す。残せていないまま画面を離れると、ブラウザが確かめる（「叩きを保存」では出さない）。</li>
+<li>叩きの印（<code>stamp_of</code>）は、叩きと下書きの中身から作り、残すたびに新しい印を返す。送られた印が今と違えば 409 で断る（別の画面での保存や下書き、④の作り直し、保存・「下書きをやめる」の後に遅れて届いた文）。</li>
+<li>開いたとき、下書きが叩きより新しければ欄に出す（<code>unsaved</code>）。叩きの方が新しければ出さず、前の版の一覧に「下書き」として出す。次に打ったときに <code>old/</code> へ移す。</li>
+<li>下書きをやめる（op=discard）は、下書きを <code>old/</code> へ日時を付けて移す。叩きを保存したときは、下書きが保存した文と同じなら消し、違えば <code>old/</code> へ移す。</li>
+<li>前の版（REQ-U11）：<code>minutes_check.versions</code> が、<code>evidence_log/old/</code> のその会議の叩きと下書きだけを、書いた日時の新しい順に出す（点検の結果などの md は出さない）。<code>?v=&lt;版&gt;</code> で選ぶと <code>differences</code>（difflib。前後1行）で今の叩きとの違いを出す。戻す（op=restore）は <code>restore</code> で、その版の文を <code>save</code> で叩きに書く（今の叩きは <code>old/</code> へ）。Word は変えないので、要れば出し直す。</li>
 <li>Word の出し直し（op=docx）：<code>minutes_check.remake</code>。<code>make_docx.py &lt;叩き&gt; --type &lt;会議の種類&gt;</code> を、画面と同じ Python で実行し、終わるのを待つ（数秒）。会議の種類は会議情報の欄をそのまま渡す（空欄なら渡さず汎用。書き方は make_docx が確かめる）。保存の後も、<code>View.form</code> が送り返す値の名前（<code>k</code>）で、同じ叩きを開いたままにする。古い Word は make_docx が <code>old/</code> へ移す。</li>
 </ul>
 <h2>議事録のテンプレート（REQ-U19・U41）</h2>
@@ -5966,12 +6055,14 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 .venv/Scripts/python src/new_meeting.py list    # 新しい会議と同じ一覧（estimate・range・start・minutes・rerun もある）
 .venv/Scripts/python src/minutes_check.py list  # 議事録の確認と同じ一覧
 .venv/Scripts/python src/minutes_check.py docx &lt;名前&gt;  # 叩きから Word を出し直す
+.venv/Scripts/python src/minutes_check.py versions &lt;名前&gt;  # 前の版の一覧
+.venv/Scripts/python src/minutes_check.py restore &lt;名前&gt; &lt;版&gt;  # 前の版に戻す
 .venv/Scripts/python src/archive.py decisions --status 有効  # 決定・課題・TODO と同じ一覧
 .venv/Scripts/python src/glossary_book.py list      # 用語集と同じ一覧（candidates・history もある）
 .venv/Scripts/python src/people_ledger.py list      # 人と声の台帳と同じ一覧（pending・history もある）
 </code></pre>
 <h2>置き場所（REQ-U08）</h2>
-<p>アプリが書くのは、設定と通知先の保存（<code>setting/setting.xlsx</code> と、前の Excel を写す <code>setting/old/</code>）と、会議体と保管の画面の操作（保管場所の中身：会議体の定義・会議の移動・台帳と履歴）と、新しい会議・録音の範囲の編集（<code>input/</code> の録音・テキストと会議情報ファイル、<code>logs/</code> の一括実行のログ）と、議事録の確認（<code>output_MeetingMinutes/&lt;名前&gt;/</code> の叩きの保存と、前の叩きを移す <code>evidence_log/old/</code>、Word の出し直し）と、用語集・人と声の台帳の画面の操作（<a href="会議のたびに確認して育てる仕組み.md">会議のたびに確認して育てる仕組み</a>の「書く場所」）だけ。保管場所の中身は GitHub に上げない（REQ-M02）。<code>setting/old/</code> は公開用コピーの許可リストにないので GitHub に上がらない。外に送る処理はない（ブラウザとの通信は <code>127.0.0.1</code> の中だけ）。</p></div></details><details id="spec-話者分離のモデルの選択" class="doc"><summary>仕様書：話者分離のモデルの選択</summary><div class="doc-body"><ul>
+<p>アプリが書くのは、設定と通知先の保存（<code>setting/setting.xlsx</code> と、前の Excel を写す <code>setting/old/</code>）と、会議体と保管の画面の操作（保管場所の中身：会議体の定義・会議の移動・台帳と履歴）と、新しい会議・録音の範囲の編集（<code>input/</code> の録音・テキストと会議情報ファイル、<code>logs/</code> の一括実行のログ）と、議事録の確認（<code>output_MeetingMinutes/&lt;名前&gt;/</code> の叩きの保存と、打っている途中の下書き <code>evidence_log/&lt;名前&gt;_議事録.下書き.txt</code>、前の叩きと下書きを移す <code>evidence_log/old/</code>、Word の出し直し）と、用語集・人と声の台帳の画面の操作（<a href="会議のたびに確認して育てる仕組み.md">会議のたびに確認して育てる仕組み</a>の「書く場所」）だけ。保管場所の中身は GitHub に上げない（REQ-M02）。<code>setting/old/</code> は公開用コピーの許可リストにないので GitHub に上がらない。外に送る処理はない（ブラウザとの通信は <code>127.0.0.1</code> の中だけ）。</p></div></details><details id="spec-話者分離のモデルの選択" class="doc"><summary>仕様書：話者分離のモデルの選択</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-D01〜D06（<a href="#requirements">要件定義書</a> 5章）</li>
 <li>対象のコード：<code>src/setting.py</code>、<code>src/run_pipeline.py</code>、<code>src/diarize.py</code>、<code>src/diar_timing.py</code></li>
 <li>テスト：T-D01〜T-D07（<a href="#tests">テスト指示書</a> 5章）、<code>tests/test_diar_model.py</code></li>
@@ -6476,6 +6567,9 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
 <li>版数：Ver1.51（2026/12/30。10章に、議事録のテンプレートの T-U73〜T-U76 を追加し、T-U05・T-U09 を変更（GitHub Issue #100））</li>
+<li>前の版：Ver1.50（2026/12/30。9章に、お知らせのメールの T-R31〜T-R33、10章に、画面のエラーのお知らせの T-U70・T-U71、通知先の画面の T-U72 を追加し、T-R20・T-U09・T-U18 を変更（GitHub Issue #96））</li>
+<li>前の版：Ver1.49（2026/12/30。10章に、議事録の確認の自動の下書きと前の版に戻す T-U67〜T-U69 を追加（GitHub Issue #98））</li>
+<li>前の版：Ver1.48（2026/12/30。6章に、処理時間の見込みからおかしい記録を除く T-V19・T-V20 を追加（GitHub Issue #21））</li>
 <li>前の版：Ver1.47（2026/12/30。10章に、画面の操作の反応を速くする T-U56〜T-U63 を追加（GitHub Issue #133）。T-U56〜T-U63 は、この変更のために空けてあった番号を使う）</li>
 <li>前の版：Ver1.46（2026/12/30。17章に、見直した議事録から用語集の候補を出す T-G15〜T-G21 を追加（GitHub Issue #125））</li>
 <li>前の版：Ver1.45（2026/12/30。17章に、用語集の件数を押した絞り込みの T-G13・T-G14 を追加し、T-G03 を変更（GitHub Issue #124））</li>
@@ -7667,6 +7761,20 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>25 が返る。表 V-2 に、書式の目安の4つのキーがある</td>
 </tr>
 <tr>
+<td>T-V19</td>
+<td>REQ-V17</td>
+<td>自動</td>
+<td>同じ工程の記録を4件（録音の長さの1.0倍・1.0倍・1.2倍と、スリープで延びた 9.0倍）置いて、見込みの倍率と件数を求め、見込みの表示を出す。倍数を 10 に変えて求める。除く記録がないときの表示も出す</td>
+<td>倍率は 1.0、使った件数 3、除いた件数 1。表示に「① 文字起こし 1件」と出る。倍数 10 では4件とも使い、倍率は 1.1。除く記録がなければ、除いた件数の文は出ない。記録のファイルは変わらない</td>
+</tr>
+<tr>
+<td>T-V20</td>
+<td>REQ-V18</td>
+<td>自動</td>
+<td>60秒の録音で、見込みの3倍と10分の差を超える時間がかかった①と、見込みどおりの②③で一括実行を行う。そのあと、①を飛ばして③だけをやり直す。見込みのない工程、倍数は超えるが差が小さい工程、60分の録音の50分から続けて100分かかった①の時間も渡す。テキストだけの会議を、見込みの設定が範囲の外のまま処理する</td>
+<td>1回目は①だけが、かかった時間と見込みを添えて出る。2回目は、飛ばした①は出ない。見込みのない工程と差が小さい工程は出ない。続きからの①は、残り10分の見込みと比べて出る。テキストだけの会議は止まらない</td>
+</tr>
+<tr>
 <td>T-V11</td>
 <td>REQ-V02</td>
 <td>人</td>
@@ -8012,10 +8120,31 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>「①〜④」と①〜③だけで、工程の途中のエラーと、工程を始める前のエラー（設定・会議情報）で止める。参加人数を付けて始めたものも試す。自動の再開が、工程を始める前に止まる場合も試す。③で止めてから話者分離の設定を変えて、再処理の引数で続ける。名前が「-」で始まる録音を止めて、2回続けて再処理する</td>
 <td>どの記録にも、元のファイルと参加人数の引数と、続けて④を行うかが残る。自動の再開で止まっても、記録から求める元の始め方は、頼まれたときのもののまま。設定を変えて続けても、同じ名前の記録と結果に続く。「-」で始まる名前でも、引数の誤りにならずに続く。直さずに再処理すると、同じ理由でまた止まる。話者分離をするのに出力の名前が録音と違うときは U204 で止まる</td>
 </tr>
+<tr>
+<td>T-R31</td>
+<td>REQ-R23</td>
+<td>自動</td>
+<td>メールを送る所を偽物に置き換え、ユーザーと管理者の宛先を登録する。録音の名前・場所の入った文のエラー（U・S・A・R）で一括実行と④を止める。①〜③だけ・④・①〜④を終わらせる。終わりの知らせを「送らない」にする。宛先を空欄にする</td>
+<td>U はユーザー、S は管理者へ1通だけ。A・R は送らない。終わりの知らせは、①〜③だけと④の終わりに1通ずつで、①〜④の途中では送らない。「送らない」・空欄なら0通。どのメールにも、録音の名前・場所・エラーの細かい文が入らず、コード・案内・対応する人・再開のしかたがある</td>
+</tr>
+<tr>
+<td>T-R32</td>
+<td>REQ-R24・V08</td>
+<td>自動</td>
+<td>Gmail のサーバーを偽物に置き換えて送る。<code>.env</code>（BOM 付き・引用符付き・空白入りの合言葉）と環境変数から読む。合言葉がない・違う・つながらない・宛先が断られるときも送る。設定が読めないときも試す</td>
+<td>465 番で暗号化してつなぎ、PC の名前を伝えず、決めた秒数で待つ。失敗しても例外が出ず、理由が <code>logs/notice_mail.log</code> に残る。どの理由にも合言葉・アドレスが入らない。設定の選べる値と、コードの送り方の一覧が合う。自動テストの印があれば送らない</td>
+</tr>
+<tr>
+<td>T-R33</td>
+<td>REQ-R20</td>
+<td>自動</td>
+<td>①〜④の入口で、一括実行が U・S のエラーで止まる</td>
+<td>窓は一括実行の1回だけで、入口は出さない。終了コードは失敗のまま</td>
+</tr>
 </tbody>
 </table>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46〜T-U51・T-U53・T-U55・T-U56〜T-U61・T-U64・T-U65・T-U75）、<code>tests/test_word_templates.py</code>（T-U73・T-U74）。REQ-U11 と、REQ-U13 のポップアップとメールの送信は未実装のため、できたときにテスト項目を足す。REQ-U09・U10（候補の確定の共通の部品と論理削除）は 17章の T-G01〜T-G11 で確かめる。設定を変えるテストは、一時フォルダに写した <code>setting.xlsx</code> を使い、リポジトリの <code>setting/setting.xlsx</code> は変えない。</p>
+<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46〜T-U51・T-U53・T-U55・T-U56〜T-U61・T-U64・T-U65・T-U67・T-U68・T-U70・T-U72・T-U75）、<code>tests/test_word_templates.py</code>（T-U73・T-U74）。REQ-U09・U10（候補の確定の共通の部品と論理削除）は 17章の T-G01〜T-G11 で確かめる。設定を変えるテストは、一時フォルダに写した <code>setting.xlsx</code> を使い、リポジトリの <code>setting/setting.xlsx</code> は変えない。</p>
 <table>
 <thead>
 <tr>
@@ -8088,7 +8217,7 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>REQ-U08</td>
 <td>Agent</td>
 <td><code>src/app.py</code>・<code>src/app_screens.py</code> と、画面から呼ぶ <code>setting.save</code>・<code>archive.new_body</code>・<code>archive.move</code>・<code>new_meeting</code>・<code>minutes_check</code>・<code>word_templates</code> を読む</td>
-<td>外の宛先に送る処理がない（④で起動する Claude Code が文字を Claude に送るのは除く。そのとき録音のファイルを渡さず、許す操作がファイルの読み書きと <code>.venv</code> の Python だけ）。ファイルを書くのは、設定の保存（<code>setting/setting.xlsx</code> と <code>setting/old/</code>）、保管場所の中身（会議体・会議の移動・台帳）、<code>input/</code> の録音・テキストと会議情報、<code>logs/</code> の一括実行と④のログ、<code>transcripts/&lt;名前&gt;/</code> の④の実行の記録、<code>output_MeetingMinutes/&lt;名前&gt;/</code> の叩きの保存（前の叩きは <code>evidence_log/old/</code>）と Word の出し直し、<code>private/templates/</code>（テンプレート）、17章の T-G10 の場所（用語集・<code>private/</code>・<code>private/voices/</code>）だけ</td>
+<td>外の宛先に送る処理が、REQ-R23 のお知らせのメール（録音の名前などを入れない）のほかにない（④で起動する Claude Code が文字を Claude に送るのは除く。そのとき録音のファイルを渡さず、許す操作がファイルの読み書きと <code>.venv</code> の Python だけ）。ファイルを書くのは、設定の保存（<code>setting/setting.xlsx</code> と <code>setting/old/</code>）、保管場所の中身（会議体・会議の移動・台帳）、<code>input/</code> の録音・テキストと会議情報、<code>logs/</code> の一括実行と④のログ、<code>transcripts/&lt;名前&gt;/</code> の④の実行の記録、<code>output_MeetingMinutes/&lt;名前&gt;/</code> の叩きの保存（前の叩きは <code>evidence_log/old/</code>）と Word の出し直し、<code>private/templates/</code>（テンプレート）、17章の T-G10 の場所（用語集・<code>private/</code>・<code>private/voices/</code>）だけ</td>
 </tr>
 <tr>
 <td>T-U10</td>
@@ -8488,6 +8617,48 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>人</td>
 <td>記録者が自分の PC で、メニュー・一覧・保存のボタンをひととおり押す</td>
 <td>押した瞬間に反応があり、選んだ後・保存した後にスクロールし直さなくてよい</td>
+</tr>
+<tr>
+<td>T-U67</td>
+<td>REQ-U11・U01</td>
+<td>自動</td>
+<td>議事録の確認で会議を開き、打っている途中の文を下書きに送る。合言葉・会議の名前・叩きの印が違うものも送る。開き直す、叩きを保存する、保存の後に遅れて届いた文を送る、下書きをやめる、叩きの方が新しい下書きがあるときに開く・打つ、2つの画面で同じ会議を開いて打つ、下書きのファイルを書けないときに送る・保存する</td>
+<td>下書きだけが変わり、叩きと Word は変わらない。違うものは断って何も書かない。開き直すと、断り書きと一緒に下書きが出る。保存すると下書きはなくなり、遅れて届いた文は残さない。やめた下書きと古い下書きは <code>evidence_log/old/</code> に残り、欄には出ない。後から打った画面は断られ、先の画面の下書きは残る。書けないときは、やり直せる断り方（503）をし、叩きの保存は止まらない</td>
+</tr>
+<tr>
+<td>T-U68</td>
+<td>REQ-U11・U02</td>
+<td>自動</td>
+<td>叩きを1回保存した会議で、前の版の一覧・違い・「この版に戻す」を使う。一覧にない名前・フォルダの外を指す名前も送る。点検の結果とほかの会議の md を <code>old/</code> に置く。コマンドの <code>versions</code>・<code>restore</code> も使う</td>
+<td>一覧には、その会議の叩きの版だけが出る。違う行が、今の叩きだけ・この版だけに分かれて出る（記号は崩れない）。戻すと叩きがその版の文になり、戻す前の叩きも残り、Word は変わらない。一覧にない名前では何も変わらない。コマンドでも同じ</td>
+</tr>
+<tr>
+<td>T-U69</td>
+<td>REQ-U11</td>
+<td>Agent</td>
+<td>仮のデータで画面のサーバーを起動し、ブラウザで叩きを直す欄に打つ。1秒ほど待つ、開き直す、続けて打ってすぐ「叩きを保存」を押す、前の版に戻す、打った直後に別の画面へ移る</td>
+<td>打つと保存の時刻が出る。開き直しても打った文が出る。保存では確かめの窓が出ず、最後に打った文まで叩きに入る。打った直後に移ろうとすると確かめの窓が出る。画面のエラーが出ない</td>
+</tr>
+<tr>
+<td>T-U70</td>
+<td>REQ-U39・U01・U07</td>
+<td>自動</td>
+<td>U・S・A で止まった録音、止まった（R101）録音、エラーのあと順番待ちになった録音を置き、ユーザーと管理者の役割で、エラーを返す所を開く。合言葉なし・違う合言葉でも開く。各画面を開く</td>
+<td>ユーザーには U だけ、管理者には S だけが、録音の名前・理由とコード・再開のしかた付きで返る。順番待ちは出ない。合言葉が違えば 404。どの画面にもお知らせの枠がある。ファイルは変わらない</td>
+</tr>
+<tr>
+<td>T-U71</td>
+<td>REQ-U39・U13</td>
+<td>Agent</td>
+<td>仮のデータで画面のサーバーを起動し、ブラウザで開く。閉じる・別の画面へ移る・新しいエラーの記録を足す・再処理の状態にする。名前に HTML の記号を入れる</td>
+<td>開いたときに出る。閉じると、別の画面でも出ない。新しいエラーは画面を開き直さなくても出る。録音の名前は文字のまま出る。役割を切り替えると、その役割のものだけが出る</td>
+</tr>
+<tr>
+<td>T-U72</td>
+<td>REQ-U40・U18</td>
+<td>自動</td>
+<td>通知先の2つの画面で、合言葉のない・ある状態で開き、テスト送信を押す（宛先なし・送れる・送れない）</td>
+<td>用意のしかたと、登録済みかが出る。合言葉は画面に出ない。宛先がない・送れないときは「送れませんでした」と理由（S501）、送れたときは、その画面の宛先だけに1通送り、結果が残る。設定の Excel は変わらない</td>
 </tr>
 <tr>
 <td>T-U73</td>
@@ -10789,7 +10960,7 @@ MeetingMinutesFiles/&lt;会議体&gt;/&lt;会議&gt;/ ＋ 決定台帳（決定�
 <td>処理の再開とエラーコード</td>
 <td>要件定義書 9章</td>
 <td><a href="#spec-処理の再開とエラーコード">処理の再開とエラーコード</a></td>
-<td><code>src/run_status.py</code>、<code>src/resume.py</code>、<code>src/errors.py</code></td>
+<td><code>src/run_status.py</code>、<code>src/resume.py</code>、<code>src/errors.py</code>、<code>src/notice_mail.py</code></td>
 </tr>
 <tr>
 <td>処理の設定</td>
@@ -10813,7 +10984,7 @@ MeetingMinutesFiles/&lt;会議体&gt;/&lt;会議&gt;/ ＋ 決定台帳（決定�
 <td>統合アプリケーション</td>
 <td>要件定義書 10章</td>
 <td><a href="#spec-統合アプリケーション">統合アプリケーション</a></td>
-<td><code>src/app.py</code>、<code>src/app_screens.py</code>、<code>src/new_meeting.py</code>、<code>src/run_queue.py</code>、<code>src/forecast.py</code>、<code>src/minutes_check.py</code>、<code>src/records.py</code></td>
+<td><code>src/app.py</code>、<code>src/app_screens.py</code>、<code>src/new_meeting.py</code>、<code>src/run_queue.py</code>、<code>src/forecast.py</code>、<code>src/alerts.py</code>、<code>src/minutes_check.py</code>、<code>src/records.py</code></td>
 </tr>
 <tr>
 <td>公開用コピーへの書き出しと検査</td>

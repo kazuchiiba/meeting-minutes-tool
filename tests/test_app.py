@@ -1,4 +1,4 @@
-"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46〜T-U51・T-U53・T-U55・T-U56〜T-U61・T-U64・T-U65・T-U75）。"""
+"""統合アプリケーションの画面のテスト（GitHub Issue #71。テスト指示書 10章 T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46〜T-U51・T-U53・T-U55・T-U56〜T-U61・T-U64・T-U65・T-U67・T-U68・T-U70・T-U72・T-U75）。"""
 
 import html
 import json
@@ -26,6 +26,7 @@ import forecast
 import meeting_info
 import minutes_check
 import new_meeting
+import notice_mail
 import patterns
 import records
 import run_pipeline
@@ -460,7 +461,7 @@ def test_T_U18_notice_screens_save_only_their_own_address(setting_copy, tmp_path
     try:
         token = url.partition("t=")[2]
         code, page = get(f"{url}&r={USER}&p=user_notice")
-        assert code == 200 and "name=mail" in page and "メールは送りません" in page
+        assert code == 200 and "name=mail" in page and "議事録の中身は入れません" in page
         code, page = post(url, {"t": token, "r": USER, "p": "user_notice", "mail": "a@example.com, b@example.com"})
         assert code == 200 and "保存しました" in page
         values = setting.load(setting_copy)
@@ -477,6 +478,63 @@ def test_T_U18_notice_screens_save_only_their_own_address(setting_copy, tmp_path
                      {"t": token, "r": USER, "p": "home", "mail": "x@example.com"}):
             assert post(url, form)[0] == 404
         assert snapshot(setting_copy.parent) == before
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_T_U70_alerts_only_for_the_role(tmp_path):
+    t, dead = tmp_path / "transcripts", "2026-12-14T10:00:00"
+    for name, code, who in ((ODD, "U202", "ユーザー"), ("b録音", "S302", "システム管理者"), ("c録音", "A101", None), ("d録音", "S301", "システム管理者")):
+        error = {"code": code, "message": f"{code}の理由", **({"notify": who} if who else {})}
+        write_json(t / name / f"{name}.status.json", {"runs": [run([step("① 文字起こし", "失敗", **error)], error=error)]})
+    write_json(t / "e録音" / "e録音.status.json", {"runs": [run([step("① 文字起こし", "処理中")], end=None)]})  # R101
+    write_json(t / "f録音" / "f録音.status.json", {"runs": [run([step("① 文字起こし", "処理中")], end=None)]})  # 一括実行が止まったあとに、工程が U101 で失敗
+    write_json(t / "f録音" / "f録音.step.json", {"end": dead, "code": "U101", "message": "ない", "notify": "ユーザー"})
+    write_json(t / run_status.QUEUE_FILE, {"items": [{"path": "input/d録音.m4a", "model": "", "only4": False, "added": dead}]})
+    server, url = app.make_server(app.Places(archive=tmp_path / "なし", transcripts=t, minutes=tmp_path / "なし"))
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+    try:
+        before, at = snapshot(tmp_path), url.replace("/?", "/alerts?")
+        for role, name, code, again in ((USER, ODD, "U202", "直してから再開"), (ADMIN, "b録音", "S302", "直してから再開")):
+            item, *others = json.loads(get(f"{at}&r={role}")[1])
+            assert [i["録音"] for i in others] == (["f録音"] if role == USER else [])
+            assert item == {"id": f"{name} 2026-12-14T09:00:00", "録音": name, "理由": f"{code}の理由（{code}）", "再開のしかた": again}
+        assert get(f"{at}&r=x")[1] == get(f"{at}&r={USER}")[1]  # 知らない役割は、画面と同じくユーザーとして扱う
+        base = at.partition("?")[0]
+        assert get(base)[0] == 404 and get(base + "?t=wrong&r=user")[0] == 404
+        for s in SCREENS:
+            page = get(f"{url}&r={s['役割']}&p={s['id']}")[1]
+            assert page.count("<dialog id=alerts") == 1 and f"&amp;r={s['役割']}'" in page and f"{app.ALERT_TO[s['役割']]}が直すエラー" in page
+        assert snapshot(tmp_path) == before
+        broken = tmp_path / "broken.xlsx"
+        broken.write_bytes(b"PK")
+        assert app.alert_every(app.Places(setting=broken)) == 30  # 設定の Excel が壊れていても、画面は開ける
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_T_U72_notice_screen_explains_and_sends_a_test(setting_copy, tmp_path, monkeypatch):
+    word, sent = "secret-word-in-this-pc", []
+    monkeypatch.setattr(setting, "ROOT", tmp_path)
+    for key in notice_mail.GMAIL_KEYS:
+        monkeypatch.delenv(key, raising=False)
+    server, url = app.make_server(app.Places(archive=tmp_path / "なし", setting=setting_copy, logs=tmp_path / "logs"))
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+    try:
+        form = {"t": url.partition("t=")[2], "r": ADMIN, "p": "admin_notice"}
+        test = form | {"op": "test"}
+        page = post(url, test)[1]
+        assert "まだ登録されていません" in page and "GMAIL_APP_PASSWORD" in page and "送れませんでした：宛先がありません" in page and "（S501）" in page
+        post(url, form | {"mail": "admin@example.com"})
+        before = setting_copy.read_bytes()
+        assert "送れませんでした：送る側の Gmail が登録されていません" in post(url, test)[1]
+        (tmp_path / ".env").write_text(f"GMAIL_ADDRESS=a\nGMAIL_APP_PASSWORD={word}\n", encoding="utf-8")
+        monkeypatch.setitem(notice_mail.SENDERS, "Gmail", lambda m, timeout: sent.append(m["To"]))
+        page = post(url, test)[1]
+        assert "テストのメールを送りました" in page and sent == ["admin@example.com"] and word not in page
+        assert "登録されています" in page and "最後に送った結果" in page and setting_copy.read_bytes() == before
     finally:
         server.shutdown()
         server.server_close()
@@ -883,6 +941,108 @@ def test_T_U33_minutes_check_saves_draft_and_keeps_old(drafted):
     assert [p.read_text(encoding="utf-8") for p in (folder / "evidence_log" / "old").iterdir()] == [DRAFT]
     before = snapshot(folder)
     assert "（U101）" in post(url, base | {"text": "  "})[1] and snapshot(folder) == before
+
+
+def test_T_U67_typed_text_is_kept_apart_from_the_draft(drafted, monkeypatch):
+    url, token, places, folder = drafted
+    name, evidence = "20261210_定例", folder / "evidence_log"
+    page_url, typed = f"{url}&p=minutes&m={urllib.parse.quote(name)}", minutes_check.typed_of(folder)
+    def opened() -> str:
+        return re.search(r"data-stamp=(\w+)", get(page_url)[1])[1]
+
+    stamp = opened()
+    before = snapshot(folder)
+
+    def send(text: str, **changes) -> tuple[int, str]:
+        nonlocal stamp
+        data = urllib.parse.urlencode({"t": token, "m": name, "stamp": stamp, "text": text} | changes).encode()
+        try:
+            with urllib.request.urlopen(url.partition("?")[0] + "draft", data=data) as r:
+                answer = json.loads(r.read())
+                stamp = answer["stamp"]
+                return r.status, answer["message"]
+        except urllib.error.HTTPError as e:
+            return e.code, e.read().decode()
+
+    assert send("x", t="wrong")[0] == 404 and send("x", m="../minutes")[0] == 409
+    assert send("x", stamp="古い印")[0] == 409 and snapshot(folder) == before
+    code, message = send(DRAFT + "- 途中\r\n")
+    assert code == 200 and message.startswith("下書きを自動で保存しました")
+    assert typed.read_text(encoding="utf-8") == DRAFT + "- 途中\n"
+    typed_only = {k: v for k, v in snapshot(folder).items() if not str(k).endswith(typed.name)}
+    assert typed_only == before  # 叩きと Word は変わらない
+    page = get(page_url)[1]
+    assert "まだ叩きに保存していない下書き" in page and "- 途中\n</textarea>" in page
+    assert "<div class=mline>- 途中</div>" not in page  # 根拠の欄は、保存した叩きのまま
+    base = {"t": token, "r": USER, "p": "minutes", "m": name, "k": "m"}
+    page = post(url, base | {"op": "save", "text": DRAFT + "- 途中\n"})[1]
+    assert not typed.exists() and "保存していない下書き" not in page
+    assert send(DRAFT + "- 遅れて届いた文")[0] == 409 and not typed.exists()
+    stamp = opened()
+    send("やめる文")
+    page = post(url, base | {"op": "discard"})[1]
+    assert "下書きをやめました" in page and "やめる文</textarea>" not in page and not typed.exists()
+    assert [p.read_text(encoding="utf-8") for p in (evidence / "old").glob("*.txt")] == ["やめる文"]
+    assert send("遅れて届いた文")[0] == 409 and not typed.exists()
+    stamp = opened()
+    send("古くなる下書き")
+    draft = evidence / f"{name}_議事録.md"
+    os.utime(typed, (1, 1))  # ④の作り直しで、叩きの方が新しくなった
+    page = get(page_url)[1]
+    assert "保存していない下書き" not in page and "古くなる下書き</textarea>" not in page and f">{typed.name}</a>" in page
+    stamp = opened()
+    send("新しい下書き")
+    assert typed.read_text(encoding="utf-8") == "新しい下書き" and draft.read_text(encoding="utf-8") == DRAFT + "- 途中\n"
+    assert "古くなる下書き" in [p.read_text(encoding="utf-8") for p in (evidence / "old").iterdir()]
+    other = stamp  # 2つ目の画面を、同じ時に開いた
+    send("先の画面で続けた文")
+    assert send("後の画面の文", stamp=other)[0] == 409 and typed.read_text(encoding="utf-8") == "先の画面で続けた文"
+
+    def locked(*_):
+        raise PermissionError("使用中")
+
+    with monkeypatch.context() as m:
+        m.setattr(minutes_check, "replace_text", locked)
+        assert send("書けない")[0] == 503
+    with monkeypatch.context() as m:
+        m.setattr(minutes_check, "patiently", locked)
+        assert "（U305）" in post(url, base | {"op": "discard"})[1]
+        assert "叩きを保存しました" in post(url, base | {"op": "save", "text": "保存する文"})[1]
+    assert draft.read_text(encoding="utf-8") == "保存する文"
+
+
+def test_T_U68_earlier_versions_can_be_compared_and_restored(drafted, monkeypatch, capsys):
+    url, token, places, folder = drafted
+    name, old = "20261210_定例", folder / "evidence_log" / "old"
+    draft, first = folder / "evidence_log" / f"{name}_議事録.md", f"{name}_議事録.md"
+    base = {"t": token, "r": USER, "p": "minutes", "m": name, "k": "m"}
+    page_url = f"{url}&p=minutes&m={urllib.parse.quote(name)}"
+    assert "前の版はまだありません" in get(page_url)[1]
+    post(url, base | {"op": "save", "text": DRAFT.replace("雑談の行", "<b>直した行")})
+    (old / f"{name}_議事録.check.md").write_text("点検の結果", encoding="utf-8")
+    (old / "ほかの会議_議事録.md").write_text("ほか", encoding="utf-8")
+    assert [v["版"] for v in minutes_check.versions(folder)] == [first]
+    page = get(f"{page_url}&v={urllib.parse.quote(first)}")[1]
+    assert "- - &lt;b&gt;直した行</div>" in page and "+ - 雑談の行</div>" in page and "この版に戻す" in page
+    before = snapshot(folder)
+    for bad in ("ほかの会議_議事録.md", f"../{first}", ""):
+        assert "（U101）" in post(url, base | {"op": "restore", "v": bad})[1]
+        assert "この版に戻す" not in get(f"{page_url}&v={urllib.parse.quote(bad)}")[1]
+    assert snapshot(folder) == before
+    word = (folder / f"{name}_議事録.docx").read_bytes()
+    page = post(url, base | {"op": "restore", "v": first, "k": "m,v"})[1]
+    assert "前の版に戻しました" in page and "今の叩きと同じです" in page
+    assert draft.read_text(encoding="utf-8") == DRAFT and (folder / f"{name}_議事録.docx").read_bytes() == word
+    texts = {p.name: p.read_text(encoding="utf-8") for p in old.iterdir()}
+    assert texts[first] == DRAFT and DRAFT.replace("雑談の行", "<b>直した行") in texts.values()  # 戻す前の叩きも残る
+    second = next(v["版"] for v in minutes_check.versions(folder) if v["版"] != first)
+    monkeypatch.setattr(minutes_check, "MINUTES", places.minutes)
+    monkeypatch.setattr(sys, "argv", ["minutes_check.py", "versions", name])
+    minutes_check.main()
+    assert {line.split("\t")[0] for line in capsys.readouterr().out.splitlines()} == {first, second}
+    monkeypatch.setattr(sys, "argv", ["minutes_check.py", "restore", name, second])
+    minutes_check.main()
+    assert "<b>直した行" in draft.read_text(encoding="utf-8")
 
 
 def test_T_U34_minutes_check_remakes_and_opens_word(drafted, monkeypatch):
@@ -1395,7 +1555,7 @@ def test_T_U61_setting_is_opened_only_when_changed(setting_copy, inbox, ready, m
         opened.clear()
         for _ in range(2):
             app.render(places, "tok", role, screen, query=query)
-        assert len(opened) == 1, screen
+        assert opened and len(opened) == len(set(opened)), screen  # どの Excel も1回だけ（画面の写しと、既定の設定は別のファイル）
     setting.save({"coverage_threshold": "0.61"}, setting_copy)
     assert setting.load(setting_copy)["coverage_threshold"] == 0.61
     wb = load_workbook(setting_copy)  # 別のプログラムで書き換える

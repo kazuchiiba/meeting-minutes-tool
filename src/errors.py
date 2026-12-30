@@ -41,6 +41,7 @@ CODES = {
     "S301": ("メモリが足りず、処理が止まった", "メモリが足りずに止まりました。ほかの重い処理が終わってから、続きから再開してください", AS_IS),
     "S302": ("ディスクの空きが足りない", "保存先の空きが足りません。空きを作るか、管理者に連絡してください", FIX),
     "S401": ("保管場所がクラウドと同期中で、移せない", "保管場所の同期を止めてから、もう一度実行してください", FIX),
+    "S501": ("お知らせのメールを送れない", "お知らせのメールを送れませんでした。通知先の画面で送り方を確かめてください", FIX),
     "A101": ("工程が想定していない理由で失敗した", "想定外の理由で止まりました。記録を AI に渡して調べます", FIX),
     "A102": ("前の工程の出力がない・壊れている", "前の工程の結果が読めません。前の工程からやり直してください", BACK),
     "A201": ("移したあとのファイルの数が合わない", "移したファイルの数が合いません。記録を AI に渡して調べます", FIX),
@@ -52,7 +53,7 @@ CODES = {
 STEP_FILE = "MINUTES_STEP_FILE"  # 一括実行が工程に渡す環境変数。工程が、動いていることと止まった理由を書くファイル
 
 
-NO_POPUP = "MINUTES_NO_POPUP"  # お知らせの窓を出さない環境変数（自動テスト用）
+NO_POPUP = "MINUTES_NO_POPUP"  # お知らせの窓もメールも出さない環境変数（自動テスト用）
 PEOPLE = {"U": "ユーザー", "S": "システム管理者"}  # 直す人。A は AI、R は自動で再開するので、知らせる人はいない（REQ-R19）
 
 
@@ -64,8 +65,9 @@ def failure(code: str, message: str) -> dict:
 class ToolError(SystemExit):
     """コード付きのエラー。受け取らなければ「文（コード）」を表示して、終了コード 1 で止まる。"""
 
-    def __init__(self, code: str, message: str | None = None):
-        self.error_code, self.message = code, message or CODES[code][1]
+    def __init__(self, code: str, message: str | None = None, told: bool = False):
+        """told：もう窓で知らせたエラーを、呼んだ側が止まるために投げ直すとき。"""
+        self.error_code, self.message, self.told = code, message or CODES[code][1], told
         super().__init__(f"{self.message}（{code}）")
 
 
@@ -184,7 +186,7 @@ def step_main(main) -> None:
         error = as_tool_error(e)
         code = error.error_code
         report(name, {**note, "end": now(), **failure(code, error.message), "detail": f"{type(e).__name__}: {e}"})
-        if not name:
+        if not name and not error.told:
             popup(error)
         if error is e or code == "A101":  # 想定外のときは、調べるための詳しい表示を残す
             raise
