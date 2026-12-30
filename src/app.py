@@ -17,8 +17,9 @@ import json
 import re
 import secrets
 import shutil
+import tempfile
 import webbrowser
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from html import escape as esc
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from itertools import groupby
@@ -133,12 +134,14 @@ class View:
     notice: str = ""
     error: str = ""
     query: dict = field(default_factory=dict)  # URL の t・r・p 以外の値（絞り込みなど）
+    keep: dict = field(default_factory=dict)  # この画面のリンクとフォームの先にも残す値（絞り込みなど）
 
     def form(self, body: str, button: str = "保存", method: str = "post", op: str = "", anchor: str = "", **keep: str) -> str:
         """合言葉・役割・画面の ID を入れたフォーム。op は、1つの画面に保存のフォームが複数あるときの見分け。keep は送り返す値。
 
         保存のフォームは id を持ち、保存した後はそこに戻る（REQ-U36）。anchor は、id を op と別にするとき。
         """
+        keep = {**self.keep, **keep}
         fields = [("t", self.token), ("r", self.role), ("p", self.screen_id)] + ([("op", op)] if op else []) + list(keep.items())
         fields += [("k", ",".join(keep))] if keep else []  # 保存の後の画面にも残す値の名前
         place = anchor or f"form-{op or 'save'}" if method == "post" else ""
@@ -148,7 +151,7 @@ class View:
 
     def href(self, **extra) -> str:
         """この画面へのリンク（extra は絞り込みなどの値）。"""
-        return "?" + urlencode({"t": self.token, "r": self.role, "p": self.screen_id, **extra})
+        return "?" + urlencode({"t": self.token, "r": self.role, "p": self.screen_id, **self.keep, **extra})
 
     def pick(self, **extra) -> str:
         """一覧の行を選ぶリンク。選んだ中身（id=picked）の位置まで進めた状態で開く（REQ-U36）。"""
@@ -171,6 +174,7 @@ main{flex:1;padding:28px 36px;max-width:1180px}header{margin-bottom:20px}header 
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
 .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
 .card .n{font-size:26px;font-weight:700}.card .l{font-size:12px;color:var(--sub)}
+a.card{color:inherit;text-decoration:none}a.card:hover{border-color:var(--accent)}a.card[aria-current]{border-color:var(--accent);background:#dbeafe;box-shadow:inset 0 0 0 1px var(--accent)}
 .panel{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(16,24,40,.04)}
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line)}
 th{background:#f9fafb;color:var(--sub);font-size:12px;font-weight:600}tr:last-child td{border-bottom:0}tbody tr:hover{background:#f8fbff}
@@ -215,9 +219,15 @@ def cell(r: dict, c: str) -> str:
     return ("あり" if r[c] else "なし") if c == "議事録" else r[c]
 
 
-def cards(items: list[tuple[str, int]]) -> str:
-    return "<div class=cards>" + "".join(
-        f"<div class=card><div class=n>{esc(str(n))}</div><div class=l>{esc(label)}</div></div>" for label, n in items) + "</div>"
+def cards(items: list[tuple]) -> str:
+    """件数のカード。(見せる文字, 件数) か、押せるカードなら (見せる文字, 件数, リンク, 今押しているか) の並び（REQ-G13）。"""
+    def card(label: str, n: int, href: str = "", on: bool = False) -> str:
+        body = f"<div class=n>{esc(str(n))}</div><div class=l>{esc(label)}</div>"
+        if not href:
+            return f"<div class=card>{body}</div>"
+        return f"<a class=card href='{esc(href)}'{' aria-current=true' if on else ''}>{body}</a>"
+
+    return "<div class=cards>" + "".join(card(*item) for item in items) + "</div>"
 
 
 def table(rows: list[dict], columns: list[str], show=None) -> str:
@@ -780,34 +790,93 @@ TERM_FIELDS = ("正式表記", "意味", "誤変換例", "説明")
 PERSON_FIELDS = ("氏名", "所属", "役割")
 
 
+REVISED_FIELDS = ("正式表記", "誤変換例", "意味")
+REVISED_JS = """<script>
+document.getElementById('rev').onchange=async e=>{const f=e.target.files[0],m=document.getElementById('revmsg');if(!f)return;
+m.textContent='比べています…';const r=await fetch('revised?'+new URLSearchParams({t:TOKEN,m:document.querySelector('[name=revm]').value,name:f.name}),{method:'POST',body:f});
+m.textContent=await r.text()+' ';e.target.value='';if(r.ok){const a=document.createElement('a');a.href=NEXT;a.textContent='候補を見る';m.append(a)}}</script>"""
+
+
+def revised_box(view: View, waiting: list[dict], meetings: list[str]) -> str:
+    """見直した議事録から出た候補（REQ-G14・G17）。Word を置く欄と、1件ずつ OK か不要を押す欄。
+
+    候補ごとに別のフォームにするので、欄で Enter を押しても、その候補の OK になる。
+    """
+    upload = empty("比べられる下書きがまだありません。")
+    if meetings:
+        upload = ("<div class='panel pad'><label>会議 " + select("revm", [(m, m) for m in meetings]) + "</label> <input type=file id=rev accept='.docx'>"
+                  "<p class=lead style='margin:6px 0 0'>記録者が見直した議事録（Word）を置くと、AI の下書きと比べて、直した語を下の候補に出します。"
+                  "Word は比べるためだけに読み、残しません。確定版を保管したときも、同じ候補が出ます。</p><p id=revmsg role=status></p></div>"
+                  + REVISED_JS.replace("TOKEN", json.dumps(view.token)).replace("NEXT", json.dumps(view.href() + "#revised")))
+
+    def card(g: dict) -> str:
+        heard, official = g["文字起こしでの表記"], g["推定した表記"]
+        new = glossary.norm(heard) == glossary.norm(official)
+        values = {"正式表記": official, "誤変換例": "" if new else heard}
+        hidden = f"<input type=hidden name=c value='{esc(g['ID'])}'>"
+        title = f"新しい語：{official}" if new else f"{heard} → {official}"
+        fields = entry_fields(REVISED_FIELDS, values, "確定する人",
+                              f"<label>登録先<br>{select('sheet', [(s, s) for s in glossary.SHEETS], g['登録先'])}</label>")
+        return (f"<div class='panel pad' style='margin-bottom:10px'><b>{esc(title)}</b> <span class=st>見直した議事録から</span>"
+                f"<div class=lead style='margin:2px 0 6px'>登録先：{esc(g['登録先'])}　誤変換例：{esc(values['誤変換例'] or 'なし')}"
+                f"<br>{esc(g['議事録の該当箇所'])}<br>出た会議（{esc(g['出た会議の数'])}）：{esc(g['出た会議'])}</div>"
+                "<div style='display:flex;flex-wrap:wrap;gap:0 12px;align-items:end'>"
+                + view.form(f"{hidden}<details><summary class=lead style='margin:0'>直してから OK にする</summary>{fields}</details>", "OK", op="revised", anchor=f"revised-{g['ID'].lower()}")
+                + view.form(hidden, "不要", op="unneeded", anchor=f"unneeded-{g['ID'].lower()}") + "</div></div>")
+
+    return ("<h2 id=revised>見直した議事録から出た候補</h2>" + upload
+            + ("<p class=lead style='margin:10px 0'>合っていれば OK を押すだけで、用語集に入ります。違うところは直してから OK を押してください。押すまで用語集は変わりません。</p>"
+               + "".join(card(g) for g in waiting) if waiting else empty("見直した議事録から出た候補はありません。")))
+
+
 def glossary_page(places: Places, view: View) -> str:
-    """用語集（REQ-G04・G05）。追加の候補の確定、用語・人名の一覧、直す・消す（使わない）・戻す・足す、変更の履歴。"""
+    """用語集（REQ-G04・G05・G13・G17）。見直した議事録から出た候補と追加の候補の確定、用語・人名の一覧、直す・消す（使わない）・戻す・足す、変更の履歴。
+
+    上の件数を押すと（f=<件数の種類>）、その件数の行だけを出す。件数と出る行は、同じ groups から作る。
+    """
     if not places.glossary.exists():
         return view.message() + empty(f"用語集（{places.glossary.name}）がありません。配布された用語集を置いてください。")
-    rows, waiting = glossary.entries(places.glossary), glossary.pending(places.glossary)
+    rows = glossary.entries(places.glossary)
     used = [r for r in rows if r["状態"] != glossary.UNUSED]
-    page = view.message() + cards([*((f"使っている{s}", sum(r["シート"] == s for r in used)) for s in glossary.SHEETS),
-                                   ("使わない語", len(rows) - len(used)), ("未確認の候補", len(waiting))])
+    groups = {**{s: (f"使っている{s}", [r for r in used if r["シート"] == s]) for s in glossary.SHEETS},
+              glossary.UNUSED: ("使わない語", [r for r in rows if r["状態"] == glossary.UNUSED]),
+              glossary.CANDIDATE_SHEET: ("未確認の候補", glossary.pending(places.glossary))}  # f の値 → (件数の名前, その行)
+    shown = f if (f := view.query.get("f", "")) in groups else ""
+    label, listed = groups.get(shown, ("", used))
+    page = view.message() + cards([(name, len(group), view.href(**({} if f == shown else {"f": f})), f == shown)
+                                   for f, (name, group) in groups.items()])
+    page += (f"<p class=lead>「{esc(label)}」の {len(listed)} 件だけを出しています。<a href='{esc(view.href())}'>全部を出す</a></p>" if shown
+             else "<p class=lead>件数を押すと、その分だけを出します。</p>")
+    view = replace(view, keep={"f": shown} if shown else {})  # ここから下のリンクとフォームは、絞り込みを残す
+    if shown in ("", glossary.CANDIDATE_SHEET):
+        waiting = groups[glossary.CANDIDATE_SHEET][1]
+        page += revised_box(view, [g for g in waiting if g["種類"] == glossary.REVISED], [r["名前"] for r in drafts(places.minutes)])
+        page += candidate_box(view, waiting)
+    if shown != glossary.CANDIDATE_SHEET:
+        listed = [{**r, "_key": glossary.key_of(r), "操作": ""} for r in listed]
+        page += "<h2>用語・人名の一覧</h2>" + (table(listed, [*glossary.ENTRY_COLUMNS, "操作"], edit_link(view)) if listed
+                                       else empty(f"{label or '語'}はありません。"))
+        if picked := next((r for r in rows if glossary.key_of(r) == view.query.get("e")), None):
+            page += "<div id=picked></div>" + entry_forms(view, f"{picked['シート']} の {picked['正式表記']}", glossary.key_of(picked), TERM_FIELDS, picked,
+                                picked["状態"] != glossary.UNUSED,
+                                "使わないにすると、議事録の作成・誤変換の補正・Whisper に渡す語で使わなくなります。行は残り、戻せます。")
+    if not shown:
+        page += "<h2>語を足す</h2>" + view.form(entry_fields(
+            TERM_FIELDS, who="足す人", extra=f"<label>シート<br>{select('sheet', [(s, s) for s in glossary.SHEETS])}</label>"), "足す", op="add")
+    page += "<p class=lead>書く前に、今の用語集を private/old/ に写します。Excel で開いていると書けないので、閉じてから操作してください。</p>"
+    return page if shown else page + history_box(read_history(places.private, glossary.LEDGER))
+
+
+def candidate_box(view: View, waiting: list[dict]) -> str:
+    """用語集の未確認の候補（glossary_book.pending）を確定する欄（REQ-G05）。見直した議事録から出た候補は revised_box に出す（REQ-G17）。"""
     items = [{"id": g["ID"], "見出し": f"{g['文字起こしでの表記']}（{g['種類']}）",
               "詳しく": [f"推定した表記：{g['推定した表記']}" if g["推定した表記"] else "", g["議事録の該当箇所"],
                        f"出た会議（{g['出た会議の数']}）：{g['出た会議']}"],
               "おすすめ": g["AIのおすすめ"], "おすすめの値": glossary.suggested_target(g["AIのおすすめ"]),
-              "値": {"正式表記": g["推定した表記"] or g["文字起こしでの表記"]}} for g in waiting]
-    page += "<h2>追加の候補を確定する</h2>" + (review_box(
+              "値": {"正式表記": g["推定した表記"] or g["文字起こしでの表記"]}} for g in waiting if g["種類"] != glossary.REVISED]
+    return "<h2>追加の候補を確定する</h2>" + (review_box(
         view, items, "confirm", [(s, s) for s in glossary.SHEETS] + [(glossary.NOT_NEEDED, glossary.NOT_NEEDED)],
-        [("正式表記", "正式表記", None), ("意味", "意味・所属", None)]) if items else empty("未確認の候補はありません。"))
-    show_all = view.query.get("all") == "1"
-    listed = [{**r, "_key": glossary.key_of(r), "操作": ""} for r in (rows if show_all else used)]
-    toggle = (f"<a href='{esc(view.href())}'>使っている語だけを出す</a>" if show_all else f"<a href='{esc(view.href(all='1'))}'>使わない語も出す</a>")
-    page += (f"<h2>用語・人名の一覧</h2><p class=lead>{toggle}</p>"
-             + (table(listed, [*glossary.ENTRY_COLUMNS, "操作"], edit_link(view)) if listed else empty("まだ語がありません。")))
-    if picked := next((r for r in rows if glossary.key_of(r) == view.query.get("e")), None):
-        page += "<div id=picked></div>" + entry_forms(view, f"{picked['シート']} の {picked['正式表記']}", glossary.key_of(picked), TERM_FIELDS, picked,
-                            picked["状態"] != glossary.UNUSED, "使わないにすると、議事録の作成・誤変換の補正・Whisper に渡す語で使わなくなります。行は残り、戻せます。")
-    page += "<h2>語を足す</h2>" + view.form(entry_fields(
-        TERM_FIELDS, who="足す人", extra=f"<label>シート<br>{select('sheet', [(s, s) for s in glossary.SHEETS])}</label>"), "足す", op="add")
-    return page + "<p class=lead>書く前に、今の用語集を private/old/ に写します。Excel で開いていると書けないので、閉じてから操作してください。</p>" + history_box(
-        read_history(places.private, glossary.LEDGER))
+        [("正式表記", "正式表記", None), ("意味", "意味・所属", None)]) if items else empty("ほかに未確認の候補はありません。"))
 
 
 def glossary_action(places: Places, form: dict, _screen_id: str) -> str:
@@ -818,6 +887,12 @@ def glossary_action(places: Places, form: dict, _screen_id: str) -> str:
             return "決めた候補がないので、何も変えませんでした。"
         count = glossary.confirm(picked, by_of(form), **where)
         return "確定しました（" + "、".join(f"{k} {n}" for k, n in count.items() if n) + "）。決めなかった候補は未確認のまま残っています。"
+    if form.get("op") == "revised":  # 見直した議事録から出た候補を1件だけ確定する（REQ-G17）
+        glossary.confirm({form.get("c", ""): {"choice": form.get("sheet", ""), **{n: form.get(n, "") for n in REVISED_FIELDS}}}, by_of(form), **where)
+        return f"「{form.get('正式表記', '').strip()}」を用語集に入れました。"
+    if form.get("op") == "unneeded":
+        glossary.confirm({form.get("c", ""): {"choice": glossary.NOT_NEEDED}}, by_of(form), **where)
+        return "不要にしました。用語集は変えていません。"
     if form.get("op") == "add":  # 用語集は足すシートも選ぶ
         glossary.add(form.get("sheet", ""), *(form.get(n, "") for n in TERM_FIELDS), by=by_of(form), **where)
         return f"「{form.get('正式表記', '').strip()}」を足しました。"
@@ -1008,8 +1083,8 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
             notice, error, at = flashes.pop(q.get("n", [""])[0], ("", "", ""))
             self.reply(200, render(places, token, role, screen_id, notice=notice, error=error, query=extra, at=at).encode(), "text/html; charset=utf-8")
 
-        def upload(self) -> None:
-            """新しい会議の録音・テキストを受け取って input/ に置く（REQ-U22）。合言葉は URL で確かめる。"""
+        def receive(self, keep) -> None:
+            """送られたファイルを keep(URL の値, 中身の並び) に渡し、その答えを返す。合言葉は URL で確かめる。"""
             q = parse_qs(self.path.partition("?")[2])
             size = int(self.headers.get("Content-Length") or 0)
             if not secrets.compare_digest(q.get("t", [""])[0], token) or size <= 0:
@@ -1023,10 +1098,25 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
                     left -= len(data)
                     yield data
             try:
-                path = save_upload(q.get("name", [""])[0], chunks(), places.input)
+                answer = keep({k: v[0] for k, v in q.items()}, chunks())
             except ToolError as e:
                 return self.reply(400, f"置けませんでした：{e.message}（{e.error_code}）".encode())
-            self.reply(200, path.name.encode())
+            self.reply(200, answer.encode())
+
+        def upload(self, q: dict, chunks) -> str:
+            """新しい会議の録音・テキストを input/ に置く（REQ-U22）。"""
+            return save_upload(q.get("name", ""), chunks, places.input).name
+
+        def revised(self, q: dict, chunks) -> str:
+            """見直した議事録の Word を下書きと比べ、用語集の候補を出す（REQ-G14）。Word は一時フォルダで読み、残さない。"""
+            import glossary_revise  # Word を読む部品を、画面を開くたびに読み込まない
+
+            with tempfile.TemporaryDirectory() as tmp:
+                word = Path(tmp) / (Path(q.get("name", "")).name or "見直した議事録.docx")
+                with word.open("wb") as f:  # 断るときも、送られた中身は最後まで受け取る（途中で切ると、画面に理由が出ない）
+                    f.writelines(chunks)
+                folder = find_draft(q.get("m", ""), places.minutes)
+                return glossary_revise.message(glossary_revise.from_folder(folder, word, places.glossary, places.private))
 
         def media(self, q: dict) -> None:
             """録音の範囲の編集で聞く録音（input/ の録音だけ）。途中から聞けるように Range に答える（REQ-U23）。"""
@@ -1101,8 +1191,8 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
 
             保存した後は、送ったフォームの位置に GET で移す（再読み込みで二重に送らない。REQ-U36）。
             """
-            if self.path.partition("?")[0] == "/upload":
-                return self.upload()
+            if keep_file := {"/upload": self.upload, "/revised": self.revised}.get(self.path.partition("?")[0]):
+                return self.receive(keep_file)
             size = int(self.headers.get("Content-Length") or 0)
             if self.path.partition("?")[0] != "/" or not 0 < size <= 1_000_000:
                 return self.reply(404)
