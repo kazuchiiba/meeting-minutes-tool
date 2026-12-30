@@ -43,7 +43,8 @@ ENTRY_COLUMNS = ["シート", "No.", "正式表記", "意味", "誤変換例", "
 # 「候補」シートの列（glossary_tool.CANDIDATE_HEADER と「Claudeの推奨」）
 C_KIND, C_HEARD, C_GUESS, C_LINE, C_SOURCE, _, C_TARGET, C_OFFICIAL, C_MEANING, C_CHECK, C_COMMENT, C_ADVICE = range(1, 13)
 CANDIDATE_COLUMNS = ["ID", "文字起こしでの表記", "種類", "推定した表記", "出た会議の数", "出た会議", "議事録の該当箇所", "AIのおすすめ"]
-_lock = threading.Lock()
+REVISED = "見直しの直し"  # 見直した議事録から出た候補の種類（glossary_revise.py。REQ-G14〜G17）
+LOCK = threading.Lock()  # 用語集を読んでから書くまでを1つずつ行う（glossary_revise.py も使う）
 
 
 def norm(s) -> str:
@@ -141,7 +142,7 @@ def add(sheet: str, official: str, meaning: str = "", misread: str = "", note: s
         path: Path = GLOSSARY, private: Path = PRIVATE) -> str:
     """用語集に1行足す（状態は確認済）。同じ正式表記を使っている行があれば足さない（重複を作らない）。返すのは足した行の ID。"""
     official = _need(official)
-    with _lock:
+    with LOCK:
         wb = open_book(path)
         if found := _same_official(wb, official):
             raise ToolError("U306", f"「{official}」は、もう「{found[0]}」シートの {found[1]} 行目にあります。そちらを直してください")
@@ -157,7 +158,7 @@ def edit(key: str, official: str, meaning: str, misread: str, note: str, by: str
          path: Path = GLOSSARY, private: Path = PRIVATE) -> None:
     """行の正式表記・意味・誤変換例・説明を直す。ほかの使っている行と同じ正式表記にはしない。"""
     official = _need(official)
-    with _lock:
+    with LOCK:
         wb = open_book(path)
         ws, row = _find_row(wb, key)
         if found := _same_official(wb, official, skip=(ws.title, row)):
@@ -176,7 +177,7 @@ def set_state(key: str, state: str, by: str = DEFAULT_BY, path: Path = GLOSSARY,
     """行を「使わない」にする（消す）か「確認済」に戻す。行そのものは消さない（REQ-U10）。返すのは正式表記。"""
     if state not in (ACTIVE, UNUSED):
         raise ToolError("U306", f"状態は {ACTIVE}・{UNUSED} から選んでください")
-    with _lock:
+    with LOCK:
         wb = open_book(path)
         ws, row = _find_row(wb, key)
         official = text(ws.cell(row, OFFICIAL + 1).value)
@@ -209,14 +210,18 @@ def pending(path: Path = GLOSSARY) -> list[dict]:
     if CANDIDATE_SHEET not in wb.sheetnames:
         wb.close()
         return []
-    groups: dict[str, dict] = {}
-    for i, row in enumerate(wb[CANDIDATE_SHEET].iter_rows(min_row=2, values_only=True), start=2):
-        row = padded(row, 13)
-        if not row[C_HEARD] or text(row[C_CHECK]) == ACTIVE:
-            continue
-        g = groups.setdefault(norm(row[C_HEARD]), {
+    rows = [(i, padded(row, 13)) for i, row in enumerate(wb[CANDIDATE_SHEET].iter_rows(min_row=2, values_only=True), start=2)]
+    rows = [(i, row) for i, row in rows if row[C_HEARD] and text(row[C_CHECK]) != ACTIVE]
+    fixed = {norm(row[C_HEARD]): norm(row[C_GUESS]) for _, row in rows if text(row[C_KIND]) == REVISED}  # 記録者の直し（最後のもの）
+    groups: dict[tuple, dict] = {}
+    for i, row in rows:
+        revised, heard = text(row[C_KIND]) == REVISED, norm(row[C_HEARD])
+        # 記録者の直しは、直した先が違えば別の候補にする。ほかの種類は、同じ表記の直しがあればそこにまとめる（推定より確か）
+        g = groups.setdefault((heard, norm(row[C_GUESS]) if revised else fixed.get(heard)), {
             "ID": f"C{i}", "文字起こしでの表記": text(row[C_HEARD]), "種類": text(row[C_KIND]), "推定した表記": text(row[C_GUESS]),
-            "議事録の該当箇所": text(row[C_LINE]), "AIのおすすめ": text(row[C_ADVICE]), "rows": [], "meetings": []})
+            "議事録の該当箇所": text(row[C_LINE]), "AIのおすすめ": text(row[C_ADVICE]), "登録先": "", "rows": [], "meetings": []})
+        if revised:
+            g |= {"種類": REVISED, "推定した表記": text(row[C_GUESS]), "議事録の該当箇所": text(row[C_LINE]), "登録先": text(row[C_TARGET])}
         g["rows"].append(i)
         if (m := meeting_of(row[C_SOURCE])) and m not in g["meetings"]:
             g["meetings"].append(m)
@@ -235,13 +240,18 @@ def suggested_target(advice: str) -> str:
     return head if head in (*SHEETS, NOT_NEEDED) else ""
 
 
-def _add_misread(ws, row: int, heard: str) -> tuple[str, str]:
+def split_misreads(value) -> list[str]:
+    """誤変換例の欄を、1つずつに分ける。"""
+    return [m.strip() for m in re.split(r"[、,\n]", text(value)) if m.strip()]
+
+
+def _add_misreads(ws, row: int, heard: list[str]) -> tuple[str, str]:
     """既にある行の誤変換例に、聞こえた表記を足す。もうあるか正式表記と同じなら足さない。返すのは (前, 後)。"""
     official = text(ws.cell(row, OFFICIAL + 1).value)
     old = text(ws.cell(row, MISREAD + 1).value)
-    have = {norm(m) for m in re.split(r"[、,\n]", old) if m.strip()} | {norm(official)}
-    if norm(heard) not in have:
-        ws.cell(row, MISREAD + 1, f"{old}、{heard}" if old.strip() else heard)
+    have = {norm(m) for m in split_misreads(old)} | {norm(official)}
+    if new := [h for h in heard if norm(h) not in have]:
+        ws.cell(row, MISREAD + 1, "、".join([old, *new] if old.strip() else new))
     return old, text(ws.cell(row, MISREAD + 1).value)
 
 
@@ -249,12 +259,13 @@ def confirm(picked: dict[str, dict], by: str = DEFAULT_BY, path: Path = GLOSSARY
     """記録者が決めた候補だけを用語集に反映する（REQ-G05）。決めなかった候補は「未確認」のまま残す。
 
     picked：{候補の ID: {"choice": 用語 / 人名 / 不要, "正式表記", "意味"}}（ledger_review.decisions の形）。
+    "誤変換例" もあれば、聞こえた表記の代わりにそれを使う（「、」区切り。空なら足さない。REQ-G17）。
     用語・人名にした候補は、同じ正式表記を使っている行が「用語」「人名」のどちらかにあれば、その行の誤変換例に聞こえた表記を足す（重複を作らない）。
     なければ新しい行を足す。どの候補も「候補」シートの登録先・正式表記・意味・確認（確認済）を書く。全部を確かめてから書く。
     """
     count = {"新しい行": 0, "誤変換例に追加": 0, "不要": 0}
     logs = []
-    with _lock:  # 二度押しや2つの画面から同じ候補を送っても、2回反映しない
+    with LOCK:  # 二度押しや2つの画面から同じ候補を送っても、2回反映しない
         groups = {g["ID"]: g for g in pending(path)}
         unknown = [i for i in picked if i not in groups]
         if unknown:
@@ -270,16 +281,17 @@ def confirm(picked: dict[str, dict], by: str = DEFAULT_BY, path: Path = GLOSSARY
             g, choice = groups[i], d["choice"]
             official, meaning = d.get("正式表記", "").strip(), d.get("意味", "").strip()
             heard = g["文字起こしでの表記"]
+            misreads = split_misreads(d.get("誤変換例", heard))
             if choice == NOT_NEEDED:
                 count["不要"] += 1
                 logs.append(("不要にする", f"候補：{heard}", "", heard))
             elif found := _same_official(wb, official):  # もう一方のシートにあっても、その行に足す（同じ語を2つ作らない）
-                before, after = _add_misread(wb[found[0]], found[1], heard)
+                before, after = _add_misreads(wb[found[0]], found[1], misreads)
                 count["誤変換例に追加"] += 1
                 logs.append(("誤変換例を足す", f"{found[0]}：{official}", before, after))
             else:
                 ws = _sheet(wb, choice)
-                ws.append([_next_no(ws), official, meaning, "" if norm(heard) == norm(official) else heard,
+                ws.append([_next_no(ws), official, meaning, "、".join(m for m in misreads if norm(m) != norm(official)),
                            f"{g['出た会議'] or '会議'}の候補から登録", ACTIVE])
                 count["新しい行"] += 1
                 logs.append(("候補から足す", f"{choice}：{official}", "", official))

@@ -262,6 +262,17 @@ def store(root: Path, source: Path, *, confirmed: bool, body: str = "", kind: st
     return folder
 
 
+def glossary_candidates(source: Path) -> str:
+    """保管した確定版と下書きを比べて、用語集の候補を出す（REQ-G14）。出せなくても保管は終わっているので、止めずに理由を返す。"""
+    from glossary_revise import from_folder, message
+
+    try:
+        return message(from_folder(source.resolve()))
+    except ToolError as e:
+        return (f"用語集の候補は出せませんでした：{e.message}（{e.error_code}）。"
+                f"直してから出すとき：.venv/Scripts/python src/glossary_revise.py {source.name}")
+
+
 def count_files(folder: Path) -> int:
     return sum(1 for f in folder.rglob("*") if f.is_file())
 
@@ -443,6 +454,7 @@ def main() -> None:
 
         if save_candidates(ARCHIVE, folder):
             print(f"会議体の候補があります。確認画面：.venv/Scripts/python src/body_review.py {folder.relative_to(ROOT)}")
+        print(glossary_candidates(args.source))
     elif args.command == "create-body":
         print(f"作りました：{new_body(ARCHIVE, args.body, args.purpose, args.frequency).relative_to(ROOT)}")
     elif args.command in ("bodies", "decisions"):
