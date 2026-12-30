@@ -163,15 +163,6 @@ def write_wav(path: Path, seconds: float) -> Path:
     return path
 
 
-@pytest.fixture
-def av():
-    """PyAV。ない環境（conftest.py の空のモジュールを含む）では飛ばす。"""
-    module = pytest.importorskip("av")
-    if not hasattr(module, "open"):
-        pytest.skip("PyAV がない環境")
-    return module
-
-
 def test_T_Y07_録音を読めないときはNone(tmp_path, monkeypatch, av):
     assert meeting_info.probe(tmp_path / "ない.m4a") is None
     broken = tmp_path / "x.m4a"

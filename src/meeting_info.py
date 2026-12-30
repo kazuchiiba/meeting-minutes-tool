@@ -17,6 +17,7 @@ import argparse
 import json
 import re
 from datetime import date, datetime, timedelta, timezone
+from functools import lru_cache
 from pathlib import Path
 
 from errors import ToolError, step_main
@@ -38,7 +39,8 @@ def format_day(d: date) -> str:
 
 def probe(audio: Path) -> tuple[float, str | None] | None:
     """録音の長さ（秒）と、録音に記録された開始日時の文字（なければ None）を1回開いて読む。
-    ファイルがない・音声として読めない・PyAV がないときは None（GitHub Issue #19）。"""
+    ファイルがない・音声として読めない・PyAV がないときは None（GitHub Issue #19）。
+    ファイルの更新日時と大きさが同じ間は、一度読んだ値を使う（REQ-U37）。"""
     if not audio or not audio.exists():
         return None
     try:
@@ -48,16 +50,25 @@ def probe(audio: Path) -> tuple[float, str | None] | None:
     except (ImportError, AttributeError):  # PyAV のない環境（テストの空のモジュールを含む）
         return None
     try:
-        with av.open(str(audio)) as c:
-            seconds = (c.duration or 0) / 1_000_000
-            try:
-                created = c.metadata.get("creation_time") or next(
-                    (s.metadata.get("creation_time") for s in c.streams if s.metadata.get("creation_time")), None)
-            except ValueError:  # 文字コードの読めないタグ（UnicodeDecodeError）。長さは使い、開始日時はないものとする
-                created = None
-            return seconds, created
+        stat = audio.stat()
+        return _read_recording(str(audio), stat.st_mtime_ns, stat.st_size)
     except unreadable:
         return None
+
+
+@lru_cache(maxsize=512)
+def _read_recording(path: str, _mtime: int, _size: int) -> tuple[float, str | None]:
+    """probe の中身。例外は覚えないので、読めなかった録音は次も調べる。"""
+    import av
+
+    with av.open(path) as c:
+        seconds = (c.duration or 0) / 1_000_000
+        try:
+            created = c.metadata.get("creation_time") or next(
+                (s.metadata.get("creation_time") for s in c.streams if s.metadata.get("creation_time")), None)
+        except ValueError:  # 文字コードの読めないタグ（UnicodeDecodeError）。長さは使い、開始日時はないものとする
+            created = None
+        return seconds, created
 
 
 def audio_seconds(audio: Path) -> float | None:

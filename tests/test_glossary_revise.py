@@ -5,6 +5,7 @@
 
 import copy
 import io
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -16,6 +17,7 @@ from docx import Document
 from docx.oxml import OxmlElement
 from openpyxl import load_workbook
 from test_ledgers import (  # noqa: F401  places・served は pytest の fixture
+    get,
     history,
     page,
     places,
@@ -309,6 +311,33 @@ def test_T_G18_ok_confirms_one_candidate(served, places, meeting, tmp_path):  # 
     before = places.glossary.read_bytes()
     assert "U306" in post(url, token, "glossary", op="revised", c=ids["樋野製作所"], sheet="用語", 正式表記="日野製作所")
     assert places.glossary.read_bytes() == before
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def test_T_U59_glossary_candidates_keep_their_place(served, places, meeting, tmp_path):  # noqa: F811
+    """見直した議事録から出た候補の OK・不要（PR 131 で足したもの）も、候補ごとの位置を持ち、送った後は GET の画面へ移る（REQ-U36）。"""
+    url, token = served
+    add_candidates(meeting, revise(meeting, tmp_path / "見直し.docx", ("樋野製作所", "日野製作所"), ("サポデク", "サポートデスク")), places)
+    ids = {g["文字起こしでの表記"]: g["ID"] for g in glossary_book.pending(places.glossary) if g["種類"] == glossary_book.REVISED}
+    body = page(url, "glossary")
+    places_ = [p for p in re.findall(r"<form method=post id=([a-z0-9-]+)>", body) if p.startswith(("revised-", "unneeded-"))]
+    assert sorted(places_) == sorted(f"{kind}-{i.lower()}" for i in ids.values() for kind in ("revised", "unneeded"))
+    assert "<h2 id=revised>" in body and "#revised" in body  # Word を置いた後の「候補を見る」は候補の欄へ
+    place = f"unneeded-{ids['サポデク'].lower()}"
+    data = urllib.parse.urlencode({"t": token, "r": "user", "p": "glossary", "op": "unneeded", "c": ids["サポデク"], "a": place}).encode()
+    try:
+        urllib.request.build_opener(NoRedirect).open(url.partition("?")[0], data)
+        raise AssertionError("303 で移らなかった")
+    except urllib.error.HTTPError as e:
+        code, to = e.code, e.headers.get("Location", "")
+    assert code == 303 and to.endswith(f"#{place}")
+    after = get(url.partition("/?")[0] + to)[1]
+    assert after.count("不要にしました") == 1 and f"id={place}" not in after  # 候補が消えたので、知らせは一番上に出る
+    assert "不要にしました" not in get(url.partition("/?")[0] + to)[1]  # 再読み込みで二重に送らない
 
 
 def send(url: str, data: bytes, **q) -> tuple[int, str]:
