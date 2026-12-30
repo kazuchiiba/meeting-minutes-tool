@@ -8,9 +8,11 @@ pyannote の .venv-diar・.venv-diar4 には openpyxl がないので、ここ�
     .venv/Scripts/python src/setting.py set キー 値 [キー 値 ...]  # 確かめてから、前の Excel を setting/old/ に写して書く。値を "" にすると既定値
 """
 
+import json
 import os
 import re
 import shutil
+import statistics
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
@@ -77,6 +79,8 @@ DEFAULTS = {
     "estimate_gap_fill": 0.25,  # 処理時間の見込み：③ 抜けの補完
     "estimate_minutes": 0.06,  # 処理時間の見込み：④ 議事録の作成
     "estimate_check": 0.02,  # 処理時間の見込み：⑤ 自己点検
+    "estimate_outlier_factor": 3.0,  # 処理時間の見込み：過去の記録の中央値のこの倍数を超えたら、おかしい記録とみなす（REQ-V17・V18。GitHub Issue #21）
+    "estimate_notice_min": 10,  # 処理時間の見込み：見込みとの差がこの分数以下なら、時間がかかったと知らせない（短い録音で毎回出ないように。REQ-V18）
     "gap_limit_min": 0.0,  # 抜けの補完：文字起こしし直す合計時間の上限（分）。0 なら上限なし（REQ-N10）
     "gap_min_chunk_sec": 0.3,  # 抜けの補完：これより短い区切りは文字起こしし直さない（秒）
     "detect_model": "pyannote/segmentation-3.0",  # 抜けの補完：区間検出のモデル
@@ -176,6 +180,8 @@ RANGES = {
     "estimate_gap_fill": (0.001, 10.0),
     "estimate_minutes": (0.001, 10.0),
     "estimate_check": (0.001, 10.0),
+    "estimate_outlier_factor": (1.5, 100.0),
+    "estimate_notice_min": (0, 600),
     "gap_limit_min": (0.0, 180.0),
     "gap_min_chunk_sec": (0.0, 3.0),
     "detect_min_on_sec": (0.0, 5.0),
@@ -713,12 +719,16 @@ def default_ratios(values: dict | None = None) -> dict:
     return {step: number(key, values) for step, key in RATIO_KEYS.items()}
 
 
-def time_ratios(values: dict | None = None) -> tuple[dict, dict]:
-    """transcripts/*/*.timing.json と .meta.json（録音の長さ）から、工程ごとの倍率の中央値と件数を求める。"""
-    import json
-    import statistics
+def usual(found: list[float], factor: float) -> list[float]:
+    """同じ工程の倍率のうち、中央値の factor 倍を超えるもの（PC のスリープなどで延びた記録）を除く（REQ-V17）。"""
+    limit = statistics.median(found) * factor if found else 0
+    return [r for r in found if r <= limit]
 
-    defaults = default_ratios(values)
+
+def time_ratios(values: dict | None = None) -> tuple[dict, dict, dict]:
+    """transcripts/*/*.timing.json と .meta.json（録音の長さ）から、工程ごとの (倍率の中央値, 使った件数, 除いた件数) を求める。"""
+    values = values or load()
+    defaults, factor = default_ratios(values), number("estimate_outlier_factor", values)
     found: dict[str, list[float]] = {}
     for f in (ROOT / "transcripts").glob("*/*.timing.json"):
         meta = f.with_name(f.name.replace(".timing.json", ".meta.json"))
@@ -735,8 +745,9 @@ def time_ratios(values: dict | None = None) -> tuple[dict, dict]:
                 continue
             if s.get("step") in defaults and "elapsed_min" in s and s.get("returncode", 0) == 0:
                 found.setdefault(s["step"], []).append(s["elapsed_min"] * 60 / sec)
-    ratios = {k: (statistics.median(found[k]) if found.get(k) else v) for k, v in defaults.items()}
-    return ratios, {k: len(found.get(k, [])) for k in defaults}
+    used = {k: usual(found.get(k, []), factor) for k in defaults}
+    ratios = {k: (statistics.median(used[k]) if used[k] else v) for k, v in defaults.items()}
+    return ratios, {k: len(used[k]) for k in defaults}, {k: len(found.get(k, [])) - len(used[k]) for k in defaults}
 
 
 def estimate(audio_sec: float, diarize: bool, ratios: dict | None = None) -> list[tuple[str, float]]:

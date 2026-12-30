@@ -188,9 +188,10 @@ def print_estimate(audio: Path | None, info: Path, mode: str, current: bool) -> 
         chosen = parse_list(values_info.get("会議の種類"))
     except ValueError:
         chosen = []
-    ratios, counts = time_ratios(values)
+    ratios, counts, left_out = time_ratios(values)
     print(f"見込みの処理時間（録音 {seconds / 60:.0f}分。過去の記録：①{counts['① 文字起こし']}件・②{counts['② 話者分離']}件・"
           f"③{counts['③ 抜けの補完']}件の中央値。記録がない工程は既定の倍率）", flush=True)
+    print_left_out(left_out)
     for code in PATTERNS:
         if mode != "音声のみ":
             diar = False  # テキストの話者名を使うので②は不要
@@ -207,6 +208,27 @@ def print_estimate(audio: Path | None, info: Path, mode: str, current: bool) -> 
         print(f"  （会議情報ファイルの「話者分離」欄が「{field}」のため、どのパターンでも話者分離は{field}）", flush=True)
     if len(chosen) > 1:
         print(f"  今回：{'、'.join(label(c) for c in chosen)}（話者分離{'する' if current else 'しない'}）", flush=True)
+
+
+def print_left_out(left_out: dict[str, int]) -> None:
+    """見込みから除いた記録があれば、工程ごとの件数を表示する（REQ-V17）。"""
+    if any(left_out.values()):
+        print("  いつもより大きく時間がかかった記録は、見込みに使っていません："
+              + "・".join(f"{s} {n}件" for s, n in left_out.items() if n), flush=True)
+
+
+def print_slow(steps: list[dict], seconds: float, resumed: float, ratios: dict, values: dict) -> None:
+    """今回動かした工程のうち、見込みより大きく時間がかかったものを知らせる（REQ-V18）。resumed：①を続きから始めた位置（秒）。"""
+    factor, least = number("estimate_outlier_factor", values), number("estimate_notice_min", values)
+    slow = []
+    for s in steps:
+        length = seconds - resumed if s["step"] == TRANSCRIBE else seconds
+        expected, took = ratios.get(s["step"], 0) * length / 60, s["elapsed_min"]
+        if expected and took > expected * factor and took - expected > least:
+            slow.append(f"{s['step']}：{took:.1f}分（見込み {expected:.1f}分）")
+    if slow:
+        print("見込みより大きく時間がかかった工程があります。PC のスリープや、ほかの重い処理と重なっていなかったかを確かめてください："
+              + "、".join(slow), flush=True)
 
 
 def detect_steps(audio: Path, name: str, timing: dict) -> list[tuple[str, list[str]]]:
@@ -406,6 +428,7 @@ def run(args: argparse.Namespace, job: Job, status: RunStatus, how: str) -> None
     steps = build_steps(job, args.speakers, timing)
     values = load()
     hotwords, seconds = prepare_before_start(job, values, timing, steps)
+    ratios = time_ratios(values)[0] if seconds else {}  # 今回の記録が入る前の見込みと、最後に比べる
     steps = [(step_name, cmd, partial(settings_of, step_name, cmd, job.text if step_name == IMPORT else job.audio, hotwords))
              for step_name, cmd in steps]
 
@@ -415,6 +438,7 @@ def run(args: argparse.Namespace, job: Job, status: RunStatus, how: str) -> None
         if not status.pipeline_run().get("error"):  # ④の失敗は、①〜③をやり直しても直らないので見ない
             return
         status.start(how, records, "工程はすべて済んでいたので、仕上げだけを行った", command_of(args), next_step(args))
+    inherited = len(timing["steps"])  # ここまでは、飛ばした工程の前の記録
     keep_awake(True, values)
     try:
         carry_out(steps[begin:], records[begin:], status, stem, timing)
@@ -425,6 +449,8 @@ def run(args: argparse.Namespace, job: Job, status: RunStatus, how: str) -> None
     status.finish()
     total = sum(s["elapsed_min"] for s in timing["steps"])
     print(f"完了：合計 {total:.1f}分 → {stem}.speakers.txt")
+    if seconds:
+        print_slow(timing["steps"][inherited:], seconds, read_or_empty(Path(f"{stem}.meta.json")).get("resumed_from_sec") or 0, ratios, values)
 
 
 def new_timing(job: Job, speakers: int | None) -> dict:
