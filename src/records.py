@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 
 from paths import EVIDENCE, LOGS, MINUTES, TRANSCRIPTS, pipeline_log
-from run_status import MINUTES_RUN, MINUTES_STEP, RunStatus, record_files
+from run_status import MINUTES_RUN, MINUTES_STEP, peek_recorded
 from run_status import read_or_empty as read
 
 STEPS = ["① 文字起こし", "② 話者分離", "③ 抜けの補完", "④ 議事録の作成"]
@@ -94,13 +94,10 @@ def read_text(path: Path) -> str | None:
 
 def run_detail(name: str, transcripts: Path = TRANSCRIPTS, logs: Path = LOGS) -> dict | None:
     """その録音の①〜③の最後の実行の記録（REQ-U29）。工程は工程を始めた最後の実行のもの、止まった理由は最後の実行のもの。処理の記録がある録音の名前でなければ None。記録は読むだけ。"""
-    found = transcripts / name / f"{name}.status.json"
-    if found not in record_files(transcripts):  # 記録のある録音の名前とだけ比べるので、ほかの場所のファイルは開かない
-        return None
-    folder = found.parent
-    status = RunStatus.peek(folder / name)
+    status = peek_recorded(name, transcripts)
     if status is None:
         return None
+    folder = transcripts / name
     status.close_stopped()  # 見るだけで、ファイルは書き換えない（録音ステータス確認と同じ判断。動いていれば何もしない）
     runs = [run for run in status.runs if run.get("how") != MINUTES_RUN]  # ④の実行は除く
     last = next((run for run in reversed(runs) if run.get("steps")), {})  # 工程を始める前に止まった実行は、工程を持たない
