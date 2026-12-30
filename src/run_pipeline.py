@@ -75,16 +75,20 @@ from resume import (
     settings_of,
     whisper_settings,
 )
+from run_queue import just_started, locked, mark_start, wake
 from run_status import (
     AUTO,
     DONE,
     FAILED,
+    MINUTES_STEP,
     RUNNING,
     STOPPED,
     WAITING,
     RunStatus,
+    lane,
     now,
     read_or_empty,
+    waiting_items,
 )
 from setting import (
     DO,
@@ -409,7 +413,7 @@ def run(args: argparse.Namespace, job: Job, status: RunStatus, how: str) -> None
         print("すべての工程が済んでいて、設定も変わっていません。やり直すときは --from 1（2・3）を付けてください", flush=True)
         if not status.pipeline_run().get("error"):  # ④の失敗は、①〜③をやり直しても直らないので見ない
             return
-        status.start(how, records, "工程はすべて済んでいたので、仕上げだけを行った", command_of(args))
+        status.start(how, records, "工程はすべて済んでいたので、仕上げだけを行った", command_of(args), next_step(args))
     keep_awake(True, values)
     try:
         carry_out(steps[begin:], records[begin:], status, stem, timing)
@@ -535,12 +539,17 @@ def start_point(args: argparse.Namespace, job: Job, stem: Path, steps: list[tupl
     if begin == len(steps):
         return records, begin
     how = f"{'①②③'[args.start - 1]}から" if args.start else how if again else "最初から"
-    status.start(how, records, reason, command_of(args))
+    status.start(how, records, reason, command_of(args), next_step(args))
     if args.start or args.resume:
         clear_for_rerun(stem, names, begin, timing, keep_partial=args.resume)
     if args.resume and begin == 0 and TRANSCRIBE in names:
         steps[0][1].append("--resume")
     return records, begin
+
+
+def next_step(args: argparse.Namespace) -> str:
+    """①〜③のあと、続けて行う工程（完了予定時刻を出すために記録に残す。自動の再開は①〜③だけなので付かない）。"""
+    return MINUTES_STEP if args.then_minutes else ""
 
 
 def command_of(args: argparse.Namespace) -> list[str]:
@@ -551,7 +560,7 @@ def command_of(args: argparse.Namespace) -> list[str]:
 
 
 def stopped_recordings(values: dict) -> list[list[str]]:
-    """PC の停止などで止まったままの録音を、続きから行うための引数。ほかの処理が動いているときは、重ねないように何も返さない。"""
+    """PC の停止などで止まったままの録音を、続きから行うための引数。ほかの処理が動いているとき・順番待ちがあるときは、重ねないように何も返さない。"""
     found, limit = [], number("auto_resume_limit", values)
     for path in sorted(TRANSCRIPTS.glob("*/*.status.json")):
         status = RunStatus(path.with_name(path.name.removesuffix(".status.json")))
@@ -571,11 +580,28 @@ def stopped_recordings(values: dict) -> list[list[str]]:
     return found
 
 
-def restart_stopped(parser: argparse.ArgumentParser) -> None:
-    """止まったままの録音を、1本ずつ続きから行う（REQ-R17）。頼まれた処理は終わっているので、失敗しても知らせるだけにする。"""
-    for command in stopped_recordings(load()):
-        print(f"\n止まったままの録音を、続きから行います：{Path(command[0]).name}", flush=True)
+def queue_comes_first(name: str) -> bool:
+    """①〜③を行う順番待ちの録音か、始めたばかりのほかの録音があるか。頼まれたものを先にするため、止まったままの録音は再開しない（REQ-R17）。"""
+    if not lane(waiting_items(TRANSCRIPTS), only4=False) and not just_started(other_than=name):
+        return False
+    print("順番待ちか、始めたばかりの録音があるので、止まったままの録音は再開しません", flush=True)
+    return True
+
+
+def restart_stopped(parser: argparse.ArgumentParser, name: str = "") -> None:
+    """止まったままの録音を、1本ずつ続きから行う（REQ-R17）。頼まれた処理は終わっているので、失敗しても知らせるだけにする。
+    name は、今終わった録音の名前。"""
+    done = []
+    while True:
         try:
+            with locked(TRANSCRIPTS):  # 並行で動く処理や見張りと、同時に始めない。1本終わるごとに、今の状態を見直す
+                command = next((c for c in stopped_recordings(load()) if c not in done), None)
+                if not command or queue_comes_first(name):
+                    return
+                name = Path(command[0]).stem
+                mark_start(name)
+            done.append(command)
+            print(f"\n止まったままの録音を、続きから行います：{Path(command[0]).name}", flush=True)
             process(parser.parse_args([*command, "--resume"]), AUTO)
         except (Exception, SystemExit) as e:  # noqa: BLE001  何で失敗しても、知らせてやめる（頼まれた録音は終わっている）
             error = as_tool_error(e)
@@ -594,14 +620,19 @@ def main() -> None:
     again = parser.add_mutually_exclusive_group()
     again.add_argument("--resume", action="store_true", help="続きから（終わっていて、設定も変わっていない工程は飛ばす）")
     again.add_argument("--from", type=int, choices=(1, 2, 3), default=None, dest="start", help="①②③のどれからやり直すか")
+    parser.add_argument("--then-minutes", action="store_true", help="続けて④を行う印を記録に残し、止まったままの録音は再開しない（new_meeting.py が①〜④を続けて行うときに付ける。再開は④のあとに行う）")
     parser.add_argument("--estimate", action="store_true", help="見込みの処理時間だけを表示して終わる")
     args = parser.parse_args()
     if not args.input and not args.resume:
         parser.error("音声ファイルかテキストファイルを指定してください")
-    if args.input:
-        process(args)
-    if not args.estimate and (not args.input or choice("auto_resume") == DO):
-        restart_stopped(parser)
+    try:
+        if args.input:
+            process(args)
+    finally:
+        if not args.estimate:
+            wake(TRANSCRIPTS)  # 見張りが止まっていても、順番待ちの録音が残らないようにする（REQ-U34）
+    if not args.estimate and not args.then_minutes and (not args.input or choice("auto_resume") == DO):
+        restart_stopped(parser, args.input.stem if args.input else "")
 
 
 def process(args: argparse.Namespace, how: str = "続きから") -> None:

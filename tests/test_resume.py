@@ -20,6 +20,7 @@ import fill_gaps
 import merge_speakers
 import resume
 import run_pipeline
+import run_queue
 import run_status
 import setting
 import suspect
@@ -62,6 +63,7 @@ class Pipeline:
         monkeypatch.setattr(run_pipeline, "venv_python", lambda venv: python)
         monkeypatch.setattr(run_pipeline, "transcript_stem", self.stem)
         monkeypatch.setattr(run_pipeline, "TRANSCRIPTS", self.folder)
+        monkeypatch.setattr(run_queue, "LOGS", tmp_path / "logs")
         monkeypatch.setattr(run_pipeline, "print_estimate", lambda *a: None)
         monkeypatch.setattr(run_pipeline, "keep_awake", lambda *a: None)
         monkeypatch.setattr(run_pipeline, "audio_seconds", lambda path: 60.0)
@@ -661,6 +663,72 @@ def test_T_R17_unexpected_trouble_of_auto_resume(pipe, other, monkeypatch):
     monkeypatch.setattr(run_pipeline, "clear", lambda *a, **k: 1 / 0)
     pipe.main(other)
     assert pipe.runs[-1]["error"]["code"] == "A101"
+
+
+def add_to_queue(pipe, name: str) -> None:
+    write(pipe.folder / run_status.QUEUE_FILE, {"items": [{"path": f"{name}.m4a", "model": None, "only4": False, "added": "x"}]})
+
+
+def test_T_R25_queue_comes_before_stopped_recordings(pipe, other, monkeypatch, capsys):
+    woken = []
+    monkeypatch.setattr(run_pipeline, "wake", woken.append)
+    add_to_queue(pipe, "待っている会議")
+    pipe.main(other)
+    assert pipe.done == ALL and "止まったままの録音は再開しません" in capsys.readouterr().out and woken == [pipe.folder]
+    assert run_queue.last_start(run_queue.LOGS)[0] == ""
+    (pipe.folder / run_status.QUEUE_FILE).unlink()
+    monkeypatch.setattr(run_pipeline, "just_started", lambda other_than: other_than != "別の会議")
+    pipe.done.clear()
+    pipe.main("--resume")  # 始めたばかりのほかの録音がある
+    assert pipe.done == [] and len(woken) == 2
+    pipe.main(other, "--estimate")
+    assert len(woken) == 2
+    pipe.fail = {"transcribe": {"code": "S301", "message": "x"}}
+    with pytest.raises(ToolError):
+        pipe.main(other, "--from", "1")
+    assert len(woken) == 3  # 失敗しても、見張りを動かし直す
+
+
+def test_T_R25_queue_filled_during_auto_resume(pipe, other, monkeypatch):
+    commands = [c for c in run_pipeline.stopped_recordings(pipe.values) for c in (c, [*c, "--name", "2本目"])]
+    monkeypatch.setattr(run_pipeline, "wake", lambda *a: None)
+    monkeypatch.setattr(run_pipeline, "stopped_recordings", lambda values: commands)
+    resumed = []
+
+    def process(args, how="続きから"):
+        resumed.append(how)
+        if how == run_status.AUTO:
+            assert run_queue.last_start(run_queue.LOGS)[0] == "会議"  # 始めたことを残す（ほかの処理が重ねて始めない）
+            add_to_queue(pipe, "あとから入った会議")
+
+    monkeypatch.setattr(run_pipeline, "process", process)
+    pipe.main(other)
+    assert resumed == ["続きから", run_status.AUTO]  # 2本目は再開しない
+
+
+def test_T_R25_other_work_started_during_auto_resume(pipe, other, monkeypatch, capsys):
+    """1本目を再開している間に、ほかの録音が並行で始まっていたら、2本目は再開しない。"""
+    stopped = read(f"{pipe.stem()}.status.json")
+    write(f"{pipe.stem('会議2')}.status.json", stopped)
+    resumed = []
+
+    def process(args, how="続きから"):
+        resumed.append(how)
+        if how == run_status.AUTO:
+            write(f"{pipe.stem('会議')}.status.json", {"runs": []})
+            write(f"{pipe.stem('並行')}.status.json", {"runs": [stopped["runs"][-1] | {"process": run_status.process_id()}]})
+
+    monkeypatch.setattr(run_pipeline, "process", process)
+    pipe.main(other)
+    assert resumed == ["続きから", run_status.AUTO] and "並行 を処理中" in capsys.readouterr().out
+
+
+def test_T_R25_then_minutes_is_recorded_only_for_the_asked_one(pipe, other):
+    pipe.main(other, "--then-minutes")
+    assert read(f"{pipe.stem('別の会議')}.status.json")["runs"][-1]["then"] == run_status.MINUTES_STEP
+    assert pipe.runs[-1]["how"] != run_status.AUTO  # 止まった録音の再開は、④のあとに new_meeting.py が行う
+    pipe.main("--resume")
+    assert pipe.runs[-1]["how"] == run_status.AUTO and "then" not in pipe.runs[-1]
 
 
 def test_T_R17_wrong_setting_stops_before_the_work(pipe):
