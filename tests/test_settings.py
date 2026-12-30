@@ -75,7 +75,6 @@ FIXED = {
     "glossary_book.C_COMMENT": "用語集の Excel の列の位置（用語集の形で決まる）。調整する値ではない",
     "glossary_book.C_ADVICE": "用語集の Excel の列の位置（用語集の形で決まる）。調整する値ではない",
     "errors.DISK_FULL_WINERROR": "Windows が決めたエラー番号（ディスクの空き不足）。調整する値ではない",
-    "check.KNOWN_GAPS": "要件とテストの対応で、今は抜けていてよいものの一覧（理由付き）。運用で変える値ではなく、抜けを直したら消す（REQ-Q05）",
     "errors.EXIT_NO_MEMORY": "Windows が決めた終了コード（メモリ不足）。調整する値ではない",
     "errors.EXIT_CTRL_C": "Windows が決めた終了コード（Ctrl+C）。調整する値ではない",
     "run_queue.JUST_STARTED_SEC": "ボタンの二度押しで二重に始めないための待ち（REQ-U22・U31）。始めた処理が記録に「処理中」と出るまでの時間で決まり、PC の負荷の調整は queue_check_sec で行う",

@@ -6,7 +6,7 @@
 使い方:
     .venv/Scripts/python src/make_docx.py output_MeetingMinutes/<名前>/evidence_log/<名前>_議事録.md --type A
     （--type：会議パターン（A〜G・汎用。複数の会議なら「F、A」。旧名のチェックイン・ヒアリング・その他も可）。表示と確認に使う。
-      テンプレートは全パターン共通の .claude/skills/minutes/assets/template_hearing.docx（REQ-F07）。
+      テンプレートは、会議体で選んだもの（word_templates.py。REQ-U41）か、共通の .claude/skills/minutes/assets/template_hearing.docx（REQ-F07）。
       Word は会議フォルダ output_MeetingMinutes/<名前>/ の直下に保存する。
       既存の Word は消さず上書きもしない。同じ名前があれば _Ver2.0、_Ver3.0 … と版を上げて保存し、
       それより古い Word は old/ へ移す（会議フォルダの直下には常に最新の Word だけが残る）。版番号は old/ の中も見て決める）
@@ -116,19 +116,24 @@ def images_last(blocks: list) -> list:
     return out + pending
 
 
+def bare(p):
+    """段落の書式だけを残し、文字の入るもの（文字・リンク・入力欄など）をすべて除く。"""
+    for el in list(p):
+        if not el.tag.endswith("}pPr"):
+            p.remove(el)
+    return p
+
+
 def set_cell(cell, text: str) -> None:
     """セルの書式を残したまま文字を差し替える。" / " で段落を分ける。"""
     first = cell.paragraphs[0]
     for p in cell.paragraphs[1:]:
         p._p.getparent().remove(p._p)
-    for r in first.runs:
-        r._r.getparent().remove(r._r)
+    bare(first._p)
     lines = text.split(" / ") if text else [""]
     first.add_run(lines[0])
     for line in lines[1:]:
-        new = copy.deepcopy(first._p)
-        for r in new.findall("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}r"):
-            new.remove(r)
+        new = bare(copy.deepcopy(first._p))
         first._p.addnext(new)
         para = Paragraph(new, cell)
         para.add_run(line)
@@ -196,11 +201,8 @@ def build(md_path: Path, template: Path = TEMPLATE, out: Path | None = None) -> 
     body_proto = next(p for p in paras if ilvl(p) == "1")
     plain_proto = marker
 
-    protos = {k: copy.deepcopy(p._p) for k, p in
+    protos = {k: bare(copy.deepcopy(p._p)) for k, p in
               {"heading": heading_proto, "body": body_proto, "plain": plain_proto}.items()}
-    for p in protos.values():
-        for r in p.findall("{http://schemas.openxmlformats.org/wordprocessingml/2006/main}r"):
-            p.remove(r)
     # やり取りの続き：本文と同じリストの3段目（テンプレートでは ✧）
     protos["reply"] = copy.deepcopy(protos["body"])
     protos["reply"].find(".//{http://schemas.openxmlformats.org/wordprocessingml/2006/main}ilvl").set(
@@ -298,7 +300,13 @@ def main() -> None:
         print(f"会議{i + 1}：{label(for_meeting(codes, i))}　{m['title']}")
     if len(codes) > 1 and len(codes) != len(meetings):
         print(f"注意：会議の種類は {len(codes)} つ、md の会議は {len(meetings)} つ（足りない会議は汎用として扱う）")
-    print(build(args.md, args.template or TEMPLATE, args.out))
+    template = args.template
+    if not template:
+        from word_templates import template_for  # 向こうがこのファイルを読むので、ここで読む
+
+        template, note = template_for(args.md)
+        print(f"テンプレート：{note}")
+    print(build(args.md, template, args.out))
 
 
 if __name__ == "__main__":

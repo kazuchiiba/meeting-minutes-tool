@@ -130,6 +130,19 @@ def log(root: Path, by: str, meeting: str, action: str, before, after) -> None:
     write_json(root / HISTORY_FILE, data)
 
 
+def set_body_template(root: Path, body: str, name: str, by: str) -> str:
+    """会議体の定義の「テンプレート」（議事録の Word のひな形の名前。空なら共通のひな形）を変える。返すのは前の名前（REQ-U19）。"""
+    check_root(root)
+    definition = body_definition(root, safe_name(body, "会議体の名前"))
+    if not definition:
+        raise ToolError("U303", f"会議体「{body}」がありません")
+    before = definition.get("テンプレート", "")
+    if before != name:
+        save_definition(root, body, {**definition, "テンプレート": name})
+        log(root, by, "", "テンプレートを変える", before, name)
+    return before
+
+
 def body_definition(root: Path, body: str) -> dict:
     return read_json(root / body / BODY_FILE, {})
 
