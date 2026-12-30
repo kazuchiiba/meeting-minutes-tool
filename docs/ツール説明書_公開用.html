@@ -24,8 +24,10 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/30 02:48 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.49（2026/12/30。10章に、会議体で選んだテンプレートで Word を作る REQ-U41 を追加し、REQ-U19・表 U-1・2章の表 M-3 を変更、9章の表 R-2 に U307 を追加（GitHub Issue #100）。Ver1.47・1.48 と REQ-U39・U40 は、作業中のほかの変更が使っているため飛ばした）</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/30 03:18 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.52（2026/12/30。10章に、会議体で選んだテンプレートで Word を作る REQ-U41 を追加し、REQ-U19・表 U-1・2章の表 M-3 を変更、9章の表 R-2 に U307 を追加（GitHub Issue #100））</li>
+<li>前の版：Ver1.48（2026/12/30。10章に、画面の操作の反応を速くする REQ-U35（押した瞬間の反応）・REQ-U36（選んだ所・保存した所に戻る）・REQ-U37（録音の長さと設定を覚えておく）を追加（GitHub Issue #133）。REQ-U35〜U37 は、この変更のために空けてあった番号を使う）</li>
+<li>前の版：Ver1.47（2026/12/30。17章に、見直した議事録から用語集の候補を出す REQ-G14〜G17 を追加し、REQ-G02・G05・G11・G13 と 6章の表 V-2 を変更（GitHub Issue #125））</li>
 <li>前の版：Ver1.46（2026/12/30。17章に、用語集の件数を押してその分の語だけを出す REQ-G13 を追加し、REQ-G04 の一覧の切り替えを件数に合わせて変更（GitHub Issue #124））</li>
 <li>前の版：Ver1.45（2026/12/22。10章に、エラーで止まった録音を画面から再処理する REQ-U38 を追加し、REQ-U15・9章の REQ-R14 を変更（GitHub Issue #135）。REQ-U35〜U37 は、作業中のほかの変更が使っているため飛ばした）</li>
 <li>前の版：Ver1.44（2026/12/21。10章の REQ-U12・U22 を「必ず受け付け、PC に余裕があれば並行、なければ順番待ち」に変え、余裕の判断 REQ-U31（表 U-2）、列の置き場所・引き継ぎ REQ-U34、完了予定時刻 REQ-U33 を追加し、REQ-U15（「順番待ち」と完了予定）・REQ-U25・9章の REQ-R17 を合わせた（GitHub Issue #118・#95・#120））</li>
@@ -485,8 +487,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-M54</td>
-<td>保管場所へは、記録者が議事録を確認した後に、確定版を写す。作業の置き場のファイルは消さずに残す（2.7 の未決事項 10 を決定）</td>
-<td>2026/12/13</td>
+<td>保管場所へは、記録者が議事録を確認した後に、確定版を写す。作業の置き場のファイルは消さずに残す（2.7 の未決事項 10 を決定）。写した後に、下書きと比べて用語集の候補を出す（REQ-G14）</td>
+<td>2026/12/21（変更）</td>
 </tr>
 <tr>
 <td>REQ-M55</td>
@@ -1676,6 +1678,12 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>する・3</td>
 </tr>
 <tr>
+<td>議事録作成</td>
+<td><code>revise_max_chars</code>・<code>revise_min_similarity</code></td>
+<td>見直した議事録から用語の直しを拾うときの、語の長さの上限（文字）と、似ている度合いの下限（17章 REQ-G15）</td>
+<td>20・0.3</td>
+</tr>
+<tr>
 <td>共通</td>
 <td><code>publish_max_mb</code></td>
 <td>公開前の検査のファイルの大きさの上限（MB。5 まで）</td>
@@ -2239,7 +2247,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </table>
 <p>4つ目の分類 R を設けることは、2026/12/14 に記録者が決めた。</p>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）と、設定と通知先の画面（REQ-U17・U18）と、会議体と保管・決定・課題・TODO の画面の最初の範囲（REQ-U20・U21）と、新しい会議・録音の範囲の編集の画面（REQ-U22・U23）、ホームの説明（REQ-U24）、④を画面から始める仕組み（REQ-U25）と、議事録の確認の画面（REQ-U26）、録音の範囲の編集を先にする変更（REQ-U27）を実装した。2026/12/20 に、用語集と人と声の台帳の画面と、候補を確定する共通の部品（REQ-U09）・論理削除（REQ-U10）を 17章の形で実装した。2026/12/21 に、録音ステータス確認から議事録の確認へのリンク（REQ-U30）と、①〜③の処理の記録を開く仕組み（REQ-U29）、左のメニューの固定（REQ-U32）、並行と順番待ち（REQ-U12・U31・U34）と完了予定時刻（REQ-U33）を実装した。2026/12/22 に、止まった録音の再処理（REQ-U38）を実装した。REQ-U28 は次に作る。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U11 は未実装。2026/12/30 に、議事録のテンプレート（REQ-U19・U41）を実装した。REQ-U20・U21 は見る・作る・移すまで。REQ-U13 は通知先の登録だけ実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
+<p>状態：2026/12/14 に最初の範囲（REQ-U01〜U08。画面の土台、作成中の画面、ホーム）と、見る画面（REQ-U15・U16。録音ステータス確認、処理の記録と精度）と、設定と通知先の画面（REQ-U17・U18）と、会議体と保管・決定・課題・TODO の画面の最初の範囲（REQ-U20・U21）と、新しい会議・録音の範囲の編集の画面（REQ-U22・U23）、ホームの説明（REQ-U24）、④を画面から始める仕組み（REQ-U25）と、議事録の確認の画面（REQ-U26）、録音の範囲の編集を先にする変更（REQ-U27）を実装した。2026/12/20 に、用語集と人と声の台帳の画面と、候補を確定する共通の部品（REQ-U09）・論理削除（REQ-U10）を 17章の形で実装した。2026/12/21 に、録音ステータス確認から議事録の確認へのリンク（REQ-U30）と、①〜③の処理の記録を開く仕組み（REQ-U29）、左のメニューの固定（REQ-U32）、並行と順番待ち（REQ-U12・U31・U34）と完了予定時刻（REQ-U33）を実装した。2026/12/22 に、止まった録音の再処理（REQ-U38）を実装した。2026/12/30 に、画面の操作の反応を速くする仕組み（REQ-U35〜U37）を実装した。REQ-U28 は次に作る。ほかの画面は「作成中」の画面にしてあり、機能ができたものから順に足す（REQ-U11 は未実装。2026/12/30 に、議事録のテンプレート（REQ-U19・U41）を実装した。REQ-U20・U21 は見る・作る・移すまで。REQ-U13 は通知先の登録だけ実装）。仕様書：<a href="#spec-統合アプリケーション">統合アプリケーション</a></p>
 <p>ツールの機能を1つのアプリケーションの画面から使えるようにする。機能は今までどおり単独でも（コマンドからも）動き、アプリはそれを呼ぶ入口にする。機能は次の3つの機能群に分ける：議事録を作る機能、会議情報から正しい情報を取り出す機能、ツール全体を正しい状態に維持管理する機能。</p>
 <table>
 <thead>
@@ -2449,6 +2457,21 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>REQ-U33</td>
 <td>録音ステータス確認の、処理中と順番待ちの行に、完了予定時刻と、それがどこまでの時刻か（①〜③まで・④まで）を出す。見込みの処理時間は、新しい会議の画面と同じ求め方（録音の長さ × 工程ごとの過去の倍率）を使う。処理中は、今の工程を始めた時刻に今の工程と残りの工程の見込みを足す。今の工程が見込みを過ぎていれば、今の時刻に残りの工程の見込みを足し、「見込みを過ぎています」と添える（残りの工程がなければ、時刻は出さずにそう出す）。順番待ちは、動いている①〜③が全部終わってから、列の順に1本ずつ動くとして、前の①〜③の予定時刻からつなげる（④は重い処理ではないので、次の録音は④を待たない）。④だけの順番待ちは、動いている④のうちいちばん早く終わる予定から、1本ずつつなげる（テキストの会議の④など、いつ終わるか分からない④が動いていれば空欄）。並行で動かして遅くなる分は、測った値がないので見込まず、遅れることがあると画面に書く。並行で早く始まれば、予定より早く終わる。録音の長さが分からないなど、見込みを出せないものは空欄にする。画面とコマンドは同じ関数を使い、何も書き換えない。2026/12/21 記録者の指示（GitHub Issue #120）</td>
+<td>2026/12/21</td>
+</tr>
+<tr>
+<td>REQ-U35</td>
+<td>どの画面でも、押した瞬間に反応を返す。(1) ボタンとリンクは、マウスを乗せたときと押したときに見た目が変わる。(2) フォームを送ったら、そのボタンを押せなくして「処理中…」と出し、同じフォームをもう一度送れなくする（二度押しの防止）。ブラウザの「戻る」で戻ったときと、送信を途中で止めたときは、また押せる。(3) 画面を移るときのちらつきを、ブラウザの画面の移り変わりの機能で滑らかにする（対応していないブラウザでは今までどおり。動きを減らす設定の PC では使わない）。ページの一部だけを書き換える作りには変えない。2026/12/21 記録者の OK（GitHub Issue #133）</td>
+<td>2026/12/21</td>
+</tr>
+<tr>
+<td>REQ-U36</td>
+<td>一覧で録音・会議などを選んだら、選んだ中身（会議情報など）の位置まで進めた状態で開く。開いているものをもう一度選んだときも、最新の状態に読み直す。保存などのフォームを送った後は、そのフォームの位置に戻し、結果の知らせ・エラーをそのフォームの中に出す（そのフォームがなくなったときは、画面の一番上に出す）。送った後に再読み込みしても、もう一度送らない。知らせとエラーは1回だけ出し、文を URL に入れない。合言葉が違う・保存しない画面への送信は、今までどおり 404 で何も書かない。2026/12/21 記録者の OK（GitHub Issue #133）</td>
+<td>2026/12/21</td>
+</tr>
+<tr>
+<td>REQ-U37</td>
+<td>画面を開くたびに同じファイルを読み直さない。録音の長さと開始日時は、ファイルの場所・更新日時・大きさが同じ間は、一度調べた値を使う（読めなかった録音は覚えず、次も調べる）。設定の Excel は、1回の表示で開くのを1度までにし、更新日時と大きさが同じ間は読んだ値を使う。録音や設定が変わったら読み直し、画面で保存した直後にも、Excel で直接変えた後にも、古い値を出さない。覚えておくのはプログラムが動いている間だけで、ファイルには残さない。2026/12/21 記録者の OK（GitHub Issue #133）</td>
 <td>2026/12/21</td>
 </tr>
 <tr>
@@ -2969,8 +2992,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 </tbody>
 </table>
-<h2>17. 会議のたびに確認して育てる仕組み（GitHub Issue #36・#34・#101・#116・#124）</h2>
-<p>状態：2026/12/20 に、共通の確認の部品と履歴（REQ-G01〜G03）、用語集の画面（REQ-G04〜G06。GitHub Issue #34）、人と声の台帳の画面（REQ-G07〜G09。GitHub Issue #101）を実装した（記録者の指示「Issue 36 もやれるところをやってほしい」）。同じ日に、登録してある人の声を画面で聞く REQ-G12 を足した（GitHub Issue #116）。2026/12/21 に、用語集の件数を押してその分の語だけを出す REQ-G13 を足した（GitHub Issue #124）。統合アプリの REQ-U09・U10 は、この章の形で作った。仕様書：<a href="#spec-会議のたびに確認して育てる仕組み">会議のたびに確認して育てる仕組み</a></p>
+<h2>17. 会議のたびに確認して育てる仕組み（GitHub Issue #36・#34・#101・#116・#124・#125）</h2>
+<p>状態：2026/12/20 に、共通の確認の部品と履歴（REQ-G01〜G03）、用語集の画面（REQ-G04〜G06。GitHub Issue #34）、人と声の台帳の画面（REQ-G07〜G09。GitHub Issue #101）を実装した（記録者の指示「Issue 36 もやれるところをやってほしい」）。同じ日に、登録してある人の声を画面で聞く REQ-G12 を足した（GitHub Issue #116）。2026/12/21 に、用語集の件数を押してその分の語だけを出す REQ-G13 を足した（GitHub Issue #124）。2026/12/21 に、見直した議事録から用語集の候補を出す REQ-G14〜G17 を足した（GitHub Issue #125）。統合アプリの REQ-U09・U10 は、この章の形で作った。仕様書：<a href="#spec-会議のたびに確認して育てる仕組み">会議のたびに確認して育てる仕組み</a></p>
 <p>声・用語集など、会議を重ねるほど正しくしていく台帳を、どれも同じ流れで育てる。<strong>AI やツールは候補を出すだけで、台帳を変えるのは記録者が決めたものだけ</strong>（決定台帳の REQ-M16 と同じ考え方）。</p>
 <table>
 <thead>
@@ -3015,8 +3038,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-G02</td>
-<td>候補の確定は、画面に共通の部品で行う（REQ-U09）。候補ごとに、候補の中身・出た会議・AI のおすすめ・決め方・直す欄（正式表記・氏名など）を1行に並べる。決め方の初めの値は「未確認のまま」にし、AI のおすすめは、記録者が「AI のおすすめを選ぶ」を押したときだけ選ぶ。「未確認のまま」の候補は台帳も候補も変えずに残す。全部の候補を決めないと確定できない台帳（声。REQ-A04）では「未確認のまま」を出さず、初めの値を「選んでください」にして、残っていれば確定しない（初めから選んだ状態にして、押すだけで全部が登録されないようにする）。確定する人を入れられる（空なら「記録者」）</td>
-<td>2026/12/20</td>
+<td>候補の確定は、画面に共通の部品で行う（REQ-U09）。候補ごとに、候補の中身・出た会議・AI のおすすめ・決め方・直す欄（正式表記・氏名など）を1行に並べる。決め方の初めの値は「未確認のまま」にし、AI のおすすめは、記録者が「AI のおすすめを選ぶ」を押したときだけ選ぶ。「未確認のまま」の候補は台帳も候補も変えずに残す。全部の候補を決めないと確定できない台帳（声。REQ-A04）では「未確認のまま」を出さず、初めの値を「選んでください」にして、残っていれば確定しない（初めから選んだ状態にして、押すだけで全部が登録されないようにする）。見直した議事録から出た用語の候補（REQ-G17）は、記録者が自分で直した語なので、この形にせず、1件ずつ「OK」を押して確定する。確定する人を入れられる（空なら「記録者」）</td>
+<td>2026/12/21（変更）</td>
 </tr>
 <tr>
 <td>REQ-G03</td>
@@ -3030,8 +3053,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-G05</td>
-<td>用語集の画面で、「候補」シートの未確認の追加候補を、文字起こしでの表記が同じものごとに1つにまとめて並べ、出た会議とその数を出す（次の会議で同じ候補が出ても、確認の手間を増やさない）。記録者は候補ごとに、登録先（用語・人名・不要）、正式表記、意味を決める。用語・人名にしたとき、「用語」「人名」のどちらかに同じ正式表記の使っている行があれば、新しい行を作らずに、その行の誤変換例に聞こえた表記を足す（もうあれば足さない）。なければ新しい行を「確認済」で足す。「不要」は用語集を変えない。決めた候補は、まとめた全部の行の「候補」シートに、登録先・正式表記・意味・確認（確認済）・確定した日と人を書く。決めた候補に、もう確定した候補や、正式表記のない用語・人名があれば、何も書かない（U306）</td>
-<td>2026/12/20</td>
+<td>用語集の画面で、「候補」シートの未確認の追加候補を、文字起こしでの表記が同じものごとに1つにまとめて並べ、出た会議とその数を出す（次の会議で同じ候補が出ても、確認の手間を増やさない。見直した議事録から出た候補（REQ-G14）が混ざれば、記録者の直しが確かなので、その登録先・正式表記を使う。見直した議事録から出た候補どうしは、直した先が違えば別の候補として出す）。記録者は候補ごとに、登録先（用語・人名・不要）、正式表記、意味を決める。用語・人名にしたとき、「用語」「人名」のどちらかに同じ正式表記の使っている行があれば、新しい行を作らずに、その行の誤変換例に聞こえた表記を足す（もうあれば足さない）。なければ新しい行を「確認済」で足す。「不要」は用語集を変えない。決めた候補は、まとめた全部の行の「候補」シートに、登録先・正式表記・意味・確認（確認済）・確定した日と人を書く。決めた候補に、もう確定した候補や、正式表記のない用語・人名があれば、何も書かない（U306）</td>
+<td>2026/12/21（変更）</td>
 </tr>
 <tr>
 <td>REQ-G06</td>
@@ -3060,8 +3083,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-G11</td>
-<td>この章の画面と処理は、この PC の中だけで動き、用語集・氏名・声を外に送らない。書くのは、用語集の Excel、<code>private/</code>（履歴・用語集の写し）、<code>private/voices/</code>（人の台帳・声・消した記録）、会議情報ファイルの話者対応表と文字起こしの話者（声を確定したとき。REQ-A09・A13）だけ</td>
-<td>2026/12/20</td>
+<td>この章の画面と処理は、この PC の中だけで動き、用語集・氏名・声を外に送らない。書くのは、用語集の Excel（見直した議事録から出た候補を含む）、<code>private/</code>（履歴・用語集の写し）、<code>private/voices/</code>（人の台帳・声・消した記録）、会議情報ファイルの話者対応表と文字起こしの話者（声を確定したとき。REQ-A09・A13）だけ</td>
+<td>2026/12/21（変更）</td>
 </tr>
 <tr>
 <td>REQ-G12</td>
@@ -3070,7 +3093,27 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-G13</td>
-<td>用語集の画面の上に並ぶ4つの件数（使っている用語・使っている人名・使わない語・未確認の候補）を押すと、その件数に当たるものだけを出す（2026/12/21 記録者の指示「集計値を押したら、その集計値分の用語集だけ出る」）。使っている用語・使っている人名・使わない語は一覧をその分だけに絞り、未確認の候補は候補の欄だけを出す。絞り込んでいる間は、ほかの欄（語を足す・変更の履歴など）を出さない。件数と、押して出る行の数は同じにする（未確認の候補の件数は、同じ表記を1つにまとめた後の数。REQ-G05）。押した件数は見た目を変え、何を何件出しているかを文でも出す。押した件数をもう一度押すか「全部を出す」を押すと、元の画面に戻る。絞り込んだまま、候補の確定、語を直す・使わないにする・戻すができ、書いた後（書けずに理由を出すときも）同じ絞り込みのまま戻る。ほかの画面の件数は押せるようにしない</td>
+<td>用語集の画面の上に並ぶ4つの件数（使っている用語・使っている人名・使わない語・未確認の候補）を押すと、その件数に当たるものだけを出す（2026/12/21 記録者の指示「集計値を押したら、その集計値分の用語集だけ出る」）。使っている用語・使っている人名・使わない語は一覧をその分だけに絞り、未確認の候補は候補の欄（見直した議事録から出た候補の欄も。REQ-G17）だけを出す。絞り込んでいる間は、ほかの欄（語を足す・変更の履歴など）を出さない。件数と、押して出る行の数は同じにする（未確認の候補の件数は、同じ表記を1つにまとめた後の数。REQ-G05）。押した件数は見た目を変え、何を何件出しているかを文でも出す。押した件数をもう一度押すか「全部を出す」を押すと、元の画面に戻る。絞り込んだまま、候補の確定、語を直す・使わないにする・戻すができ、書いた後（書けずに理由を出すときも）同じ絞り込みのまま戻る。ほかの画面の件数は押せるようにしない</td>
+<td>2026/12/30（変更）</td>
+</tr>
+<tr>
+<td>REQ-G14</td>
+<td>記録者が見直した議事録（確定版の Word）を受け取ったら、同じ会議の AI の下書き（<code>evidence_log/&lt;名前&gt;_議事録.md</code>）と比べ、直された語を用語集の追加候補に出す（2026/12/21 記録者の指示「見直した議事録をアップロードしたら、用語集を見直してもらう」）。受け取る所は次の2つ。(1) 確定版を保管場所へ写したとき（REQ-M54。写し終えてから比べ、候補を出せなくても保管は取り消さず、理由を出す）、(2) 用語集の画面のアップロード欄（会議を選び、Word を置く。置いた Word は比べるためだけに読み、残さない）。Word の変更履歴が残っていれば、足した文字を入れ、消した文字を除いて読む</td>
+<td>2026/12/21</td>
+</tr>
+<tr>
+<td>REQ-G15</td>
+<td>用語の直しは、次の機械的な基準で見分ける。AI は使わず、外に送らず、同じ下書き・Word・用語集からはいつも同じ候補を出す。(1) 語は、漢字・カタカナ・英数字の続き（英字の語どうしの間の空白は語に含む）とする。(2) 前後の文がそのままで、1つの語が別の1つの語に置き換わったところを「聞こえた表記 → 正式表記」とする。下書きの語に【推定：「元の語」】【聞き取り不明：「元の語」】の印があれば、聞こえた表記は印の中の元の語にし、似ている度合いなどは問わない（AI が聞き取りに迷った所なので、聞き間違いの直しとみなす）。(3) 印のない語では、次は言い回しや中身の直しとみなして外す：数字だけの語、1文字の語、<code>revise_max_chars</code> より長い語、よく使う一般語への直し（この4つは印のある語でも外す）、下書きの語が用語集の正式表記（正しい語から別の語への直し）、語の一部を足した・削っただけ（前の語が後の語に入っている、またはその逆）、同じ種類の文字（漢字どうしなど）で似ている度合いが <code>revise_min_similarity</code> 未満、違う種類の文字で直した後の語がカタカナ3字以上・英字2字以上・人名・用語集の語のどれでもない、または（カタカナ・英字の語でなければ）下書きのほかの所にもう出ている語。(4) 確定版にだけあって用語集にも候補にもない、カタカナ3字以上・英字2字以上の語と、「さん」「様」「氏」の付いた人名（漢字2〜3字かカタカナ。それより長い漢字の続きは、前の語がくっついているので出さない）も、新しい語の候補にする。(5) 行の最後の括弧（発言者、担当と期限）と【AI作成メモ】は比べない。基準の2つの値は <code>setting.xlsx</code> に置く</td>
+<td>2026/12/21</td>
+</tr>
+<tr>
+<td>REQ-G16</td>
+<td>REQ-G14 の候補は、今までの候補と同じ「候補」シートに、種類「見直しの直し」・確認「未確認」で書く。登録先（用語・人名）と正式表記の列は、初めから埋めておく（用語集に同じ正式表記の使っている行があればそのシート、「さん」「様」「氏」の前の語は人名、ほかは用語）。同じ会議の同じ候補がもうあれば足さない。同じ直しを記録者が前に決めていれば（OK でも不要でも）、もう出さない。用語集に誤変換例として登録済みの直しも出さない。書く前に、今の用語集を <code>private/old/</code> に写す（REQ-G04 と同じ）。候補が0件なら何も書かない</td>
+<td>2026/12/21</td>
+</tr>
+<tr>
+<td>REQ-G17</td>
+<td>用語集の画面では、種類「見直しの直し」の候補を、ほかの候補と分けて「見直した議事録から出た候補」に出し、この仕組みから出たと分かる印を付ける。登録先・正式表記・誤変換例は埋めて出し、記録者は合っていれば「OK」を押すだけで、その1件を確定できる。直してから OK、「不要」も選べる。OK は1件ずつとし、全部をまとめて確定するボタンは作らない。確定の中身は REQ-G05 と同じ（同じ正式表記の語があれば、その語の誤変換例に足す）。OK を押すまで、「用語」「人名」のシート、Whisper に渡す語、議事録の作り方は変えない</td>
 <td>2026/12/21</td>
 </tr>
 </tbody>
@@ -3099,6 +3142,14 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>登録した語が、次の議事録で誤変換の補正に効いたかを確かめること</td>
 <td>GitHub Issue #34 に残す</td>
+</tr>
+<tr>
+<td>記録者が議事録の確認の画面（REQ-U26）で下書きを直し、そこから Word を出し直したときの直し（下書きと Word が同じになるため、候補が出ない）</td>
+<td>GitHub Issue #125 の後で、要るかを決める</td>
+</tr>
+<tr>
+<td>前後の文も書き直した中の語の直し、送り仮名やひらがなを含む語の直し</td>
+<td>言い回しの直しと機械的に見分けられないため、候補にしない（画面の「語を足す」で足す）</td>
 </tr>
 <tr>
 <td>長く未確認のまま残った候補を知らせること</td>
@@ -3703,9 +3754,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </ul>
 <h2>いつ作るか</h2>
 <p>md を1つでも変えたら、その作業の中で作り直す。2つは必ず一緒にできる（REQ-J06）。</p></div></details><details id="spec-会議のたびに確認して育てる仕組み" class="doc"><summary>仕様書：会議のたびに確認して育てる仕組み</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-G01〜G13、REQ-U09・U10（<a href="#requirements">要件定義書</a> 17章・10章）</li>
-<li>対象のコード：<code>src/ledger_review.py</code>（共通の決め方の読み取りと履歴）、<code>src/glossary_book.py</code>（用語集）、<code>src/people_ledger.py</code>（人と声の台帳）、<code>src/app.py</code>（<code>review_box</code>・<code>history_box</code>・<code>glossary_page</code>・<code>people_page</code>・<code>GET /clip</code>）、<code>src/voice_store.py</code>（人の状態 <code>in_use</code>）、<code>src/voice_match.py</code>・<code>src/voice_review.py</code>（使わない人を除く）、<code>src/glossary_tool.py</code>・<code>src/check_coverage.py</code>（使わない語を除く）</li>
-<li>テスト：T-G01〜T-G14（<a href="#tests">テスト指示書</a> 17章）、<code>tests/test_ledgers.py</code></li>
+<li>満たす要件：REQ-G01〜G17、REQ-U09・U10（<a href="#requirements">要件定義書</a> 17章・10章）</li>
+<li>対象のコード：<code>src/ledger_review.py</code>（共通の決め方の読み取りと履歴）、<code>src/glossary_book.py</code>（用語集）、<code>src/glossary_revise.py</code>（見直した議事録から候補を出す）、<code>src/people_ledger.py</code>（人と声の台帳）、<code>src/app.py</code>（<code>review_box</code>・<code>history_box</code>・<code>glossary_page</code>・<code>revised_box</code>・<code>people_page</code>・<code>GET /clip</code>・<code>POST /revised</code>）、<code>src/voice_store.py</code>（人の状態 <code>in_use</code>）、<code>src/voice_match.py</code>・<code>src/voice_review.py</code>（使わない人を除く）、<code>src/glossary_tool.py</code>・<code>src/check_coverage.py</code>（使わない語を除く）</li>
+<li>テスト：T-G01〜T-G21（<a href="#tests">テスト指示書</a> 17章）、<code>tests/test_ledgers.py</code>・<code>tests/test_glossary_revise.py</code></li>
 </ul>
 <h2>流れ（REQ-G01）</h2>
 <table>
@@ -3721,7 +3772,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tbody>
 <tr>
 <td>用語集</td>
-<td>⑦ <code>glossary_tool.py candidates</code>（「候補」シートに未確認で追記）と <code>recommend</code>（AI のおすすめ）</td>
+<td>⑦ <code>glossary_tool.py candidates</code>（「候補」シートに未確認で追記）と <code>recommend</code>（AI のおすすめ）。見直した議事録を受け取ったときは <code>glossary_revise.py</code>（下の節）</td>
 <td>統合アプリの「用語集」</td>
 <td>用語集の「用語」「人名」シートと「候補」シートの確認の列</td>
 <td><code>private/台帳の履歴.jsonl</code>（台帳＝用語集）</td>
@@ -3867,6 +3918,67 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>画面の操作は同時に1つずつ（<code>threading.Lock</code>）。</li>
 <li>使わない語（REQ-G06）：<code>glossary_tool.dump</code>（④に渡す用語集）と <code>check_coverage.load_glossary</code>（自己点検の誤変換の補正）は状態が「使わない」の行を飛ばす。Whisper に渡す語（<code>setting.whisper_hotwords</code>）は、もともと確認済の行だけを使う。</li>
 </ul>
+<h2>見直した議事録から候補を出す（REQ-G14〜G17）</h2>
+<p>入口は2つで、どちらも <code>glossary_revise.from_folder(会議フォルダ, Word, path, private)</code> を呼ぶ。</p>
+<table>
+<thead>
+<tr>
+<th>入口</th>
+<th>比べる Word</th>
+<th>候補を出せないとき</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>archive.py store</code>（保管の後）</td>
+<td>会議フォルダの直下の最新の Word（保管したものと同じ）</td>
+<td>保管はそのまま。理由と、後でやり直すコマンドを出す</td>
+</tr>
+<tr>
+<td>用語集の画面のアップロード欄（<code>POST /revised?t=&amp;m=&lt;会議&gt;&amp;name=</code>）</td>
+<td>送られた Word。一時フォルダに置いて読み、終わったら消す</td>
+<td>400 と理由（会議がない U101、Word として読めない U103、用語集を Excel で開いている U305）</td>
+</tr>
+</tbody>
+</table>
+<p>処理の流れ</p>
+<ol>
+<li>下書きは <code>make_docx.parse</code> で読み、会議名・冒頭の表の値・本文の行を並べる（【AI作成メモ】は入れない）。Word は段落（表の中も）を上から読む（<code>word_lines</code>。変更履歴で足した文字は入り、消した文字・移す前の文字は入らない。「【AI作成メモ】」から後ろは読まない）。</li>
+<li>どちらの行も NFKC にそろえ、行の最後の括弧と、【推定】などの印を取る。印の中の元の語は、その前の語に結び付けておく（<code>clean</code>）。</li>
+<li>行の並びを <code>difflib.SequenceMatcher</code> で比べ、違う行のまとまりごとに、語・ひらがなの続き・記号に分けて、もう一度比べる（<code>replaced</code>）。</li>
+<li>置き換わったところが、下書きの1語と確定版の1語だけなら、両端の同じ部分（文字の種類の区切りで分けたもの）を除いて組にする。</li>
+<li>組を <code>is_term_fix</code> で見分ける（REQ-G15 の (3)）。似ている度合いは <code>SequenceMatcher.ratio()</code>（0〜1）。よく使う一般語は <code>glossary_tool.COMMON</code>。同じ聞こえた表記から2つ以上の直しがあれば、多い方（同じ数なら先に出た方）だけを残す。</li>
+<li>新しい語（REQ-G15 の (4)）は、<code>glossary_tool.known_terms</code>（用語・人名・候補の語）と下書きにないものだけを、確定版に出た順に足す（語の一部ではなく、語ごと同じかで比べる）。「担当者さん」など人名でない語は <code>NOT_NAMES</code> で除く。</li>
+<li>「候補」シートに書く（<code>glossary_tool.append_candidates</code>。⑦と共通）。種類＝見直しの直し、文字起こしでの表記＝聞こえた表記（新しい語はその語）、推定した表記＝正式表記、該当箇所＝確定版の行、出典＝下書きの場所と Word の名前、登録先・正式表記（確認後）＝初めの値、確認＝未確認。</li>
+</ol>
+<p>設定（「議事録作成」シート）</p>
+<table>
+<thead>
+<tr>
+<th>キー</th>
+<th>既定値</th>
+<th>意味</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>revise_max_chars</code></td>
+<td>20</td>
+<td>これより長い語は、言い回しの直しとみなす</td>
+</tr>
+<tr>
+<td><code>revise_min_similarity</code></td>
+<td>0.3</td>
+<td>同じ種類の文字どうしの直しで、似ている度合いがこれ未満なら、言い回しの直しとみなす。上げると候補が減る</td>
+</tr>
+</tbody>
+</table>
+<p>画面（<code>app.revised_box</code>）</p>
+<ul>
+<li><code>pending</code> は、まとめた行の中に種類「見直しの直し」があれば、その種類・登録先・正式表記・該当箇所を使う。直した先が違えば別の候補に分け、ほかの種類の候補は、同じ表記の最後の直しにまとめる。この種類の候補は <code>revised_box</code> に、ほかは今までの <code>review_box</code> に出す。件数の「未確認の候補」は両方の合計。</li>
+<li>候補1件ごとに別のフォームにする（欄で Enter を押しても、その候補の OK になる）。見出しに直しの前と後、登録先、誤変換例を出し、すぐ下に OK と不要を置く。欄（登録先〈選ぶ〉・正式表記・誤変換例・意味・確定する人）は「直してから OK にする」を開くと出る（閉じたまま OK を押すと、埋まった値で確定する）。OK は <code>op=revised</code>、不要は <code>op=unneeded</code> で、候補の ID を送る。</li>
+<li>誤変換例の初めの値は聞こえた表記（新しい語は空）。<code>confirm</code> は、<code>誤変換例</code> があれば聞こえた表記の代わりに使う（「、」区切りでいくつでも。空なら足さない）。</li>
+</ul>
 <h2>人と声の台帳（REQ-G07〜G09）</h2>
 <p>人の台帳の人に、任意の <code>org</code>（所属）・<code>role</code>（役割）・<code>state</code>（状態。ないときは「使う」）を足す。前の台帳はそのまま読める。</p>
 <table>
@@ -3952,7 +4064,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tbody>
 <tr>
 <td>用語集の Excel（<code>paths.GLOSSARY</code>）</td>
-<td>用語・人名の行、「候補」シートの確認の列</td>
+<td>用語・人名の行、「候補」シートの確認の列と、見直した議事録から出た候補の行</td>
 <td>上げない（社内の情報を含む）</td>
 </tr>
 <tr>
@@ -3981,6 +4093,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <pre><code>.venv/Scripts/python src/glossary_book.py list         # 用語・人名の一覧（使わない行も）
 .venv/Scripts/python src/glossary_book.py candidates   # 未確認の追加候補（同じ表記をまとめたもの）
 .venv/Scripts/python src/glossary_book.py history      # 用語集の変更の履歴
+.venv/Scripts/python src/glossary_revise.py &lt;会議フォルダの名前&gt; [--word &lt;Word&gt;]   # 見直した議事録と下書きを比べて候補を足す
 .venv/Scripts/python src/people_ledger.py list         # 人の一覧
 .venv/Scripts/python src/people_ledger.py pending      # 声の候補がある会議の一覧
 .venv/Scripts/python src/people_ledger.py history      # 人と声の台帳の変更の履歴
@@ -4611,7 +4724,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>議事録作成</td>
-<td><code>review_agent</code>、<code>review_model</code>、<code>split_chars</code>、<code>section_writer_model</code>、<code>split_overlap_sec</code>、<code>split_window</code>、<code>glossary_frequent_min</code></td>
+<td><code>review_agent</code>、<code>review_model</code>、<code>split_chars</code>、<code>section_writer_model</code>、<code>split_overlap_sec</code>、<code>split_window</code>、<code>glossary_frequent_min</code>、<code>revise_max_chars</code>、<code>revise_min_similarity</code></td>
 </tr>
 <tr>
 <td>自己点検</td>
@@ -4782,6 +4895,12 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>⑦ 用語集の候補</td>
 <td><code>glossary_tool.py</code></td>
 <td><code>glossary_frequent_min</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>見直した議事録から用語集の候補を出す</td>
+<td><code>glossary_revise.py</code></td>
+<td><code>revise_max_chars</code>・<code>revise_min_similarity</code></td>
 <td>—</td>
 </tr>
 <tr>
@@ -5554,9 +5673,9 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 </tr>
 </tbody>
 </table></div></details><details id="spec-統合アプリケーション" class="doc"><summary>仕様書：統合アプリケーション</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-U01〜U08・U15〜U18・U20・U21（見る・作る・移すまで）・U12・U19・U22〜U27・U29〜U34・U38・U41、REQ-U13 のうち通知先の登録（<a href="#requirements">要件定義書</a> 10章）。REQ-U11 は未実装（画面ができたときにこの仕様書に足す）</li>
+<li>満たす要件：REQ-U01〜U08・U15〜U18・U20・U21（見る・作る・移すまで）・U12・U19・U22〜U27・U29〜U38・U41、REQ-U13 のうち通知先の登録（<a href="#requirements">要件定義書</a> 10章）。REQ-U11 は未実装（画面ができたときにこの仕様書に足す）</li>
 <li>対象のコード：<code>src/app.py</code>（画面のサーバーとコマンド）、<code>src/app_screens.py</code>（画面の一覧）、<code>src/archive.py</code> の <code>meeting_list</code>（ホームの会議の一覧）、<code>src/run_status.py</code> の <code>overview</code>（録音ステータス確認）、<code>src/records.py</code>（処理の記録と精度、①〜③の処理の記録）、<code>src/setting.py</code> の <code>items</code>・<code>validate</code>・<code>save</code>（設定と通知先）、<code>src/new_meeting.py</code>（新しい会議と録音の範囲）、<code>src/run_queue.py</code>（順番待ちの列と PC の空き）、<code>src/forecast.py</code>（完了予定時刻）、<code>src/minutes_check.py</code>（議事録の確認）、<code>src/word_templates.py</code>（議事録のテンプレート）、<code>src/archive.py</code> の <code>body_list</code>・<code>new_body</code>・<code>move</code>・<code>decision_list</code>（会議体と保管、決定・課題・TODO）</li>
-<li>テスト：T-U01〜T-U55・T-U64〜T-U66・T-U73〜T-U76（<a href="#tests">テスト指示書</a> 10章）、テストコード <code>tests/test_app.py</code>・<code>tests/test_word_templates.py</code></li>
+<li>テスト：T-U01〜T-U66・T-U73〜T-U76（<a href="#tests">テスト指示書</a> 10章）、テストコード <code>tests/test_app.py</code>・<code>tests/test_word_templates.py</code></li>
 </ul>
 <h2>作り</h2>
 <pre><code>画面（ブラウザ）──┐
@@ -5579,6 +5698,28 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <h2>左のメニューの固定（REQ-U32）</h2>
 <p>全部の画面に共通の見た目の指定（<code>app.STYLE</code>）の <code>nav</code> で行う。スクロールするのは今までどおりページ全体で、メニューだけを画面の上端に貼り付ける（<code>position:sticky;top:0</code>、高さ <code>100vh</code>）。項目が高さに収まらないときは、メニューの中だけがスクロールする（<code>overflow-y:auto</code>）。</p>
 <p>中身（<code>main</code>）を別のスクロールの枠にはしない。ページ全体のスクロールのままなので、議事録の確認の録音の再生の欄（<code>position:sticky</code>）の動きは変わらない。<code>body</code> に <code>overflow</code> を付けると貼り付けが効かなくなることがあるので、付けない。</p>
+<h2>押した瞬間の反応（REQ-U35）</h2>
+<p>全部の画面に共通の見た目の指定（<code>app.STYLE</code>）と、<code>app.render</code> が全部の画面の最後に入れる短い JavaScript（<code>app.BUSY_JS</code>）で行う。</p>
+<ul>
+<li>ボタン・リンク・タイル・メニューに <code>:hover</code> と <code>:active</code> の見た目を付ける。</li>
+<li>フォームの <code>submit</code> を受けたら、押したボタンの文字を「処理中…」に変えて押せなくする（フォームの送信のボタンは1つなので、Enter でも送れなくなる）。画面がブラウザの記憶から戻ったとき（<code>pageshow</code> の <code>persisted</code>）と、送信を途中で止めたとき（<code>navigation</code> の <code>navigateerror</code>。対応していないブラウザでは、画面を読み直すまで押せない）は、元に戻す。JavaScript が動かなくても、フォームは今までどおり送れる。</li>
+<li><code>@view-transition{navigation:auto}</code> で、画面を移るときに前と次の画面を 0.12 秒で重ねて入れ替える。<code>prefers-reduced-motion</code> のときは使わない。</li>
+</ul>
+<h2>選んだ所・保存した所に戻る（REQ-U36）</h2>
+<ul>
+<li>選ぶリンク（<code>View.pick</code>）は、URL の後ろに <code>#picked</code> を付ける。選んだ中身の見出し（録音ステータス確認では記録の枠の見出し）に <code>id=picked</code> を付けておき、ブラウザがそこまで進める。録音を置いた直後（<code>UPLOAD_JS</code>）と、ほかの画面から選んだ状態で開くリンク（議事録の確認で見る、録音の範囲の編集で決める、新しい会議）も同じ。</li>
+<li>開いているものをもう一度選んだときは、URL が同じで位置が動くだけになるので、<code>app.BUSY_JS</code> が、知らせのない番号（<code>n=0</code>）を付けた URL に移して読み直す（処理中の録音の最新の状態を見られるように）。</li>
+<li>保存のフォーム（<code>View.form</code> の POST）は、<code>id</code>（<code>form-&lt;op&gt;</code>。<code>op</code> がなければ <code>form-save</code>。1つの画面に同じ <code>op</code> のフォームが並ぶ録音ステータス確認の④（<code>minutes-&lt;録音の名前の crc32&gt;</code>）と「再処理」（<code>rerun-&lt;録音の名前の crc32&gt;</code>）、用語集の見直した議事録から出た候補の「OK」「不要」（<code>revised-&lt;候補の ID&gt;</code>・<code>unneeded-&lt;候補の ID&gt;</code>）と、入れ替わりで出る「使わないにする」「使うに戻す」は、呼ぶ側が決める）を持ち、同じ値を <code>a</code> で送る。</li>
+<li><code>POST /</code> は、保存した後に 303 で <code>GET /?t=&amp;r=&amp;p=&amp;&lt;残す値&gt;&amp;n=&lt;番号&gt;#&lt;フォームの id&gt;</code> へ移す。知らせ・エラーの文はサーバーのメモリに <code>n</code> の番号で置き、GET で1回だけ取り出す（取り出したら消える。取り出されないまま 100 件を超えたら古いものから消す）。文には録音の名前などが入ることがあるので、URL には入れない。再読み込みすると、知らせのない同じ画面になる。</li>
+<li>知らせは、<code>a</code> のフォームが画面にあればその中の一番上、なければ画面の一番上に出す。どちらに出すかは <code>app.render</code> だけが決める。</li>
+<li>404 にする条件は今までどおりで、303 の前に確かめる。</li>
+</ul>
+<h2>覚えておく値（REQ-U37）</h2>
+<p>どちらも Python の <code>functools.lru_cache</code> で、鍵はファイルの場所・更新日時（ナノ秒）・大きさ。ファイルが変わると鍵が変わるので、読み直す。プログラムが終わると消える。</p>
+<ul>
+<li>録音の長さと開始日時：<code>meeting_info.probe</code>。読めなかった録音・PyAV がない環境は覚えない。</li>
+<li>設定の Excel：<code>setting.book_rows</code> が、全部のシートを1回で読む。設定の項目（<code>items</code>）・モデル一覧・話者分離モデル一覧は、どれもこれを使う。<code>setting.save</code> は、書いた後に覚えた値を消す。保存のために開く Excel は、これとは別に毎回開く。</li>
+</ul>
 <h2>URL</h2>
 <table>
 <thead>
@@ -5609,8 +5750,12 @@ samples/                 登録した声（&lt;人のID&gt;_&lt;会議&gt;_&lt;�
 <td>決定・課題・TODO の絞り込み</td>
 </tr>
 <tr>
-<td><code>POST /</code>（フォームに <code>t</code>・<code>r</code>・<code>p</code>。会議体と保管は <code>op</code> も）</td>
-<td>保存する画面（<code>app.ACTIONS</code> にある画面）の保存。合言葉が違う・その役割の画面でない・保存しない画面なら 404 で、何も書かない</td>
+<td><code>…&amp;n=&lt;番号&gt;</code></td>
+<td>保存した後に移ってくる URL。その番号の知らせ・エラーを1回だけ出す（REQ-U36）</td>
+</tr>
+<tr>
+<td><code>POST /</code>（フォームに <code>t</code>・<code>r</code>・<code>p</code>・<code>a</code>。会議体と保管は <code>op</code> も）</td>
+<td>保存する画面（<code>app.ACTIONS</code> にある画面）の保存。終わったら 303 で上の URL に移す。合言葉が違う・その役割の画面でない・保存しない画面なら 404 で、何も書かない</td>
 </tr>
 </tbody>
 </table>
@@ -6330,7 +6475,9 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.48（2026/12/30。10章に、議事録のテンプレートの T-U73〜T-U76 を追加し、T-U05・T-U09 を変更（GitHub Issue #100）。Ver1.46・1.47 と T-U67〜T-U72 は、作業中のほかの変更が使っているため飛ばした）</li>
+<li>版数：Ver1.51（2026/12/30。10章に、議事録のテンプレートの T-U73〜T-U76 を追加し、T-U05・T-U09 を変更（GitHub Issue #100））</li>
+<li>前の版：Ver1.47（2026/12/30。10章に、画面の操作の反応を速くする T-U56〜T-U63 を追加（GitHub Issue #133）。T-U56〜T-U63 は、この変更のために空けてあった番号を使う）</li>
+<li>前の版：Ver1.46（2026/12/30。17章に、見直した議事録から用語集の候補を出す T-G15〜T-G21 を追加（GitHub Issue #125））</li>
 <li>前の版：Ver1.45（2026/12/30。17章に、用語集の件数を押した絞り込みの T-G13・T-G14 を追加し、T-G03 を変更（GitHub Issue #124））</li>
 <li>前の版：Ver1.44（2026/12/22。10章に、止まった録音の再処理の T-U64〜T-U66 と、9章の T-R30 を追加（GitHub Issue #135）。T-U56〜T-U63 と T-R26〜T-R29 は、作業中のほかの変更が使っているため飛ばした）</li>
 <li>前の版：Ver1.43（2026/12/21。10章の T-U27・T-U30・T-U39・T-U41 を並行と順番待ち・完了予定に合わせて変え、T-U47〜T-U50・T-U53〜T-U55 と 9章の T-R25 を追加（GitHub Issue #118・#95・#120））</li>
@@ -7868,7 +8015,7 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tbody>
 </table>
 <h2>10. 統合アプリケーション（GitHub Issue #71）</h2>
-<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46〜T-U51・T-U53・T-U55・T-U64・T-U65・T-U75）、<code>tests/test_word_templates.py</code>（T-U73・T-U74）。REQ-U11 と、REQ-U13 のポップアップとメールの送信は未実装のため、できたときにテスト項目を足す。REQ-U09・U10（候補の確定の共通の部品と論理削除）は 17章の T-G01〜T-G11 で確かめる。設定を変えるテストは、一時フォルダに写した <code>setting.xlsx</code> を使い、リポジトリの <code>setting/setting.xlsx</code> は変えない。</p>
+<p>テストコード：<code>tests/test_app.py</code>（T-U01〜T-U08・T-U11〜T-U18・T-U20〜T-U23・T-U25〜T-U29・T-U31〜T-U35・T-U37〜T-U44・T-U46〜T-U51・T-U53・T-U55・T-U56〜T-U61・T-U64・T-U65・T-U75）、<code>tests/test_word_templates.py</code>（T-U73・T-U74）。REQ-U11 と、REQ-U13 のポップアップとメールの送信は未実装のため、できたときにテスト項目を足す。REQ-U09・U10（候補の確定の共通の部品と論理削除）は 17章の T-G01〜T-G11 で確かめる。設定を変えるテストは、一時フォルダに写した <code>setting.xlsx</code> を使い、リポジトリの <code>setting/setting.xlsx</code> は変えない。</p>
 <table>
 <thead>
 <tr>
@@ -8285,6 +8432,62 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>Agent</td>
 <td>仮のデータで画面のサーバーを起動し、ブラウザで録音ステータス確認を開く</td>
 <td>「再処理」ボタン・行う範囲・モデルの選択・ボタンを出せない理由が、一覧の中で読める。説明の文を読んで、「再処理」と新しい会議の「始める」の違いが分かる</td>
+</tr>
+<tr>
+<td>T-U56</td>
+<td>REQ-U35</td>
+<td>自動</td>
+<td>ユーザーと管理者の、メニューにあるすべての画面を作り、見た目の指定（CSS）と画面の最後の JavaScript を読む</td>
+<td>どの画面にも、ボタンとリンクの <code>:hover</code>・<code>:active</code> の指定、押せないボタンの見た目、<code>@view-transition</code> の指定（動きを減らす設定では <code>none</code>）、送信を受けて「処理中…」にする JavaScript が1つずつある</td>
+</tr>
+<tr>
+<td>T-U57</td>
+<td>REQ-U36</td>
+<td>自動</td>
+<td>新しい会議・録音の範囲の編集・議事録の確認・会議体と保管・録音ステータス確認・用語集・人と声の台帳で、一覧の選ぶリンクを読み、その先を開く</td>
+<td>選ぶリンクの後ろに <code>#picked</code> が付き、開いた画面に <code>id=picked</code> がちょうど1つある。選んでいない画面と、ないものを選んだ画面には <code>id=picked</code> がない（会議体と保管は、名前だけの見出しと「会議はありません」を出すので除く）</td>
+</tr>
+<tr>
+<td>T-U58</td>
+<td>REQ-U36・U07</td>
+<td>自動</td>
+<td>通知先を、正しい値・外れた値で保存し、移る前の答え（303）と移った先を読む。移った先をもう一度開く。名前に <code>&lt;b&gt;</code> と <code>&amp;</code> を入れた会議体を作る。知らせを取り出さずに 101 回保存する</td>
+<td>答えは 303 で、行き先は同じ画面・同じフォームの位置。知らせ・エラーの文は URL に入らず、送ったフォームの中に1回だけ出て、記号は文字のまま出る。もう一度開くと出ず、何も書かれない。置いておく知らせは 100 件を超えない</td>
+</tr>
+<tr>
+<td>T-U59</td>
+<td>REQ-U36・U01</td>
+<td>自動</td>
+<td>選んだ録音の会議情報を保存する。送った後になくなるフォーム（④待ちの行の④）を送る。録音ステータス確認に、止まった録音2本と④待ちの録音1本を置き、1本の「再処理」を送る。用語集に、見直した議事録から出た候補を2件置き、1件の「OK」を送る。フォームの位置に <code>"&gt;&lt;script&gt;</code> を入れて送る。合言葉が違う・保存しない画面・役割の違う画面に送る</td>
+<td>保存の後も同じ録音を選んだままになる。フォームがなくなったときは、知らせが画面の一番上に出る。「再処理」と④のフォーム、用語集の候補の「OK」「不要」は、行・候補ごとに違う位置を持ち、送った行の位置に戻って、知らせがその行に1回だけ出る。おかしな位置は使わない。合言葉などが違うときは 404 で、何も書かれない</td>
+</tr>
+<tr>
+<td>T-U60</td>
+<td>REQ-U37</td>
+<td>自動</td>
+<td>録音の長さを同じファイルで2回調べる。ファイルを長さの違う録音に置き換える。更新日時だけを変える。読めない録音を2回調べる。新しい会議の一覧を2回開く</td>
+<td>同じ間は、録音を開くのは1回。置き換え・更新日時の変化の後は新しい長さになる。読めない録音は毎回調べる。一覧の2回目は録音を1本も開かない</td>
+</tr>
+<tr>
+<td>T-U61</td>
+<td>REQ-U37・U17</td>
+<td>自動</td>
+<td>設定・通知先・新しい会議（録音を選ぶ）・録音ステータス確認を開き、設定の Excel を開いた回数を数える。画面から保存した直後と、Excel を別のプログラムで書き換えた後に、設定を読む。返った一覧を書き換えてからもう一度読む</td>
+<td>どの画面も1回の表示で開くのは1度まで。同じ間は開き直さない。保存・書き換えの直後に新しい値が出る。返った一覧を書き換えても、次に読む値は変わらない</td>
+</tr>
+<tr>
+<td>T-U62</td>
+<td>REQ-U35・U36</td>
+<td>Agent</td>
+<td>仮のデータで画面のサーバーを起動し、ブラウザで、(1) 一覧の録音を選ぶ、(2) 時間のかかる送信のボタンを続けて2回押す、(3) 保存した後に再読み込みする、(4) 開いている録音をもう一度選ぶ、(5) 送信を途中で止める</td>
+<td>(1) 選んだ中身の見出しが画面の中に見える。(2) 押した直後にボタンが「処理中…」になって押せず、送信は1回だけ。(3) もう一度送るかを聞かれず、フォームの位置が見えたままになる。(4) 画面が読み直され、選んだ中身の位置が見える。(5) ボタンの文字が元に戻り、また押せる</td>
+</tr>
+<tr>
+<td>T-U63</td>
+<td>REQ-U35〜U37</td>
+<td>人</td>
+<td>記録者が自分の PC で、メニュー・一覧・保存のボタンをひととおり押す</td>
+<td>押した瞬間に反応があり、選んだ後・保存した後にスクロールし直さなくてよい</td>
 </tr>
 <tr>
 <td>T-U73</td>
@@ -8731,8 +8934,8 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tr>
 </tbody>
 </table>
-<h2>17. 会議のたびに確認して育てる仕組み（GitHub Issue #36・#34・#101）</h2>
-<p>テストコード：<code>tests/test_ledgers.py</code>（T-G01〜T-G09・T-G12・T-G13）。用語集・人の台帳・声の候補は、一時フォルダに架空のものを作って確かめ、手元の用語集と声は使わない。</p>
+<h2>17. 会議のたびに確認して育てる仕組み（GitHub Issue #36・#34・#101・#125）</h2>
+<p>テストコード：<code>tests/test_ledgers.py</code>（T-G01〜T-G09・T-G12・T-G13）、<code>tests/test_glossary_revise.py</code>（T-G15〜T-G19）。用語集・人の台帳・声の候補は、一時フォルダに架空のものを作って確かめ、手元の用語集と声は使わない。</p>
 <table>
 <thead>
 <tr>
@@ -8841,6 +9044,55 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>Agent</td>
 <td>実際の画面（統合アプリの用語集）で、4つの件数を順に押し、もう一度押す・「全部を出す」で戻す。一覧の「直す」を押す。用語集には書かない</td>
 <td>押すとその分だけが出て、件数と行の数が同じ。押した件数が見た目で分かり、元に戻れる。直すフォームが、絞り込んだまま一覧の下に出る</td>
+</tr>
+<tr>
+<td>T-G15</td>
+<td>REQ-G14・G15</td>
+<td>自動</td>
+<td>架空の下書きと、そこから作った Word に、次の直しを入れて比べる：カタカナの語を英字の語に、漢字の語を似た漢字の語に、【推定】【聞き取り不明】の印の付いた語を別の語に、用語集にある語への直し、変更履歴での直し、参加者の1人目の氏名の直し、「様」「氏」の付いた氏名の直し、新しいカタカナの語と「○○さん」の追加（長い語の一部として下書きにある語、前に別の語がくっついた人名、人名でない「○○さん」も）。同じ入力で2回比べる</td>
+<td>それぞれの「聞こえた表記 → 正式表記」と新しい語が候補になる。印の付いた語は、聞こえた表記が印の中の元の語になる。変更履歴の足した文字が使われ、消した文字は使われない。長い語の一部として下書きにあるだけの語は、新しい語として候補になる。「様」「氏」は語に入らず人名になる。前の語がくっついた人名と、人名でない語は出ない。2回とも同じ結果</td>
+</tr>
+<tr>
+<td>T-G16</td>
+<td>REQ-G15</td>
+<td>自動</td>
+<td>言い回しだけの直し（似ていない漢字の語への言い換え、文の書き直し、行の入れ替え、行の追加・削除）、数字、発言者・担当の括弧、用語集の正式表記から別の語への直し、語の一部を足した・削っただけの直し、一般語への直し、長い語への直し、下書きのほかの所に出ている語への直し、【AI作成メモ】の直し、何も直していない Word で比べる。しきい値の設定を変えて比べる</td>
+<td>どれも、直しの候補にならない（正式表記から直した先が固有名詞らしい新しい語なら、その語だけが新しい語として出る）。設定を変えると、語の長さと似ている度合いの境目がその値で変わる</td>
+</tr>
+<tr>
+<td>T-G17</td>
+<td>REQ-G16</td>
+<td>自動</td>
+<td>候補を書いた用語集を読む。同じ会議でもう一度、別の会議で同じ直し、別の会議で同じ聞こえた表記から違う語への直し、「=」で始まる行の直し、確定（OK・不要）した後に同じ直し、誤変換例に登録済みの直し、候補0件、用語集がないときで行う</td>
+<td>「候補」シートに、種類「見直しの直し」・未確認で、登録先と正式表記が埋まって入る。「用語」「人名」「ほかのシート」は変わらない。同じ会議では増えず、別の会議では1つにまとまって出た会議が2になる。違う語への直しは別の候補になり、片方を決めてももう片方は残る。「=」で始まる行は式にならず文字で入る。決めた後・登録済みは出ない。書く前の用語集が <code>private/old/</code> に残り、0件なら何も書かない。用語集がなければ U101</td>
+</tr>
+<tr>
+<td>T-G18</td>
+<td>REQ-G17・G05・G13</td>
+<td>自動</td>
+<td>見直しの候補と、ほかの種類の候補のある用語集で画面を開く。件数の「未確認の候補」を押した画面も開く。埋まった値のまま OK、直してから OK、不要、既にある語と同じ正式表記で OK、正式表記を空にして OK、もう確定した候補の OK を送る</td>
+<td>見直しの候補だけが「見直した議事録から出た候補」に、印と、埋まった登録先・正式表記・誤変換例で出て、ほかの候補の欄には出ない。OK でその1件だけが確定し、ほかは未確認のまま。直した値が使われる。既にある語なら誤変換例に足される。空・確定済みは U306 で用語集が変わらない。文はタグとして動かない。件数の「未確認の候補」を押した画面では、件数に見直しの候補も入り、見直しの候補の欄とほかの候補の欄の両方が出て、一覧は出ない。</td>
+</tr>
+<tr>
+<td>T-G19</td>
+<td>REQ-G14・M54</td>
+<td>自動</td>
+<td>用語集の画面のアップロード欄に、直した Word、Word でないファイル（ただの文字・別の zip・中身の壊れた Word）、ない会議、合言葉の違うものを送る。下書きが1つもないときの画面を開く。確定版を保管する（候補が出るとき、用語集がないとき）</td>
+<td>直した Word では候補の件数が返り、画面に出る。送った Word は残らず、会議フォルダも変わらない。読めない Word は U103、ない会議は U101、合言葉の違うものは 404 で、用語集が変わらない。下書きがなければ、欄の代わりにその旨が出る。保管すると候補が書かれ、用語集がなくても保管は終わり、理由が出る</td>
+</tr>
+<tr>
+<td>T-G20</td>
+<td>REQ-G15・G17</td>
+<td>Agent</td>
+<td><code>src/glossary_revise.py</code> と <code>src/app.py</code> の <code>revised_box</code>・アップロードの受け取りを読む</td>
+<td>AI や外への通信を使わない。OK を押すまで「用語」「人名」のシートに書かない。全部をまとめて確定するボタンがない。しきい値がコードに直接書かれていない</td>
+</tr>
+<tr>
+<td>T-G21</td>
+<td>REQ-G14〜G17</td>
+<td>人</td>
+<td>記録者が見直した議事録を1本アップロードし（または保管し）、出た候補を確定する</td>
+<td>直した語が候補に出て、合っているものは OK を押すだけで用語集に入る。言い回しの直しが多く混ざらない（多ければ <code>revise_min_similarity</code> を上げる）</td>
 </tr>
 </tbody>
 </table>
@@ -10609,7 +10861,7 @@ MeetingMinutesFiles/&lt;会議体&gt;/&lt;会議&gt;/ ＋ 決定台帳（決定�
 <td>会議のたびに確認して育てる仕組み（用語集・人と声の台帳）</td>
 <td>要件定義書 17章</td>
 <td><a href="#spec-会議のたびに確認して育てる仕組み">会議のたびに確認して育てる仕組み</a></td>
-<td><code>src/ledger_review.py</code>、<code>src/glossary_book.py</code>、<code>src/people_ledger.py</code>（<code>tests/test_ledgers.py</code>）</td>
+<td><code>src/ledger_review.py</code>、<code>src/glossary_book.py</code>、<code>src/glossary_revise.py</code>、<code>src/people_ledger.py</code>（<code>tests/test_ledgers.py</code>・<code>tests/test_glossary_revise.py</code>）</td>
 </tr>
 <tr>
 <td>閉じ忘れの Issue の確認</td>
@@ -10918,6 +11170,7 @@ MeetingMinutesFiles/&lt;会議体&gt;/&lt;会議&gt;/ ＋ 決定台帳（決定�
 </tbody>
 </table>
 <ul>
+<li>記録者が見直した議事録を受け取ったとき（保管のとき、用語集の画面で Word を置いたとき）は、<code>src/glossary_revise.py</code> が下書きと比べ、直した語を同じ「候補」シートに足す（要件定義書 17章 REQ-G14〜G17）。</li>
 <li>用語集の「候補」シート（初回に自動作成）に「未確認」で追記し、件数と主な語を画面に出す。Claude はこれを記録者に伝える。</li>
 <li>記録者が「登録先（用語 / 人名 / 不要）」「正式表記（確認後）」「意味」を記入し、「確認済」にする。Claude は記録者の指示を受けて「用語」「人名」シートに反映する。</li>
 <li>用語集の Excel を開いていると保存に失敗する。</li>
