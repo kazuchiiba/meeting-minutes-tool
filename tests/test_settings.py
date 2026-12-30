@@ -44,6 +44,7 @@ OLD_DIAR_MODELS = {"4.x": ("pyannote/speaker-diarization-community-1", ".venv-di
 
 # 固定値の一覧（REQ-V06・表 V-3）：コードに残す定数と、残す理由
 FIXED = {
+    "app.FLASH_MAX": "保存した後の画面に渡す知らせを、取り出されないまま置いておく数の上限。メモリを増やし続けないためだけの値で、処理の結果には効かない",
     "audio_io.SAMPLE_RATE": "Whisper・pyannote が受け取る音声の形式（16kHz）。変えると文字起こし・話者分離が誤る",
     "diar_timing.DEFAULT_STEP": "pyannote 本来の既定値。比べる基準と「自動」の計算にだけ使う（実際の値は diar_shift_sec から渡す）",
     "diar_timing.DEFAULT_MIN_CLUSTER_SIZE": "pyannote 本来の既定値。「自動」の計算にだけ使う（実際の値は diar_min_cluster_size から渡す）",
