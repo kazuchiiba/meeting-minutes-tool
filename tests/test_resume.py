@@ -1052,5 +1052,45 @@ def test_T_R16_resumed_transcription_is_not_used_for_estimate(tmp_path, monkeypa
         folder.mkdir(parents=True)
         write(folder / f"{name}.meta.json", {"audio_duration_sec": 3600.0, "resumed_from_sec": resumed})
         write(folder / f"{name}.timing.json", {"steps": [{"step": "① 文字起こし", "elapsed_min": minutes, "returncode": 0}]})
-    ratios, counts = setting.time_ratios(dict(setting.DEFAULTS))
+    ratios, counts, _ = setting.time_ratios(dict(setting.DEFAULTS))
     assert (ratios["① 文字起こし"], counts["① 文字起こし"]) == (1.0, 1)
+
+
+def test_T_V20_slow_steps_are_reported(pipe, monkeypatch, capsys):
+    """60秒の録音で、見込みは①0.8分・②1.0分・③0.25分。①だけ15分かかったことにする。"""
+    clock = {"now": 0.0}
+    real_step = pipe.step
+
+    def step(cmd, **options):
+        clock["now"] += {"transcribe": 900.0, "diarize": 60.0, "fill_gaps": 60.0}[Path(cmd[1]).stem]  # ③は倍数だけ超える
+        return real_step(cmd, **options)
+
+    monkeypatch.setattr(setting, "ROOT", pipe.folder.parent / "記録なし")  # ほかの録音の記録を見ない
+    monkeypatch.setattr(run_pipeline.subprocess, "run", step)
+    monkeypatch.setattr(run_pipeline.time, "time", lambda: clock["now"])
+    pipe.run()
+    assert "見込みより大きく時間がかかった工程があります" in (shown := capsys.readouterr().out)
+    assert shown.rstrip().endswith("：① 文字起こし：15.0分（見込み 0.8分）")
+    assert pipe.run("--from", "3") == ["fill_gaps"]
+    assert "見込みより大きく" not in capsys.readouterr().out
+
+
+def test_T_V20_unknown_and_resumed_steps(pipe, capsys):
+    ratios = setting.default_ratios(pipe.values)
+    run_pipeline.print_slow([{"step": "声の照合", "elapsed_min": 99.0}], 60.0, 0, ratios, pipe.values)
+    assert capsys.readouterr().out == ""
+    took = [{"step": "① 文字起こし", "elapsed_min": 100.0}]
+    run_pipeline.print_slow(took, 3600.0, 0, ratios, pipe.values)
+    assert capsys.readouterr().out == ""
+    run_pipeline.print_slow(took, 3600.0, 3000.0, ratios, pipe.values)
+    assert "① 文字起こし：100.0分（見込み 8.0分）" in capsys.readouterr().out
+
+
+def test_T_V20_text_only_ignores_estimate_settings(pipe):
+    text = pipe.audio.with_name("文字だけ.txt")
+    text.write_text("x", encoding="utf-8")
+    write(f"{pipe.stem('文字だけ')}.text.json", [])
+    text.with_name("文字だけ.会議情報.txt").write_text("会議名: x\n", encoding="utf-8")
+    pipe.values["estimate_transcribe"] = 99
+    pipe.main(str(text))
+    assert pipe.done == ["import_text"]

@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/30 12:04 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.48（2026/12/30。10章に、画面の操作の反応を速くする REQ-U35（押した瞬間の反応）・REQ-U36（選んだ所・保存した所に戻る）・REQ-U37（録音の長さと設定を覚えておく）を追加（GitHub Issue #133）。REQ-U35〜U37 は、この変更のために空けてあった番号を使う）</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/30 03:14 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.49（2026/12/30。6章に、処理時間の見込みからおかしい記録を除く REQ-V17・V18 と、表 V-2 の <code>estimate_outlier_factor</code>・<code>estimate_notice_min</code> を追加（GitHub Issue #21））</li>
+<li>前の版：Ver1.48（2026/12/30。10章に、画面の操作の反応を速くする REQ-U35（押した瞬間の反応）・REQ-U36（選んだ所・保存した所に戻る）・REQ-U37（録音の長さと設定を覚えておく）を追加（GitHub Issue #133）。REQ-U35〜U37 は、この変更のために空けてあった番号を使う）</li>
 <li>前の版：Ver1.47（2026/12/30。17章に、見直した議事録から用語集の候補を出す REQ-G14〜G17 を追加し、REQ-G02・G05・G11・G13 と 6章の表 V-2 を変更（GitHub Issue #125））</li>
 <li>前の版：Ver1.46（2026/12/30。17章に、用語集の件数を押してその分の語だけを出す REQ-G13 を追加し、REQ-G04 の一覧の切り替えを件数に合わせて変更（GitHub Issue #124））</li>
 <li>前の版：Ver1.45（2026/12/22。10章に、エラーで止まった録音を画面から再処理する REQ-U38 を追加し、REQ-U15・9章の REQ-R14 を変更（GitHub Issue #135）。REQ-U35〜U37 は、作業中のほかの変更が使っているため飛ばした）</li>
@@ -1460,6 +1461,16 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>自己点検の書式の目安（見出し・話題・欄の1項目・会議要旨の字数、1ページ目の行数と1行の字数）は、要件（REQ-H04・H05・W01・W06）の値を既定値として設定に出す。要件の値を変えるときは、要件定義書と設定の既定値を一緒に直す</td>
 <td>2026/12/13</td>
 </tr>
+<tr>
+<td>REQ-V17</td>
+<td>処理時間の見込みを過去の記録から求めるとき、同じ工程の記録の中央値の <code>estimate_outlier_factor</code> 倍を超える記録（PC のスリープなどで延びたもの）を除いてから、中央値を取り直す。除いた記録があれば、見込みの処理時間の表示に、工程ごとの除いた件数を出す。除くのは見込みの計算だけで、記録のファイルは変えない</td>
+<td>2026/12/30</td>
+</tr>
+<tr>
+<td>REQ-V18</td>
+<td>一括実行の最後に、今回動かした工程のうち、始める前の見込みの <code>estimate_outlier_factor</code> 倍を超え、差が <code>estimate_notice_min</code> 分を超えて時間がかかったものを、かかった時間と見込みを添えて知らせる。続きから行った①は、残りの長さの見込みと比べる。飛ばした工程と、見込みを出さない工程（声の照合・テキストの取り込み）は知らせない</td>
+<td>2026/12/30</td>
+</tr>
 </tbody>
 </table>
 <p>表 V-1 設定に移す値（既定値は今までコードに書いていた値）</p>
@@ -1617,6 +1628,18 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td><code>estimate_transcribe</code> ほか5つ</td>
 <td>過去の記録がない工程で使う「処理時間 ÷ 録音の長さ」</td>
 <td>0.8・1.0・0.07・0.25・0.06・0.02</td>
+</tr>
+<tr>
+<td>処理時間の見込み</td>
+<td><code>estimate_outlier_factor</code></td>
+<td>おかしい記録とみなす、中央値（見込み）に対する倍数（REQ-V17・V18）</td>
+<td>3.0</td>
+</tr>
+<tr>
+<td>処理時間の見込み</td>
+<td><code>estimate_notice_min</code></td>
+<td>見込みとの差がこの分数以下なら知らせない（REQ-V18）</td>
+<td>10</td>
 </tr>
 <tr>
 <td>抜けの補完</td>
@@ -3301,114 +3324,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>記録者が「見たい」「人のレビューにして」と言った PR は、軽い変更でも人のレビューにする。</li>
 <li>軽い変更でマージした後に誤りが見つかったら、元に戻す PR を作り、人のレビューにする。</li>
 <li>軽い変更の範囲を変えるときは、<code>CLAUDE.md</code> と要件定義書 18章を直す PR を、人のレビューで出す。</li>
-</ul></div></details><details id="spec-pushの前の確認スクリプト" class="doc"><summary>仕様書：push の前の確認スクリプト</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-Q01〜Q09（<a href="#requirements">要件定義書</a> 12章）</li>
-<li>対象：<code>tools/check.py</code>（新規）、<code>.claude/skills/tool-manual/scripts/build_manual.py</code>（書き出し先を指定できるようにした）、<code>requirements-whisper.txt</code>・<code>.github/workflows/checks.yml</code>（ruff・vulture を入れる）、<code>CLAUDE.md</code>「push 前の見直し」</li>
-<li>テスト：T-Q01〜T-Q09（<a href="#tests">テスト指示書</a> 12章）</li>
-</ul>
-<h2>使い方</h2>
-<pre><code class="language-powershell">.venv\Scripts\python tools\check.py                 # 全部
-.venv\Scripts\python tools\check.py --list          # 項目の一覧
-.venv\Scripts\python tools\check.py --only 説明書   # 名前にこの語を含む項目だけ
-</code></pre>
-<p>出力：項目ごとに「合格／不合格／確かめられない」と、その下に理由の行。最後に1行のまとめ。1つでも不合格なら終了コード 1、確かめられない項目だけなら 0。</p>
-<h2>項目と確かめ方</h2>
-<table>
-<thead>
-<tr>
-<th>順</th>
-<th>項目</th>
-<th>確かめ方</th>
-<th>確かめられないとき</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>1</td>
-<td>手元が最新か</td>
-<td><code>git fetch origin main</code> のあと、取り込んだ main の commit が <code>HEAD</code> の祖先か（<code>git merge-base --is-ancestor</code>）</td>
-<td>GitHub につながらない、origin がない</td>
-</tr>
-<tr>
-<td>2</td>
-<td>書き方（ruff）</td>
-<td>変えた py に <code>ruff check --select E4,E7,E9,F</code></td>
-<td>—</td>
-</tr>
-<tr>
-<td>3</td>
-<td>使われていないコード（vulture）</td>
-<td><code>vulture src tools tests --ignore-names do_GET,do_POST,log_message</code> の結果のうち、変えた src・tools の py の行。「unused attribute」は見ない</td>
-<td>—</td>
-</tr>
-<tr>
-<td>4</td>
-<td>テスト（pytest）</td>
-<td><code>python -m pytest -q tests</code>。設定値の直書きの検査（<code>tests/test_settings.py</code>）もここで流れる</td>
-<td>—</td>
-</tr>
-<tr>
-<td>5</td>
-<td>テスト（会議パターン）</td>
-<td><code>python tests/meeting_patterns/run_tests.py</code></td>
-<td>—</td>
-</tr>
-<tr>
-<td>6</td>
-<td>要件とテストの対応</td>
-<td>要件定義書・テスト指示書・<code>tests/**/*.py</code> を読む（下の「対応の見方」）</td>
-<td>—</td>
-</tr>
-<tr>
-<td>7</td>
-<td>実名と公開してよいか</td>
-<td>一時フォルダに <code>export_public.export</code> で書き出し、<code>export_public.check</code> をかける</td>
-<td>置き換え表（<code>private/公開用の置き換え表.tsv</code>）がない</td>
-</tr>
-<tr>
-<td>8</td>
-<td>説明書</td>
-<td><code>build_manual.main(一時フォルダ)</code> で作り直し、<code>&lt;div class="gen"&gt;</code>（作った日時）を除いて docs の2つと比べる</td>
-<td>—</td>
-</tr>
-</tbody>
-</table>
-<p>「変えた py」は、取り込んだ main と今の作業フォルダの差（<code>git diff --name-only --diff-filter=d &lt;main&gt;</code>）と、git にまだ入れていないファイル（<code>git ls-files --others --exclude-standard</code>）のうち、<code>.py</code> で、今あるもの。main を取り込めなかったときは <code>HEAD</code> との差にする。</p>
-<h2>対応の見方（項目6）</h2>
-<ul>
-<li>要件：要件定義書の表の1列目にある <code>REQ-</code> の ID。</li>
-<li>テスト項目：テスト指示書の表で、1列目が <code>T-</code> の行。2列目の REQ-ID は、「REQ-M13〜M16・E09」のような続けた書き方を1つずつに開く。</li>
-<li>テストコード：<code>tests</code> の下の <code>def test_…</code> の名前に入っている <code>T_X00</code>（1つの関数に複数あってもよい）。</li>
-<li>仕様書：要件定義書の <code>## 番号.</code> の章の中に <code>(仕様書/&lt;名前&gt;.md)</code> のリンクがあり、<code>docs/design/仕様書/&lt;名前&gt;.md</code> があること。</li>
-<li>抜けていてよいもの：<code>KNOWN_GAPS</code>（ID と理由）。理由を書いてから足し、直したら消す。今は、未実装の画面（REQ-U09〜U11・U13・U14・U19）と、録音の範囲の中だけの処理（REQ-U28）、決定台帳の書き出し（T-M11〜M15・M18〜M20、GitHub Issue #5）、会議情報の残りの項目（T-M21〜M23）、テストコードがない理由が分からないもの（T-M24・T-M29・T-N03。ISSUE-057）。</li>
-</ul>
-<h2>設定と既定値（コードの中）</h2>
-<table>
-<thead>
-<tr>
-<th>名前</th>
-<th>値</th>
-<th>理由</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>RUFF_SELECT</code></td>
-<td><code>E4,E7,E9,F</code></td>
-<td>文法の誤りと、使っていない import・変数。ruff の昔の既定と同じ</td>
-</tr>
-<tr>
-<td><code>VULTURE_IGNORE</code></td>
-<td><code>do_GET,do_POST,log_message</code></td>
-<td>画面の要求を受ける関数で、外から呼ばれる</td>
-</tr>
-<tr>
-<td><code>KNOWN_GAPS</code></td>
-<td>上のとおり</td>
-<td><code>tests/test_settings.py</code> の固定値の一覧に、理由を書いてある</td>
-</tr>
-</tbody>
-</table></div></details><details id="spec-READMEと設計書" class="doc"><summary>仕様書：README と設計書</summary><div class="doc-body"><ul>
+</ul></div></details><details id="spec-READMEと設計書" class="doc"><summary>仕様書：README と設計書</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-K01〜K06（<a href="#requirements">要件定義書</a> 13章）</li>
 <li>対象：<code>README.md</code>、<code>docs/design/議事録作成ツール設計書.md</code>、確かめるテスト <code>tests/test_readme.py</code>。ツールの処理のコードは変えない</li>
 <li>テスト：T-K01〜T-K06（<a href="#tests">テスト指示書</a> 13章）</li>
@@ -3522,7 +3438,114 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>README のファイルの一覧に1行足す（消したときは行を消す）。</li>
 <li><code>src/</code> のファイルなら、設計書の「機能と資料の対応」の表と、「フォルダ構成」の図も直す。</li>
 <li><code>pytest tests/test_readme.py</code> で確かめる。CI でも毎回動く。</li>
-</ol></div></details><details id="spec-コードの整理" class="doc"><summary>仕様書：コードの整理</summary><div class="doc-body"><ul>
+</ol></div></details><details id="spec-pushの前の確認スクリプト" class="doc"><summary>仕様書：push の前の確認スクリプト</summary><div class="doc-body"><ul>
+<li>満たす要件：REQ-Q01〜Q09（<a href="#requirements">要件定義書</a> 12章）</li>
+<li>対象：<code>tools/check.py</code>（新規）、<code>.claude/skills/tool-manual/scripts/build_manual.py</code>（書き出し先を指定できるようにした）、<code>requirements-whisper.txt</code>・<code>.github/workflows/checks.yml</code>（ruff・vulture を入れる）、<code>CLAUDE.md</code>「push 前の見直し」</li>
+<li>テスト：T-Q01〜T-Q09（<a href="#tests">テスト指示書</a> 12章）</li>
+</ul>
+<h2>使い方</h2>
+<pre><code class="language-powershell">.venv\Scripts\python tools\check.py                 # 全部
+.venv\Scripts\python tools\check.py --list          # 項目の一覧
+.venv\Scripts\python tools\check.py --only 説明書   # 名前にこの語を含む項目だけ
+</code></pre>
+<p>出力：項目ごとに「合格／不合格／確かめられない」と、その下に理由の行。最後に1行のまとめ。1つでも不合格なら終了コード 1、確かめられない項目だけなら 0。</p>
+<h2>項目と確かめ方</h2>
+<table>
+<thead>
+<tr>
+<th>順</th>
+<th>項目</th>
+<th>確かめ方</th>
+<th>確かめられないとき</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>手元が最新か</td>
+<td><code>git fetch origin main</code> のあと、取り込んだ main の commit が <code>HEAD</code> の祖先か（<code>git merge-base --is-ancestor</code>）</td>
+<td>GitHub につながらない、origin がない</td>
+</tr>
+<tr>
+<td>2</td>
+<td>書き方（ruff）</td>
+<td>変えた py に <code>ruff check --select E4,E7,E9,F</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>3</td>
+<td>使われていないコード（vulture）</td>
+<td><code>vulture src tools tests --ignore-names do_GET,do_POST,log_message</code> の結果のうち、変えた src・tools の py の行。「unused attribute」は見ない</td>
+<td>—</td>
+</tr>
+<tr>
+<td>4</td>
+<td>テスト（pytest）</td>
+<td><code>python -m pytest -q tests</code>。設定値の直書きの検査（<code>tests/test_settings.py</code>）もここで流れる</td>
+<td>—</td>
+</tr>
+<tr>
+<td>5</td>
+<td>テスト（会議パターン）</td>
+<td><code>python tests/meeting_patterns/run_tests.py</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>6</td>
+<td>要件とテストの対応</td>
+<td>要件定義書・テスト指示書・<code>tests/**/*.py</code> を読む（下の「対応の見方」）</td>
+<td>—</td>
+</tr>
+<tr>
+<td>7</td>
+<td>実名と公開してよいか</td>
+<td>一時フォルダに <code>export_public.export</code> で書き出し、<code>export_public.check</code> をかける</td>
+<td>置き換え表（<code>private/公開用の置き換え表.tsv</code>）がない</td>
+</tr>
+<tr>
+<td>8</td>
+<td>説明書</td>
+<td><code>build_manual.main(一時フォルダ)</code> で作り直し、<code>&lt;div class="gen"&gt;</code>（作った日時）を除いて docs の2つと比べる</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>「変えた py」は、取り込んだ main と今の作業フォルダの差（<code>git diff --name-only --diff-filter=d &lt;main&gt;</code>）と、git にまだ入れていないファイル（<code>git ls-files --others --exclude-standard</code>）のうち、<code>.py</code> で、今あるもの。main を取り込めなかったときは <code>HEAD</code> との差にする。</p>
+<h2>対応の見方（項目6）</h2>
+<ul>
+<li>要件：要件定義書の表の1列目にある <code>REQ-</code> の ID。</li>
+<li>テスト項目：テスト指示書の表で、1列目が <code>T-</code> の行。2列目の REQ-ID は、「REQ-M13〜M16・E09」のような続けた書き方を1つずつに開く。</li>
+<li>テストコード：<code>tests</code> の下の <code>def test_…</code> の名前に入っている <code>T_X00</code>（1つの関数に複数あってもよい）。</li>
+<li>仕様書：要件定義書の <code>## 番号.</code> の章の中に <code>(仕様書/&lt;名前&gt;.md)</code> のリンクがあり、<code>docs/design/仕様書/&lt;名前&gt;.md</code> があること。</li>
+<li>抜けていてよいもの：<code>KNOWN_GAPS</code>（ID と理由）。理由を書いてから足し、直したら消す。今は、未実装の画面（REQ-U09〜U11・U13・U14・U19）と、録音の範囲の中だけの処理（REQ-U28）、決定台帳の書き出し（T-M11〜M15・M18〜M20、GitHub Issue #5）、会議情報の残りの項目（T-M21〜M23）、テストコードがない理由が分からないもの（T-M24・T-M29・T-N03。ISSUE-057）。</li>
+</ul>
+<h2>設定と既定値（コードの中）</h2>
+<table>
+<thead>
+<tr>
+<th>名前</th>
+<th>値</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RUFF_SELECT</code></td>
+<td><code>E4,E7,E9,F</code></td>
+<td>文法の誤りと、使っていない import・変数。ruff の昔の既定と同じ</td>
+</tr>
+<tr>
+<td><code>VULTURE_IGNORE</code></td>
+<td><code>do_GET,do_POST,log_message</code></td>
+<td>画面の要求を受ける関数で、外から呼ばれる</td>
+</tr>
+<tr>
+<td><code>KNOWN_GAPS</code></td>
+<td>上のとおり</td>
+<td><code>tests/test_settings.py</code> の固定値の一覧に、理由を書いてある</td>
+</tr>
+</tbody>
+</table></div></details><details id="spec-コードの整理" class="doc"><summary>仕様書：コードの整理</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-Y01〜Y09（<a href="#requirements">要件定義書</a> 14章）</li>
 <li>対象：<code>src/timecode.py</code>（新規）、<code>src/check_coverage.py</code>・<code>src/check_evidence.py</code>（md の読み分け）、<code>src/fill_gaps.py</code>（記録の説明）、<code>src/meeting_info.py</code>（録音の読み取り）、<code>src/errors.py</code>（出力の文字コード）、<code>src/run_pipeline.py</code>（本体の分け方）。時刻の変換を使うほかのファイル（<code>merge_speakers.py</code>・<code>transcribe.py</code>・<code>import_text.py</code>・<code>split_transcript.py</code>・<code>resume.py</code>・<code>speaker_samples.py</code>・<code>voice_review.py</code>・<code>diar_step_eval.py</code>）は、呼ぶ先を変えただけ</li>
 <li>テスト：T-Y01〜T-Y11（<a href="#tests">テスト指示書</a> 14章）。テストコードは <code>tests/test_code_cleanup.py</code></li>
@@ -4676,9 +4699,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>見分けられないこと：Windows がメモリ不足でほかの終わり方をさせたときは A101、一括実行ごと終わらせたときは R101 になる。</li>
 <li>新しい止め方を足すときは、表 R-2 と <code>CODES</code> の両方を直す（T-R11・T-R12 が食い違いを見つける）。</li>
 </ul></div></details><details id="spec-処理の設定" class="doc"><summary>仕様書：処理の設定</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-V01〜V16（<a href="#requirements">要件定義書</a> 6章）</li>
+<li>満たす要件：REQ-V01〜V18（<a href="#requirements">要件定義書</a> 6章）</li>
 <li>対象のコード：<code>src/setting.py</code>（読み出しと値のチェック）、<code>src/transcribe.py</code>・<code>src/fill_gaps.py</code>・<code>src/split_transcript.py</code>・<code>src/check_coverage.py</code>・<code>src/glossary_tool.py</code>・<code>src/run_pipeline.py</code>・<code>src/diarize.py</code>・<code>src/detect_speech.py</code>・<code>src/meeting_info.py</code>・<code>tools/export_public.py</code>（値を使う側）、<code>src/paths.py</code>（用語集の場所）、<code>setting/setting.xlsx</code></li>
-<li>テスト：T-V01〜T-V18（<a href="#tests">テスト指示書</a> 6章）、<code>tests/test_settings.py</code></li>
+<li>テスト：T-V01〜T-V20（<a href="#tests">テスト指示書</a> 6章）、<code>tests/test_settings.py</code></li>
 </ul>
 <h2>設定ファイル</h2>
 <p><code>setting/setting.xlsx</code>。シートごとに工程をまとめ、どのシートも1行目が「キー / 項目 / 設定値 / 既定値 / 入力できる値 / 説明」。プログラムは「キー」列で項目を見分け、「設定値」列の値を使う。記録者が変えるのは黄色の「設定値」列だけ。</p>
@@ -4716,7 +4739,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td><strong>処理時間の見込み</strong>（新規）</td>
-<td><strong><code>estimate_transcribe</code>、<code>estimate_diarize</code>、<code>estimate_detect</code>、<code>estimate_gap_fill</code>、<code>estimate_minutes</code>、<code>estimate_check</code></strong></td>
+<td><strong><code>estimate_transcribe</code>、<code>estimate_diarize</code>、<code>estimate_detect</code>、<code>estimate_gap_fill</code>、<code>estimate_minutes</code>、<code>estimate_check</code></strong>、<code>estimate_outlier_factor</code>・<code>estimate_notice_min</code>（GitHub Issue #21）</td>
 </tr>
 <tr>
 <td><strong>共通</strong>（新規）</td>
@@ -4920,8 +4943,14 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>処理時間の見込み</td>
 <td><code>setting.py</code></td>
-<td>過去の記録がない工程は <code>default_ratios()</code></td>
-<td>画面の見込み</td>
+<td>過去の記録がない工程は <code>default_ratios()</code>。記録があれば <code>time_ratios()</code> が、中央値の <code>estimate_outlier_factor</code> 倍を超える記録を <code>usual()</code> で除いてから中央値を取る。(倍率, 使った件数, 除いた件数) を返す</td>
+<td>画面の見込み。除いた件数は <code>--estimate</code> と一括実行の始めに出す</td>
+</tr>
+<tr>
+<td>見込みから外れた工程</td>
+<td><code>run_pipeline.py</code></td>
+<td><code>print_slow()</code> が、今回動かした工程の時間を、始める前に求めた倍率の見込みと比べる。倍数と差（<code>estimate_notice_min</code>）の両方を超えたら最後に知らせる。続きからの①は <code>.meta.json</code> の <code>resumed_from_sec</code> を引いた長さで比べる</td>
+<td>実行ログ（<code>logs/&lt;名前&gt;.pipeline.log</code>）</td>
 </tr>
 </tbody>
 </table>
@@ -6445,7 +6474,8 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.47（2026/12/30。10章に、画面の操作の反応を速くする T-U56〜T-U63 を追加（GitHub Issue #133）。T-U56〜T-U63 は、この変更のために空けてあった番号を使う）</li>
+<li>版数：Ver1.48（2026/12/30。6章に、処理時間の見込みからおかしい記録を除く T-V19・T-V20 を追加（GitHub Issue #21））</li>
+<li>前の版：Ver1.47（2026/12/30。10章に、画面の操作の反応を速くする T-U56〜T-U63 を追加（GitHub Issue #133）。T-U56〜T-U63 は、この変更のために空けてあった番号を使う）</li>
 <li>前の版：Ver1.46（2026/12/30。17章に、見直した議事録から用語集の候補を出す T-G15〜T-G21 を追加（GitHub Issue #125））</li>
 <li>前の版：Ver1.45（2026/12/30。17章に、用語集の件数を押した絞り込みの T-G13・T-G14 を追加し、T-G03 を変更（GitHub Issue #124））</li>
 <li>前の版：Ver1.44（2026/12/22。10章に、止まった録音の再処理の T-U64〜T-U66 と、9章の T-R30 を追加（GitHub Issue #135）。T-U56〜T-U63 と T-R26〜T-R29 は、作業中のほかの変更が使っているため飛ばした）</li>
@@ -7634,6 +7664,20 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>自動</td>
 <td>見出しの字数の目安を 25 にした Excel で読む。要件定義書の表 V-2 を読む</td>
 <td>25 が返る。表 V-2 に、書式の目安の4つのキーがある</td>
+</tr>
+<tr>
+<td>T-V19</td>
+<td>REQ-V17</td>
+<td>自動</td>
+<td>同じ工程の記録を4件（録音の長さの1.0倍・1.0倍・1.2倍と、スリープで延びた 9.0倍）置いて、見込みの倍率と件数を求め、見込みの表示を出す。倍数を 10 に変えて求める。除く記録がないときの表示も出す</td>
+<td>倍率は 1.0、使った件数 3、除いた件数 1。表示に「① 文字起こし 1件」と出る。倍数 10 では4件とも使い、倍率は 1.1。除く記録がなければ、除いた件数の文は出ない。記録のファイルは変わらない</td>
+</tr>
+<tr>
+<td>T-V20</td>
+<td>REQ-V18</td>
+<td>自動</td>
+<td>60秒の録音で、見込みの3倍と10分の差を超える時間がかかった①と、見込みどおりの②③で一括実行を行う。そのあと、①を飛ばして③だけをやり直す。見込みのない工程、倍数は超えるが差が小さい工程、60分の録音の50分から続けて100分かかった①の時間も渡す。テキストだけの会議を、見込みの設定が範囲の外のまま処理する</td>
+<td>1回目は①だけが、かかった時間と見込みを添えて出る。2回目は、飛ばした①は出ない。見込みのない工程と差が小さい工程は出ない。続きからの①は、残り10分の見込みと比べて出る。テキストだけの会議は止まらない</td>
 </tr>
 <tr>
 <td>T-V11</td>
