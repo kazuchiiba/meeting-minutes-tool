@@ -280,6 +280,10 @@ def test_T_G18_ok_confirms_one_candidate(served, places, meeting, tmp_path):  # 
     assert "value='日野製作所'" in revised and "value='樋野製作所'" in revised and "<option value='人名' selected>" in revised
     assert "<b>見積もり" not in body and "&lt;b&gt;見積もり" in revised
     assert "樋野製作所" not in rest.split("用語・人名の一覧")[0] and "ノイズ語" in rest and "ノイズ語" not in revised
+    waiting = len(glossary_book.pending(places.glossary))  # 件数の「未確認の候補」には、見直しの候補も入り、押すと両方の欄が出る（REQ-G13）
+    only = page(url, "glossary", f=glossary_book.CANDIDATE_SHEET)
+    assert f"<div class=n>{waiting}</div><div class=l>未確認の候補</div>" in only and "見直した議事録から出た候補</h2>" in only
+    assert "樋野製作所 → 日野製作所" in only and "ノイズ語" in only and "用語・人名の一覧" not in only
     ids = {g["文字起こしでの表記"]: g["ID"] for g in glossary_book.pending(places.glossary)}
 
     before = places.glossary.read_bytes()
