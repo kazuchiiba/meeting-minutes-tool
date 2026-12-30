@@ -26,8 +26,10 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlencode
 
 import glossary_book as glossary
+import notice_mail
 import people_ledger as people_book
-from app_screens import ROLES, SCREENS, USER, find, menu
+from alerts import alert_box, alerts
+from app_screens import ADMIN, ROLES, SCREENS, USER, find, menu
 from archive import (
     ALL_DECISIONS,
     ARCHIVE,
@@ -43,7 +45,7 @@ from archive import (
     pick_rows,
 )
 from decision_ledger import ACTIVE, PENDING, SUPERSEDED
-from errors import ToolError
+from errors import PEOPLE, ToolError
 from forecast import add_finish
 from ledger_review import HISTORY_COLUMNS, PRIVATE, by_of, decisions, read_history
 from meeting_info import FIELDS as INFO_FIELDS
@@ -101,7 +103,7 @@ from run_status import (
     overview,
     record_files,
 )
-from setting import CHOICES, DEFAULTS, SETTING, items, load, save
+from setting import CHOICES, DEFAULTS, ROOT, SETTING, items, load, number, save
 from setting import PRIVATE as PRIVATE_KEYS
 from voice_store import LIVE, MIC, VOICES
 
@@ -176,6 +178,7 @@ input.wide{width:100%;max-width:560px}button{font:inherit;font-weight:600;backgr
 .tile:hover{border-color:var(--accent)}.tile .t{font-weight:600;display:flex;justify-content:space-between;gap:6px}.tile .d{font-size:12px;color:var(--sub)}
 .tile.wip{opacity:.65}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 18px}.grid .wide{width:100%}.grid .span2{grid-column:span 2}.mline{padding:3px 0;font-size:14px;border-bottom:1px dashed var(--line)}details.mline summary{cursor:pointer}details.mline summary::marker{color:var(--accent)}
 button[type=button]{background:#eef2f7;color:var(--ink);font-weight:500;padding:5px 12px}.msg{border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px}.msg.ok{background:#d1fae5;color:#065f46}.msg.ng{background:#fee2e2;color:#b91c1c}
+dialog{border:0;border-radius:14px;padding:22px 26px;max-width:620px;max-height:80vh;overflow:auto;box-shadow:0 12px 40px rgba(16,24,40,.3)}dialog::backdrop{background:rgba(20,33,61,.45)}dialog h2{margin-top:0;color:#b91c1c}dialog li{margin-bottom:12px;overflow-wrap:anywhere}dialog .lead{margin:0}
 pre.log{white-space:pre-wrap;max-height:420px;overflow:auto;background:#f9fafb;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px}"""
 
 
@@ -376,22 +379,47 @@ def settings_changes(form: dict, _screen_id: str) -> dict:
     return {k: v for k, v in form.items() if k in DEFAULTS and k not in PRIVATE_KEYS}
 
 
+ALERT_TO = {USER: PEOPLE["U"], ADMIN: PEOPLE["S"]}  # 画面の役割 → エラーの記録の「知らせる相手」（REQ-U39）
 # 画面の ID → (宛先の項目, 知らせる内容)（REQ-U18）
 NOTICES = {"user_notice": ("notify_user_mail", "ユーザーが直すエラー（U で始まるコード）"),
            "admin_notice": ("notify_admin_mail", "システム管理者が直すエラー（S で始まるコード）")}
 
 
 def notice_page(places: Places, view: View) -> str:
-    """ユーザーの通知先・管理者の通知先（REQ-U18）。宛先を登録するだけで、今はメールを送らない。"""
+    """ユーザーの通知先・管理者の通知先（REQ-U18）と、テスト送信・Gmail の用意のしかた（REQ-U40）。"""
     key, what = NOTICES[view.screen_id]
     value = str(load(places.setting)[key] or "")
     return (view.message() + f"<p class=lead>{esc(what)}の知らせを送る宛先です。複数あるときは「,」で区切ります。"
-            "今は登録だけで、メールは送りません（送り方は別に決めます）。GitHub に上げるときは、自動で空欄になります。</p>"
-            + view.form(f"<div class='panel pad'><label>メールアドレス<br><input class=wide name=mail value='{esc(value)}'></label></div>"))
+            "メールに入れるのは、エラーコードと対応の案内だけです（会議や録音の名前、議事録の中身は入れません）。"
+            "GitHub に上げるときは、自動で空欄になります。</p>"
+            + view.form(f"<div class='panel pad'><label>メールアドレス<br><input class=wide name=mail value='{esc(value)}'></label></div>")
+            + mail_help(places) + view.form("保存してある宛先に、テストのメールを1通送ります。", "テスト送信", op="test"))
+
+
+def mail_help(places: Places) -> str:
+    """送る側の Gmail の用意ができているかと、用意のしかた、最後に送った結果。合言葉そのものは出さない。"""
+    ready, last = notice_mail.gmail_ready(), notice_mail.last_result(places.logs)
+    address, password = notice_mail.GMAIL_KEYS
+    return (f"<h2>送る側の Gmail</h2><p>{'登録されています。' if ready else 'まだ登録されていません。登録するまで、メールは送れません。'}</p>"
+            f"<details{'' if ready else ' open'}><summary>用意のしかた</summary><ol>"
+            "<li>送る側にする Google アカウントで、2段階認証を有効にします。</li>"
+            "<li><a href='https://myaccount.google.com/apppasswords' target=_blank rel=noreferrer>アプリ パスワードの画面</a>で、このツール用のパスワード（16文字）を作ります。"
+            "会社や学校のアカウントでは、作れないことがあります。</li>"
+            f"<li>この PC の <code>{esc(str(ROOT / '.env'))}</code> をメモ帳で開き（なければ作り）、次の2行を書いて保存します。このファイルは GitHub に上がりません。"
+            f"<pre class=log>{address}=送る側のアドレス\n{password}=16文字のパスワード</pre></li>"
+            "<li>この画面に戻り、宛先を保存してから「テスト送信」を押します。</li></ol></details>"
+            + (f"<p>最後に送った結果：{esc(last)}</p>" if last else ""))
 
 
 def notice_changes(form: dict, screen_id: str) -> dict:
     return {NOTICES[screen_id][0]: form.get("mail", "")}
+
+
+def notice_action(places: Places, form: dict, screen_id: str) -> str:
+    """宛先の保存と、保存してある宛先へのテスト送信（REQ-U40）。"""
+    if form.get("op") == "test":
+        return notice_mail.send_test(NOTICES[screen_id][0], load(places.setting), places.logs)
+    return save_setting_form(places, form, screen_id)
 
 
 def bodies_page(places: Places, view: View) -> str:
@@ -890,7 +918,7 @@ def save_setting_form(places: Places, form: dict, screen_id: str) -> str:
 
 
 SETTING_FORMS = {"settings": settings_changes, "user_notice": notice_changes, "admin_notice": notice_changes}  # 画面の ID → 変える値を作る関数
-ACTIONS = {**dict.fromkeys(SETTING_FORMS, save_setting_form), "bodies": bodies_action,
+ACTIONS = {"settings": save_setting_form, **dict.fromkeys(NOTICES, notice_action), "bodies": bodies_action,
            "new_meeting": new_meeting_action, "status": run_status_action, "audio_range": audio_range_action, "minutes": minutes_action,
            "glossary": glossary_action, "people": people_action}  # 画面の ID → POST で呼ぶ保存の関数（知らせの文を返す）
 
@@ -900,7 +928,8 @@ def submit(places: Places, screen_id: str, form: dict) -> tuple[str, str]:
     try:
         return ACTIONS[screen_id](places, form, screen_id), ""
     except ToolError as e:
-        return "", f"保存しませんでした：{e.message}（{e.error_code}）"
+        did = "送れませんでした" if e.error_code == "S501" else "保存しませんでした"
+        return "", f"{did}：{e.message}（{e.error_code}）"
 
 
 def status(screen: dict) -> str:
@@ -940,7 +969,15 @@ def render(places: Places, token: str, role: str, screen_id: str, screens=SCREEN
     return (f"<!DOCTYPE html><html lang='ja'><meta charset='utf-8'><title>{esc(screen['名前'])}｜議事録叩き作成ツール</title>"
             f"<style>{STYLE}</style><nav><div class=brand>議事録叩き作成ツール</div>{switch}{nav}</nav>"
             f"<main><header><div class=g>{esc(ROLES[role])} ／ {esc(screen['機能群'])}</div><h1>{esc(screen['名前'])}</h1></header>"
-            f"{content}</main></html>")
+            f"{content}</main>{alert_box(ALERT_TO[role], esc('/alerts?' + urlencode({'t': token, 'r': role})), esc(View(token, USER, 'status').href()), alert_every(places))}</html>")
+
+
+def alert_every(places: Places) -> int:
+    """新しいエラーがないかを確かめる間隔（秒）。設定を読めないときも、画面は開けるように既定値にする。"""
+    try:
+        return number("alert_check_sec", load(places.setting))
+    except (Exception, ToolError):  # noqa: BLE001  Excel が壊れているときの例外は種類が多い
+        return DEFAULTS["alert_check_sec"]
 
 
 def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
@@ -961,7 +998,7 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
             path, _, query = self.path.partition("?")
             q = parse_qs(query, keep_blank_values=True)
             given = q.get("t", [""])[0]
-            if path not in ("/", "/media", "/file", "/clip", "/voice") or not secrets.compare_digest(given, token):
+            if path not in ("/", "/alerts", "/media", "/file", "/clip", "/voice") or not secrets.compare_digest(given, token):
                 return self.reply(404)
             if path == "/media":
                 return self.media(q)
@@ -972,6 +1009,9 @@ def make_server(places: Places) -> tuple[ThreadingHTTPServer, str]:
             if path == "/file":
                 return self.word(q)
             role, screen_id = q.get("r", [USER])[0], q.get("p", [""])[0]
+            if path == "/alerts":
+                found = alerts(ALERT_TO.get(role, ALERT_TO[USER]), places.transcripts, places.minutes)
+                return self.reply(200, json.dumps(found, ensure_ascii=False).encode(), "application/json; charset=utf-8")
             extra = {k: v[0] for k, v in q.items() if k not in ("t", "r", "p")}
             self.reply(200, render(places, token, role, screen_id, query=extra).encode(), "text/html; charset=utf-8")
 

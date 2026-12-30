@@ -8,6 +8,7 @@ pyannote の .venv-diar・.venv-diar4 には openpyxl がないので、ここ�
     .venv/Scripts/python src/setting.py set キー 値 [キー 値 ...]  # 確かめてから、前の Excel を setting/old/ に写して書く。値を "" にすると既定値
 """
 
+import os
 import re
 import shutil
 from datetime import datetime
@@ -84,8 +85,12 @@ DEFAULTS = {
     "publish_max_mb": 5.0,  # 共通：公開前の検査のファイルの大きさの上限（MB。5 より大きくはできない。REQ-V13）
     # お知らせと再開（GitHub Issue #73。REQ-R17〜R21）
     "error_popup": "出す",  # ユーザー・システム管理者が直すエラーを、窓で知らせるか
-    "notify_user_mail": "",  # ユーザーへの通知メールの宛先（送り方が決まるまでは登録だけ）
-    "notify_admin_mail": "",  # システム管理者への通知メールの宛先（同上）
+    "notify_user_mail": "",  # ユーザーへの通知メールの宛先
+    "notify_admin_mail": "",  # システム管理者への通知メールの宛先
+    "mail_sender": "Gmail",  # 通知メールの送り方（notice_mail.SENDERS。GitHub Issue #96）
+    "mail_on_done": "送る",  # 処理が終わったときも、ユーザーに知らせるか
+    "mail_timeout_sec": 20,  # 通知メールのサーバーの返事を待つ秒数（返事がないときに、処理の終わりを待たせないため）
+    "alert_check_sec": 30,  # 画面が、新しいエラーがないかを確かめる間隔（秒）
     "auto_resume": "する",  # 途中で止まった処理を、自動で続きから行うか
     "auto_resume_limit": 3,  # 同じ録音を自動で続けて再開する回数の上限（止まり続ける録音で、ほかの作業をふさがないため）
     # 作られた文の見分け（GitHub Issue #1。REQ-N08。根拠は docs/verification/Issue1_作られた文を見分ける基準の比較_20261213.md）
@@ -116,6 +121,8 @@ DEFAULTS = {
 }
 # 数値の項目の入力できる値（下限, 上限）。既定値が整数の項目は整数だけ（REQ-V03・V04）
 RANGES = {
+    "mail_timeout_sec": (5, 120),
+    "alert_check_sec": (5, 600),
     "auto_resume_limit": (1, 10),
     "parallel_max": (1, 4),
     "parallel_minutes_max": (1, 4),
@@ -177,9 +184,12 @@ RANGES = {
 }
 # 選ぶ項目の選べる値
 DO, DONT = "する", "しない"
+SEND, NOT_SEND = "送る", "送らない"
 GIVE, NOT_GIVE = "渡す", "渡さない"
 CHOICES = {
     "error_popup": ("出す", "出さない"),
+    "mail_sender": ("Gmail", NOT_SEND),
+    "mail_on_done": (SEND, NOT_SEND),
     "auto_resume": (DO, DONT),
     "whisper_glossary": (GIVE, NOT_GIVE),
     "diar_enabled": (DO, DONT),
@@ -256,6 +266,17 @@ def choice(key: str, values: dict | None = None) -> str:
     if v not in CHOICES[key]:
         raise ToolError("S101", f"{SETTING.name}：{key} は {' / '.join(CHOICES[key])} で指定してください（今の値 {v}）")
     return v
+
+
+def secret(name: str) -> str:
+    """API キーや合言葉（環境変数、なければプロジェクト直下の .env）。設定の Excel には置かない（REQ-V08）。なければ空。"""
+    value, env = os.environ.get(name, ""), ROOT / ".env"
+    if not value and env.exists():
+        for line in env.read_text(encoding="utf-8-sig", errors="replace").splitlines():
+            key, _, given = line.partition("=")
+            if key.strip() == name:
+                value = given.split(" #")[0].strip().strip("'\"") or value  # 後ろの「 # 説明」は値に含めない
+    return value
 
 
 def text(key: str, values: dict | None = None) -> str:
