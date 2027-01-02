@@ -120,6 +120,7 @@ from run_status import (
 )
 from setting import CHOICES, DEFAULTS, ROOT, SETTING, items, load, number, save
 from setting import PRIVATE as PRIVATE_KEYS
+from setting import number as setting_number
 from voice_store import LIVE, MIC, VOICES
 
 HOME_COLUMNS = [c for c in INDEX_COLUMNS if c != "会議情報"]
@@ -922,9 +923,10 @@ def revised_box(view: View, waiting: list[dict], meetings: list[str]) -> str:
 
 
 def glossary_page(places: Places, view: View) -> str:
-    """用語集（REQ-G04・G05・G13・G17）。見直した議事録から出た候補と追加の候補の確定、用語・人名の一覧、直す・消す（使わない）・戻す・足す、変更の履歴。
+    """用語集（REQ-G04・G05・G13・G17・G18）。見直した議事録から出た候補と追加の候補の確定、語の検索と一覧、直す・消す（使わない）・戻す・足す、変更の履歴。
 
     上の件数を押すと（f=<件数の種類>）、その件数の行だけを出す。件数と出る行は、同じ groups から作る。
+    候補は cs 件目から決まった件数ずつ出し、語の一覧は件数を押すか探したとき（q=<文字>）だけ出す（REQ-G18）。
     """
     if not places.glossary.exists():
         return view.message() + empty(f"用語集（{places.glossary.name}）がありません。配布された用語集を置いてください。")
@@ -934,20 +936,28 @@ def glossary_page(places: Places, view: View) -> str:
               glossary.UNUSED: ("使わない語", [r for r in rows if r["状態"] == glossary.UNUSED]),
               glossary.CANDIDATE_SHEET: ("未確認の候補", glossary.pending(places.glossary))}  # f の値 → (件数の名前, その行)
     shown = f if (f := view.query.get("f", "")) in groups else ""
-    label, listed = groups.get(shown, ("", used))
+    words = "" if shown else view.query.get("q", "").strip()
+    label, listed = groups.get(shown, ("", []))
     page = view.message() + cards([(name, len(group), view.href(**({} if f == shown else {"f": f})), f == shown)
                                    for f, (name, group) in groups.items()])
     page += (f"<p class=lead>「{esc(label)}」の {len(listed)} 件だけを出しています。<a href='{esc(view.href())}'>全部を出す</a></p>" if shown
              else "<p class=lead>件数を押すと、その分だけを出します。</p>")
-    view = replace(view, keep={"f": shown} if shown else {})  # ここから下のリンクとフォームは、絞り込みを残す
+    waiting = groups[glossary.CANDIDATE_SHEET][1]
+    size = setting_number("glossary_page_size", load(places.setting))
+    others = [g for g in waiting if g["種類"] != glossary.REVISED]  # 区切って出すのは、見直しの直し以外の候補（見直しの候補は全部出す）
+    start = candidate_start(view.query.get("cs", ""), len(others))
+    view = replace(view, keep={k: v for k, v in (("f", shown), ("q", words), ("cs", str(start) if start else "")) if v})  # 下のリンクとフォームに残す
     if shown in ("", glossary.CANDIDATE_SHEET):
-        waiting = groups[glossary.CANDIDATE_SHEET][1]
         page += revised_box(view, [g for g in waiting if g["種類"] == glossary.REVISED], [r["名前"] for r in drafts(places.minutes)])
-        page += candidate_box(view, waiting)
+        page += candidate_pager(view, start, size, len(others)) + candidate_box(view, others[start:start + size])
     if shown != glossary.CANDIDATE_SHEET:
-        listed = [{**r, "_key": glossary.key_of(r), "操作": ""} for r in listed]
-        page += "<h2>用語・人名の一覧</h2>" + (table(listed, [*glossary.ENTRY_COLUMNS, "操作"], edit_link(view)) if listed
-                                       else empty(f"{label or '語'}はありません。"))
+        if not shown:
+            listed = [r for r in rows if any(glossary.norm(words) in glossary.norm(r[c]) for c in TERM_FIELDS)] if words else []
+            page += "<h2>用語・人名を探す</h2>" + search_box(view, words, len(listed))
+        if shown or words:
+            listed = [{**r, "_key": glossary.key_of(r), "操作": ""} for r in listed]
+            page += "<h2>用語・人名の一覧</h2>" + (table(listed, [*glossary.ENTRY_COLUMNS, "操作"], edit_link(view)) if listed
+                                           else empty(f"{label or '当てはまる語'}はありません。"))
         if picked := next((r for r in rows if glossary.key_of(r) == view.query.get("e")), None):
             page += "<div id=picked></div>" + entry_forms(view, f"{picked['シート']} の {picked['正式表記']}", glossary.key_of(picked), TERM_FIELDS, picked,
                                 picked["状態"] != glossary.UNUSED,
@@ -957,6 +967,27 @@ def glossary_page(places: Places, view: View) -> str:
             TERM_FIELDS, who="足す人", extra=f"<label>シート<br>{select('sheet', [(s, s) for s in glossary.SHEETS])}</label>"), "足す", op="add")
     page += "<p class=lead>書く前に、今の用語集を private/old/ に写します。Excel で開いていると書けないので、閉じてから操作してください。</p>"
     return page if shown else page + history_box(read_history(places.private, glossary.LEDGER))
+
+
+def candidate_start(value: str, total: int) -> int:
+    """候補の区切りの始め（cs の値）。数でない・範囲の外なら 0（REQ-G18）。"""
+    return int(value) if value.isascii() and value.isdecimal() and len(value) <= 9 and int(value) < total else 0
+
+
+def candidate_pager(view: View, start: int, size: int, total: int) -> str:
+    """追加の候補（見直しの直し以外）の、全部で何件のうち何件目から何件目を出しているかと、前と次の区切りへのリンク（REQ-G18）。区切りが1つなら出さない。"""
+    if total <= size:
+        return ""
+    links = ([(max(start - size, 0), "前の候補")] if start else []) + ([(start + size, "次の候補")] if start + size < total else [])
+    return (f"<p class=lead>追加の候補 {total} 件のうち、{start + 1}〜{min(start + size, total)} 件目を出しています。"
+            + "　".join(f"<a href='{esc(view.href(cs=str(c)))}'>{label}</a>" for c, label in links) + "</p>")
+
+
+def search_box(view: View, words: str, found: int) -> str:
+    """用語・人名を探す欄（GET のフォーム）。正式表記・意味・誤変換例・説明に、入れた文字を含む語を出す（REQ-G18）。"""
+    note = f"「{esc(words)}」を含む語は {found} 件です。" if words else "件数を押すか、探すと一覧を出します。"
+    return (replace(view, keep={}).form(f"<label>探す文字<br><input class=wide name=q value='{esc(words)}'></label>", "探す", method="get")
+            + f"<p class=lead>{note}</p>")
 
 
 def candidate_box(view: View, waiting: list[dict]) -> str:

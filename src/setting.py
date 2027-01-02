@@ -90,6 +90,7 @@ DEFAULTS = {
     "timezone_hours": 9.0,  # 共通：録音の開始日時を表す時差（日本時間）
     "keep_awake": "する",  # 共通：処理中に PC のスリープを止めるか
     "publish_max_mb": 5.0,  # 共通：公開前の検査のファイルの大きさの上限（MB。5 より大きくはできない。REQ-V13）
+    "glossary_page_size": 30,  # 共通：用語集の画面で、未確認の候補を一度に出す件数（REQ-G18）
     # お知らせと再開（GitHub Issue #73。REQ-R17〜R21）
     "error_popup": "出す",  # ユーザー・システム管理者が直すエラーを、窓で知らせるか
     "notify_user_mail": "",  # ユーザーへの通知メールの宛先
@@ -187,6 +188,7 @@ RANGES = {
     "detect_min_on_sec": (0.0, 5.0),
     "detect_min_off_sec": (0.0, 5.0),
     "timezone_hours": (-12.0, 14.0),
+    "glossary_page_size": (5, 200),
     "publish_max_mb": (0.1, 5.0),  # 上限の 5 を超える値は止める。大きくするときは PR で記録者の OK を取る（REQ-V13）
     "suspect_logprob_in": (-5.0, 0.0),
     "suspect_logprob_out": (-5.0, 0.0),

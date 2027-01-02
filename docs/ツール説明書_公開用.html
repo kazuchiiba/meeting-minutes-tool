@@ -24,8 +24,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 .filters button.on{border-color:var(--accent);color:var(--accent)}
 @media (max-width:800px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:16px}}
 </style></head>
-<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/30 03:34 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
-<li>版数：Ver1.52（2026/12/30。10章に、会議体で選んだテンプレートで Word を作る REQ-U41 を追加し、REQ-U19・表 U-1・2章の表 M-3 を変更、9章の表 R-2 に U307 を追加（GitHub Issue #100））</li>
+<body><nav><h1>議事録作成ツール 説明書（公開用）</h1><div class="gen">2026/12/30 12:41 生成</div><a href="#overview">概要</a><a href="#requirements">要件定義書</a><a href="#spec">仕様書</a><a href="#tests">テスト指示書</a><a href="#patterns">要件定義書（会議パターン）</a><a href="#patterns-tests">テスト項目（会議パターン）</a><a href="#design">設計書</a><a href="#detail">詳細設計書</a></nav><main><section id="overview"><h2>概要</h2><div class="cards"><div class="card">詳細設計書<b>0</b></div></div><p>このページは docs 配下の md・JSON から自動生成した、人が読むための説明書です。内容を直すときは元の md を直し、md を変えた作業の中で作り直します（手で編集しない）。これは公開用で、評価（テスト結果）と Issue の章は入れていません。</p></section><section id="requirements"><h2>要件定義書</h2><ul>
+<li>版数：Ver1.53（2026/12/30。17章に、用語集の画面を軽くする REQ-G18 を追加し、REQ-G04・G13 を変更（GitHub Issue #133））</li>
+<li>前の版：Ver1.52（2026/12/30。10章に、会議体で選んだテンプレートで Word を作る REQ-U41 を追加し、REQ-U19・表 U-1・2章の表 M-3 を変更、9章の表 R-2 に U307 を追加（GitHub Issue #100））</li>
 <li>前の版：Ver1.51（2026/12/30。9章に、お知らせのメールを送る時と中身の REQ-R23、送り方の REQ-R24、エラーコード S501 を追加し、REQ-R20・R21 と 9.2・9.3 を変更。10章に、画面に出すエラーのお知らせ REQ-U39、メールの用意とテスト送信 REQ-U40 を追加し、REQ-U08・U13・U18 と表 V-2 を変更（GitHub Issue #96））</li>
 <li>前の版：Ver1.50（2026/12/30。10章の REQ-U11（議事録の編集画面の自動の下書きと、前の版に戻す操作）を具体的にして実装（GitHub Issue #98））</li>
 <li>前の版：Ver1.49（2026/12/30。6章に、処理時間の見込みからおかしい記録を除く REQ-V17・V18 と、表 V-2 の <code>estimate_outlier_factor</code>・<code>estimate_notice_min</code> を追加（GitHub Issue #21））</li>
@@ -1726,6 +1727,12 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>公開前の検査のファイルの大きさの上限（MB。5 まで）</td>
 <td>5</td>
 </tr>
+<tr>
+<td>共通</td>
+<td><code>glossary_page_size</code></td>
+<td>用語集の画面で、未確認の候補を一度に出す件数（17章 REQ-G18）</td>
+<td>30</td>
+</tr>
 </tbody>
 </table>
 <p>表 V-3 コードに残す値（変えると壊れるため）</p>
@@ -3051,8 +3058,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 </tbody>
 </table>
-<h2>17. 会議のたびに確認して育てる仕組み（GitHub Issue #36・#34・#101・#116・#124・#125）</h2>
-<p>状態：2026/12/20 に、共通の確認の部品と履歴（REQ-G01〜G03）、用語集の画面（REQ-G04〜G06。GitHub Issue #34）、人と声の台帳の画面（REQ-G07〜G09。GitHub Issue #101）を実装した（記録者の指示「Issue 36 もやれるところをやってほしい」）。同じ日に、登録してある人の声を画面で聞く REQ-G12 を足した（GitHub Issue #116）。2026/12/21 に、用語集の件数を押してその分の語だけを出す REQ-G13 を足した（GitHub Issue #124）。2026/12/21 に、見直した議事録から用語集の候補を出す REQ-G14〜G17 を足した（GitHub Issue #125）。統合アプリの REQ-U09・U10 は、この章の形で作った。仕様書：<a href="#spec-会議のたびに確認して育てる仕組み">会議のたびに確認して育てる仕組み</a></p>
+<h2>17. 会議のたびに確認して育てる仕組み（GitHub Issue #36・#34・#101・#116・#124・#125・#133）</h2>
+<p>状態：2026/12/20 に、共通の確認の部品と履歴（REQ-G01〜G03）、用語集の画面（REQ-G04〜G06。GitHub Issue #34）、人と声の台帳の画面（REQ-G07〜G09。GitHub Issue #101）を実装した（記録者の指示「Issue 36 もやれるところをやってほしい」）。同じ日に、登録してある人の声を画面で聞く REQ-G12 を足した（GitHub Issue #116）。2026/12/21 に、用語集の件数を押してその分の語だけを出す REQ-G13 を足した（GitHub Issue #124）。2026/12/21 に、見直した議事録から用語集の候補を出す REQ-G14〜G17 を足した（GitHub Issue #125）。2026/12/30 に、用語集の画面を軽くする REQ-G18 を足した（GitHub Issue #133）。統合アプリの REQ-U09・U10 は、この章の形で作った。仕様書：<a href="#spec-会議のたびに確認して育てる仕組み">会議のたびに確認して育てる仕組み</a></p>
 <p>声・用語集など、会議を重ねるほど正しくしていく台帳を、どれも同じ流れで育てる。<strong>AI やツールは候補を出すだけで、台帳を変えるのは記録者が決めたものだけ</strong>（決定台帳の REQ-M16 と同じ考え方）。</p>
 <table>
 <thead>
@@ -3107,8 +3114,8 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-G04</td>
-<td>用語集の画面で、用語・人名の一覧（正式表記・意味・誤変換例・説明・状態）を見て、語を足す・直す・使わないにする（消す）・使うに戻すことができる。一覧は既定で使っている語だけを出し、使わない語は、上の「使わない語」の件数を押して出す（REQ-G13）。同じ正式表記（全角・半角、大文字・小文字の違いは同じとみなす）を使っている行があれば、足さない・その表記に直さない・戻さない（U306）。正式表記が空なら書かない。直す・消す・戻す行は、画面を開いたときの正式表記と今の正式表記が違えば（Excel で行が動いたなど）書かない（U306）。状態が空の行は、空のまま出す（Whisper に渡す語は確認済の行だけのため）。書く前に、今の用語集を <code>private/old/</code> に日時付きの名前で写す。Excel のほかのシート・セルは変えない。Excel で開いていて書けなければ、理由を出す（U305）</td>
-<td>2026/12/21（変更）</td>
+<td>用語集の画面で、用語・人名の一覧（正式表記・意味・誤変換例・説明・状態）を見て、語を足す・直す・使わないにする（消す）・使うに戻すことができる。一覧は、検索するか上の件数を押したときに出す（REQ-G13・G18）。使わない語は、「使わない語」の件数を押すか、検索して出す。同じ正式表記（全角・半角、大文字・小文字の違いは同じとみなす）を使っている行があれば、足さない・その表記に直さない・戻さない（U306）。正式表記が空なら書かない。直す・消す・戻す行は、画面を開いたときの正式表記と今の正式表記が違えば（Excel で行が動いたなど）書かない（U306）。状態が空の行は、空のまま出す（Whisper に渡す語は確認済の行だけのため）。書く前に、今の用語集を <code>private/old/</code> に日時付きの名前で写す。Excel のほかのシート・セルは変えない。Excel で開いていて書けなければ、理由を出す（U305）</td>
+<td>2026/12/30（変更）</td>
 </tr>
 <tr>
 <td>REQ-G05</td>
@@ -3152,7 +3159,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td>REQ-G13</td>
-<td>用語集の画面の上に並ぶ4つの件数（使っている用語・使っている人名・使わない語・未確認の候補）を押すと、その件数に当たるものだけを出す（2026/12/21 記録者の指示「集計値を押したら、その集計値分の用語集だけ出る」）。使っている用語・使っている人名・使わない語は一覧をその分だけに絞り、未確認の候補は候補の欄（見直した議事録から出た候補の欄も。REQ-G17）だけを出す。絞り込んでいる間は、ほかの欄（語を足す・変更の履歴など）を出さない。件数と、押して出る行の数は同じにする（未確認の候補の件数は、同じ表記を1つにまとめた後の数。REQ-G05）。押した件数は見た目を変え、何を何件出しているかを文でも出す。押した件数をもう一度押すか「全部を出す」を押すと、元の画面に戻る。絞り込んだまま、候補の確定、語を直す・使わないにする・戻すができ、書いた後（書けずに理由を出すときも）同じ絞り込みのまま戻る。ほかの画面の件数は押せるようにしない</td>
+<td>用語集の画面の上に並ぶ4つの件数（使っている用語・使っている人名・使わない語・未確認の候補）を押すと、その件数に当たるものだけを出す（2026/12/21 記録者の指示「集計値を押したら、その集計値分の用語集だけ出る」）。使っている用語・使っている人名・使わない語は一覧をその分だけに絞り、未確認の候補は候補の欄（見直した議事録から出た候補の欄も。REQ-G17）だけを出す。絞り込んでいる間は、ほかの欄（語を足す・変更の履歴など）を出さない。件数と、押して出る行の数は同じにする（未確認の候補の件数は、同じ表記を1つにまとめた後の数。REQ-G05。候補は区切って出すので、区切りの全部を合わせた数。REQ-G18）。押した件数は見た目を変え、何を何件出しているかを文でも出す。押した件数をもう一度押すか「全部を出す」を押すと、元の画面（一覧は出さない。REQ-G18）に戻る。絞り込んだまま、候補の確定、語を直す・使わないにする・戻すができ、書いた後（書けずに理由を出すときも）同じ絞り込みのまま戻る。ほかの画面の件数は押せるようにしない</td>
 <td>2026/12/30（変更）</td>
 </tr>
 <tr>
@@ -3174,6 +3181,11 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <td>REQ-G17</td>
 <td>用語集の画面では、種類「見直しの直し」の候補を、ほかの候補と分けて「見直した議事録から出た候補」に出し、この仕組みから出たと分かる印を付ける。登録先・正式表記・誤変換例は埋めて出し、記録者は合っていれば「OK」を押すだけで、その1件を確定できる。直してから OK、「不要」も選べる。OK は1件ずつとし、全部をまとめて確定するボタンは作らない。確定の中身は REQ-G05 と同じ（同じ正式表記の語があれば、その語の誤変換例に足す）。OK を押すまで、「用語」「人名」のシート、Whisper に渡す語、議事録の作り方は変えない</td>
 <td>2026/12/21</td>
+</tr>
+<tr>
+<td>REQ-G18</td>
+<td>用語集の画面は、語や候補が増えても重くならないようにする（2026/12/21 記録者の指示「案1〜5を全部やる」の案5。GitHub Issue #133）。(1) 未確認の候補のうち、見直した議事録から出た候補（REQ-G17）でないものは、古いものから決まった件数（<code>glossary_page_size</code>。既定 30）ずつ出す。何件目から何件目かを文で出し、前と次の区切りを開くリンクを出す。見直した議事録から出た候補は、記録者が直した語だけで数が少なく、Word を置いた後すぐに見たいので、区切らずに全部出す。(2) 用語・人名の一覧は、最初の画面には出さず、検索の欄で探したときか、上の件数（REQ-G13）を押したときに出す。検索は、正式表記・意味・誤変換例・説明のどれかに、入れた文字を含む語（全角・半角、大文字・小文字の違いは同じとみなす）を、使わない語も含めて出す。何も入れずに探したときは、一覧を出さない。(3) 用語集の Excel は、場所・更新日時・大きさが同じ間は読み直さず、一度読んだ語の一覧と候補のまとめを使う（REQ-U37 と同じ考え）。画面やほかのプログラムが書いた後は、次に開いたときに読み直す。(4) 区切りと検索の値は、候補の確定・直す・使わないにする・戻すのフォームとリンクに入れて送り返し、書いた後も同じ所を出す（REQ-U36）。(5) 目安：実際の用語集で、最初の画面の大きさと要素の数を変更前の 1/10 程度にし、2回目からは 0.3 秒以内に出す</td>
+<td>2026/12/30</td>
 </tr>
 </tbody>
 </table>
@@ -3376,7 +3388,114 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>記録者が「見たい」「人のレビューにして」と言った PR は、軽い変更でも人のレビューにする。</li>
 <li>軽い変更でマージした後に誤りが見つかったら、元に戻す PR を作り、人のレビューにする。</li>
 <li>軽い変更の範囲を変えるときは、<code>CLAUDE.md</code> と要件定義書 18章を直す PR を、人のレビューで出す。</li>
-</ul></div></details><details id="spec-READMEと設計書" class="doc"><summary>仕様書：README と設計書</summary><div class="doc-body"><ul>
+</ul></div></details><details id="spec-pushの前の確認スクリプト" class="doc"><summary>仕様書：push の前の確認スクリプト</summary><div class="doc-body"><ul>
+<li>満たす要件：REQ-Q01〜Q09（<a href="#requirements">要件定義書</a> 12章）</li>
+<li>対象：<code>tools/check.py</code>（新規）、<code>.claude/skills/tool-manual/scripts/build_manual.py</code>（書き出し先を指定できるようにした）、<code>requirements-whisper.txt</code>・<code>.github/workflows/checks.yml</code>（ruff・vulture を入れる）、<code>CLAUDE.md</code>「push 前の見直し」</li>
+<li>テスト：T-Q01〜T-Q09（<a href="#tests">テスト指示書</a> 12章）</li>
+</ul>
+<h2>使い方</h2>
+<pre><code class="language-powershell">.venv\Scripts\python tools\check.py                 # 全部
+.venv\Scripts\python tools\check.py --list          # 項目の一覧
+.venv\Scripts\python tools\check.py --only 説明書   # 名前にこの語を含む項目だけ
+</code></pre>
+<p>出力：項目ごとに「合格／不合格／確かめられない」と、その下に理由の行。最後に1行のまとめ。1つでも不合格なら終了コード 1、確かめられない項目だけなら 0。</p>
+<h2>項目と確かめ方</h2>
+<table>
+<thead>
+<tr>
+<th>順</th>
+<th>項目</th>
+<th>確かめ方</th>
+<th>確かめられないとき</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>手元が最新か</td>
+<td><code>git fetch origin main</code> のあと、取り込んだ main の commit が <code>HEAD</code> の祖先か（<code>git merge-base --is-ancestor</code>）</td>
+<td>GitHub につながらない、origin がない</td>
+</tr>
+<tr>
+<td>2</td>
+<td>書き方（ruff）</td>
+<td>変えた py に <code>ruff check --select E4,E7,E9,F</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>3</td>
+<td>使われていないコード（vulture）</td>
+<td><code>vulture src tools tests --ignore-names do_GET,do_POST,log_message</code> の結果のうち、変えた src・tools の py の行。「unused attribute」は見ない</td>
+<td>—</td>
+</tr>
+<tr>
+<td>4</td>
+<td>テスト（pytest）</td>
+<td><code>python -m pytest -q tests</code>。設定値の直書きの検査（<code>tests/test_settings.py</code>）もここで流れる</td>
+<td>—</td>
+</tr>
+<tr>
+<td>5</td>
+<td>テスト（会議パターン）</td>
+<td><code>python tests/meeting_patterns/run_tests.py</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>6</td>
+<td>要件とテストの対応</td>
+<td>要件定義書・テスト指示書・<code>tests/**/*.py</code> を読む（下の「対応の見方」）</td>
+<td>—</td>
+</tr>
+<tr>
+<td>7</td>
+<td>実名と公開してよいか</td>
+<td>一時フォルダに <code>export_public.export</code> で書き出し、<code>export_public.check</code> をかける</td>
+<td>置き換え表（<code>private/公開用の置き換え表.tsv</code>）がない</td>
+</tr>
+<tr>
+<td>8</td>
+<td>説明書</td>
+<td><code>build_manual.main(一時フォルダ)</code> で作り直し、<code>&lt;div class="gen"&gt;</code>（作った日時）を除いて docs の2つと比べる</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>「変えた py」は、取り込んだ main と今の作業フォルダの差（<code>git diff --name-only --diff-filter=d &lt;main&gt;</code>）と、git にまだ入れていないファイル（<code>git ls-files --others --exclude-standard</code>）のうち、<code>.py</code> で、今あるもの。main を取り込めなかったときは <code>HEAD</code> との差にする。</p>
+<h2>対応の見方（項目6）</h2>
+<ul>
+<li>要件：要件定義書の表の1列目にある <code>REQ-</code> の ID。</li>
+<li>テスト項目：テスト指示書の表で、1列目が <code>T-</code> の行。2列目の REQ-ID は、「REQ-M13〜M16・E09」のような続けた書き方を1つずつに開く。</li>
+<li>テストコード：<code>tests</code> の下の <code>def test_…</code> の名前に入っている <code>T_X00</code>（1つの関数に複数あってもよい）。</li>
+<li>仕様書：要件定義書の <code>## 番号.</code> の章の中に <code>(仕様書/&lt;名前&gt;.md)</code> のリンクがあり、<code>docs/design/仕様書/&lt;名前&gt;.md</code> があること。</li>
+<li>抜けていてよいもの：<code>KNOWN_GAPS</code>（ID と理由）。理由を書いてから足し、直したら消す。今は、録音の範囲の中だけの処理（REQ-U28）、決定台帳の書き出し（T-M11〜M15・M18〜M20、GitHub Issue #5）、会議情報の残りの項目（T-M21〜M23）、テストコードがない理由が分からないもの（T-M24・T-M29・T-N03。ISSUE-057）。</li>
+</ul>
+<h2>設定と既定値（コードの中）</h2>
+<table>
+<thead>
+<tr>
+<th>名前</th>
+<th>値</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RUFF_SELECT</code></td>
+<td><code>E4,E7,E9,F</code></td>
+<td>文法の誤りと、使っていない import・変数。ruff の昔の既定と同じ</td>
+</tr>
+<tr>
+<td><code>VULTURE_IGNORE</code></td>
+<td><code>do_GET,do_POST,log_message</code></td>
+<td>画面の要求を受ける関数で、外から呼ばれる</td>
+</tr>
+<tr>
+<td><code>KNOWN_GAPS</code></td>
+<td>上のとおり</td>
+<td>ID ごとに、理由をここに書く</td>
+</tr>
+</tbody>
+</table></div></details><details id="spec-READMEと設計書" class="doc"><summary>仕様書：README と設計書</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-K01〜K06（<a href="#requirements">要件定義書</a> 13章）</li>
 <li>対象：<code>README.md</code>、<code>docs/design/議事録作成ツール設計書.md</code>、確かめるテスト <code>tests/test_readme.py</code>。ツールの処理のコードは変えない</li>
 <li>テスト：T-K01〜T-K06（<a href="#tests">テスト指示書</a> 13章）</li>
@@ -3490,114 +3609,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <li>README のファイルの一覧に1行足す（消したときは行を消す）。</li>
 <li><code>src/</code> のファイルなら、設計書の「機能と資料の対応」の表と、「フォルダ構成」の図も直す。</li>
 <li><code>pytest tests/test_readme.py</code> で確かめる。CI でも毎回動く。</li>
-</ol></div></details><details id="spec-pushの前の確認スクリプト" class="doc"><summary>仕様書：push の前の確認スクリプト</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-Q01〜Q09（<a href="#requirements">要件定義書</a> 12章）</li>
-<li>対象：<code>tools/check.py</code>（新規）、<code>.claude/skills/tool-manual/scripts/build_manual.py</code>（書き出し先を指定できるようにした）、<code>requirements-whisper.txt</code>・<code>.github/workflows/checks.yml</code>（ruff・vulture を入れる）、<code>CLAUDE.md</code>「push 前の見直し」</li>
-<li>テスト：T-Q01〜T-Q09（<a href="#tests">テスト指示書</a> 12章）</li>
-</ul>
-<h2>使い方</h2>
-<pre><code class="language-powershell">.venv\Scripts\python tools\check.py                 # 全部
-.venv\Scripts\python tools\check.py --list          # 項目の一覧
-.venv\Scripts\python tools\check.py --only 説明書   # 名前にこの語を含む項目だけ
-</code></pre>
-<p>出力：項目ごとに「合格／不合格／確かめられない」と、その下に理由の行。最後に1行のまとめ。1つでも不合格なら終了コード 1、確かめられない項目だけなら 0。</p>
-<h2>項目と確かめ方</h2>
-<table>
-<thead>
-<tr>
-<th>順</th>
-<th>項目</th>
-<th>確かめ方</th>
-<th>確かめられないとき</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>1</td>
-<td>手元が最新か</td>
-<td><code>git fetch origin main</code> のあと、取り込んだ main の commit が <code>HEAD</code> の祖先か（<code>git merge-base --is-ancestor</code>）</td>
-<td>GitHub につながらない、origin がない</td>
-</tr>
-<tr>
-<td>2</td>
-<td>書き方（ruff）</td>
-<td>変えた py に <code>ruff check --select E4,E7,E9,F</code></td>
-<td>—</td>
-</tr>
-<tr>
-<td>3</td>
-<td>使われていないコード（vulture）</td>
-<td><code>vulture src tools tests --ignore-names do_GET,do_POST,log_message</code> の結果のうち、変えた src・tools の py の行。「unused attribute」は見ない</td>
-<td>—</td>
-</tr>
-<tr>
-<td>4</td>
-<td>テスト（pytest）</td>
-<td><code>python -m pytest -q tests</code>。設定値の直書きの検査（<code>tests/test_settings.py</code>）もここで流れる</td>
-<td>—</td>
-</tr>
-<tr>
-<td>5</td>
-<td>テスト（会議パターン）</td>
-<td><code>python tests/meeting_patterns/run_tests.py</code></td>
-<td>—</td>
-</tr>
-<tr>
-<td>6</td>
-<td>要件とテストの対応</td>
-<td>要件定義書・テスト指示書・<code>tests/**/*.py</code> を読む（下の「対応の見方」）</td>
-<td>—</td>
-</tr>
-<tr>
-<td>7</td>
-<td>実名と公開してよいか</td>
-<td>一時フォルダに <code>export_public.export</code> で書き出し、<code>export_public.check</code> をかける</td>
-<td>置き換え表（<code>private/公開用の置き換え表.tsv</code>）がない</td>
-</tr>
-<tr>
-<td>8</td>
-<td>説明書</td>
-<td><code>build_manual.main(一時フォルダ)</code> で作り直し、<code>&lt;div class="gen"&gt;</code>（作った日時）を除いて docs の2つと比べる</td>
-<td>—</td>
-</tr>
-</tbody>
-</table>
-<p>「変えた py」は、取り込んだ main と今の作業フォルダの差（<code>git diff --name-only --diff-filter=d &lt;main&gt;</code>）と、git にまだ入れていないファイル（<code>git ls-files --others --exclude-standard</code>）のうち、<code>.py</code> で、今あるもの。main を取り込めなかったときは <code>HEAD</code> との差にする。</p>
-<h2>対応の見方（項目6）</h2>
-<ul>
-<li>要件：要件定義書の表の1列目にある <code>REQ-</code> の ID。</li>
-<li>テスト項目：テスト指示書の表で、1列目が <code>T-</code> の行。2列目の REQ-ID は、「REQ-M13〜M16・E09」のような続けた書き方を1つずつに開く。</li>
-<li>テストコード：<code>tests</code> の下の <code>def test_…</code> の名前に入っている <code>T_X00</code>（1つの関数に複数あってもよい）。</li>
-<li>仕様書：要件定義書の <code>## 番号.</code> の章の中に <code>(仕様書/&lt;名前&gt;.md)</code> のリンクがあり、<code>docs/design/仕様書/&lt;名前&gt;.md</code> があること。</li>
-<li>抜けていてよいもの：<code>KNOWN_GAPS</code>（ID と理由）。理由を書いてから足し、直したら消す。今は、録音の範囲の中だけの処理（REQ-U28）、決定台帳の書き出し（T-M11〜M15・M18〜M20、GitHub Issue #5）、会議情報の残りの項目（T-M21〜M23）、テストコードがない理由が分からないもの（T-M24・T-M29・T-N03。ISSUE-057）。</li>
-</ul>
-<h2>設定と既定値（コードの中）</h2>
-<table>
-<thead>
-<tr>
-<th>名前</th>
-<th>値</th>
-<th>理由</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>RUFF_SELECT</code></td>
-<td><code>E4,E7,E9,F</code></td>
-<td>文法の誤りと、使っていない import・変数。ruff の昔の既定と同じ</td>
-</tr>
-<tr>
-<td><code>VULTURE_IGNORE</code></td>
-<td><code>do_GET,do_POST,log_message</code></td>
-<td>画面の要求を受ける関数で、外から呼ばれる</td>
-</tr>
-<tr>
-<td><code>KNOWN_GAPS</code></td>
-<td>上のとおり</td>
-<td>ID ごとに、理由をここに書く</td>
-</tr>
-</tbody>
-</table></div></details><details id="spec-コードの整理" class="doc"><summary>仕様書：コードの整理</summary><div class="doc-body"><ul>
+</ol></div></details><details id="spec-コードの整理" class="doc"><summary>仕様書：コードの整理</summary><div class="doc-body"><ul>
 <li>満たす要件：REQ-Y01〜Y09（<a href="#requirements">要件定義書</a> 14章）</li>
 <li>対象：<code>src/timecode.py</code>（新規）、<code>src/check_coverage.py</code>・<code>src/check_evidence.py</code>（md の読み分け）、<code>src/fill_gaps.py</code>（記録の説明）、<code>src/meeting_info.py</code>（録音の読み取り）、<code>src/errors.py</code>（出力の文字コード）、<code>src/run_pipeline.py</code>（本体の分け方）。時刻の変換を使うほかのファイル（<code>merge_speakers.py</code>・<code>transcribe.py</code>・<code>import_text.py</code>・<code>split_transcript.py</code>・<code>resume.py</code>・<code>speaker_samples.py</code>・<code>voice_review.py</code>・<code>diar_step_eval.py</code>）は、呼ぶ先を変えただけ</li>
 <li>テスト：T-Y01〜T-Y11（<a href="#tests">テスト指示書</a> 14章）。テストコードは <code>tests/test_code_cleanup.py</code></li>
@@ -3813,9 +3825,9 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </ul>
 <h2>いつ作るか</h2>
 <p>md を1つでも変えたら、その作業の中で作り直す。2つは必ず一緒にできる（REQ-J06）。</p></div></details><details id="spec-会議のたびに確認して育てる仕組み" class="doc"><summary>仕様書：会議のたびに確認して育てる仕組み</summary><div class="doc-body"><ul>
-<li>満たす要件：REQ-G01〜G17、REQ-U09・U10（<a href="#requirements">要件定義書</a> 17章・10章）</li>
+<li>満たす要件：REQ-G01〜G18、REQ-U09・U10（<a href="#requirements">要件定義書</a> 17章・10章）</li>
 <li>対象のコード：<code>src/ledger_review.py</code>（共通の決め方の読み取りと履歴）、<code>src/glossary_book.py</code>（用語集）、<code>src/glossary_revise.py</code>（見直した議事録から候補を出す）、<code>src/people_ledger.py</code>（人と声の台帳）、<code>src/app.py</code>（<code>review_box</code>・<code>history_box</code>・<code>glossary_page</code>・<code>revised_box</code>・<code>people_page</code>・<code>GET /clip</code>・<code>POST /revised</code>）、<code>src/voice_store.py</code>（人の状態 <code>in_use</code>）、<code>src/voice_match.py</code>・<code>src/voice_review.py</code>（使わない人を除く）、<code>src/glossary_tool.py</code>・<code>src/check_coverage.py</code>（使わない語を除く）</li>
-<li>テスト：T-G01〜T-G21（<a href="#tests">テスト指示書</a> 17章）、<code>tests/test_ledgers.py</code>・<code>tests/test_glossary_revise.py</code></li>
+<li>テスト：T-G01〜T-G26（<a href="#tests">テスト指示書</a> 17章）、<code>tests/test_ledgers.py</code>・<code>tests/test_glossary_revise.py</code></li>
 </ul>
 <h2>流れ（REQ-G01）</h2>
 <table>
@@ -3871,7 +3883,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 <tr>
 <td>一覧</td>
 <td><code>entries(path)</code></td>
-<td>正式表記のある行を、シート・Excel の行・各列・状態で返す。画面は既定で使わない語を除く（使わない語は、下の絞り込みで出す）</td>
+<td>正式表記のある行を、シート・Excel の行・各列・状態で返す。画面は、検索か件数の絞り込みのときだけ一覧を出す（下の「画面を軽くする」）</td>
 </tr>
 <tr>
 <td>足す</td>
@@ -3966,10 +3978,46 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </table>
 <ul>
 <li><code>glossary_page</code> は、件数ごとの行を1つの辞書（<code>groups</code>）に入れ、件数はその長さ、絞り込んだ画面はその行をそのまま出す。同じ行から作るので、件数と出る行の数はずれない。</li>
-<li><code>f</code> がないか、上の値でなければ、全部の欄（候補の確定・使っている語の一覧・語を足す・変更の履歴）を出す。絞り込んでいる間は、候補の欄か一覧（と、選んだ語を直すフォーム）だけを出す。</li>
+<li><code>f</code> がないか、上の値でなければ、全部の欄（候補の確定・語の検索・語を足す・変更の履歴）を出す。使っている語の一覧は、検索したときだけ出す（REQ-G18）。絞り込んでいる間は、候補の欄か一覧（と、選んだ語を直すフォーム）だけを出す。</li>
 <li>件数は <code>app.cards</code> の項目に、リンクと「今押しているか」を足すと押せるリンクになり、押している件数は枠と地の色を変えて <code>aria-current</code> を付ける。リンクのないほかの画面の件数は今までどおり。押している件数のリンクは、絞り込みのない画面（もう一度押すと戻る）。</li>
+<li>絞り込みの値は、一覧の「直す」のリンクと、候補の確定・直す・使わないにする・戻すのフォームに入れて送り返す（<code>View.keep</code>。<code>View.href</code> と <code>View.form</code> が入れる）ので、書いた後も同じ絞り込みで出る。</li>
+</ul>
+<p>画面を軽くする（REQ-G18）</p>
+<table>
+<thead>
+<tr>
+<th>部分</th>
+<th>URL の値</th>
+<th>すること</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>候補の区切り</td>
+<td><code>cs=&lt;何件目から&gt;</code>（0 から。既定 0。候補の確定のフォームが <code>c</code> を使うので別の名前）</td>
+<td><code>pending</code> の結果（古い順）のうち見直しの直し（<code>REVISED</code>）でない候補から、<code>cs</code> 件目から <code>glossary_page_size</code> 件（<code>setting.xlsx</code> の「共通」。既定 30・5〜200）を <code>candidate_box</code> に出す。見直しの直しの候補は区切らず全部 <code>revised_box</code> に出す（Word を置いた後の「候補を見る」で、新しい候補がすぐ見えるように）。数でない値・範囲の外の値・10桁以上は 0。前・次の区切りのリンク（<code>?cs=…</code>）と「追加の候補 N 件のうち a〜b 件目」を出す</td>
+</tr>
+<tr>
+<td>語の検索</td>
+<td><code>q=&lt;文字&gt;</code></td>
+<td><code>entries</code> の行のうち、正式表記・意味・誤変換例・説明を <code>norm</code>（NFKC と大文字・小文字）でそろえて、<code>q</code> をそろえた文字を含む行を出す。使わない語も含む。空なら一覧を出さない。件数の絞り込み（<code>f</code>）と一緒には使わない（件数を押すと検索は外れる）</td>
+</tr>
+<tr>
+<td>一覧</td>
+<td>—</td>
+<td>最初の画面（<code>f</code>・<code>q</code> がない）には一覧を出さず、検索の欄（GET のフォーム）と「件数を押すか、探すと一覧を出します」を出す。<code>f=用語</code>・<code>f=人名</code>・<code>f=使わない</code> と検索のときだけ一覧を出す</td>
+</tr>
+<tr>
+<td>読み込みの覚え</td>
+<td>—</td>
+<td><code>entries</code>・<code>pending</code> は、用語集のパス・更新日時（ns）・大きさ・ファイルの番号（<code>st_ino</code>。別名に書いて入れ替えると変わる）が同じ間、一度読んだ結果を <code>lru_cache</code> で使う（<code>_read_entries</code>・<code>_read_pending</code>）。画面から書くとき（<code>save_book</code>）は、時刻の刻みが同じでも古い行を出さないよう、覚えた値を捨てる。返すのは写し（行の辞書を写す）なので、呼ぶ側が書き換えても覚えた値は変わらない。書いた後は更新日時と大きさが変わるので、次は読み直す</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>cs</code> と <code>q</code> は、<code>f</code> と同じく <code>View.keep</code> に入れるので、候補の確定・直す・使わないにする・戻すのフォームと「直す」のリンクに入り、書いた後も同じ区切り・同じ検索で出る。</li>
 <li>
-<p>絞り込みの値は、一覧の「直す」のリンクと、候補の確定・直す・使わないにする・戻すのフォームに入れて送り返す（<code>View.keep</code>。<code>View.href</code> と <code>View.form</code> が入れる）ので、書いた後も同じ絞り込みで出る。</p>
+<p>件数（REQ-G13）は <code>pending</code> 全体の数のまま。見直しの候補と、区切りを全部合わせた追加の候補を足すと、件数と同じになる。</p>
 </li>
 <li>
 <p>書く前に <code>save_book</code> が、今の用語集を <code>private/old/&lt;名前&gt;_&lt;日時&gt;.xlsx</code> に写す（同じ秒なら <code>_2</code> を付ける）。書けなければ（Excel で開いているなど）U305。</p>
@@ -4806,7 +4854,7 @@ details.doc>summary{cursor:pointer;padding:8px 12px;font-weight:600}details.doc[
 </tr>
 <tr>
 <td><strong>共通</strong>（新規）</td>
-<td><strong><code>timezone_hours</code>、<code>keep_awake</code>、<code>publish_max_mb</code></strong></td>
+<td><strong><code>timezone_hours</code>、<code>keep_awake</code>、<code>publish_max_mb</code></strong>、<code>glossary_page_size</code>（用語集の画面で、未確認の候補を一度に出す件数。GitHub Issue #133）</td>
 </tr>
 <tr>
 <td>お知らせと再開（GitHub Issue #73）</td>
@@ -6566,7 +6614,8 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tr>
 </tbody>
 </table></div></details></section><section id="tests"><h2>テスト指示書</h2><ul>
-<li>版数：Ver1.51（2026/12/30。10章に、議事録のテンプレートの T-U73〜T-U76 を追加し、T-U05・T-U09 を変更（GitHub Issue #100））</li>
+<li>版数：Ver1.52（2026/12/30。17章に、用語集の画面を軽くする T-G22〜T-G26 を追加（GitHub Issue #133））</li>
+<li>前の版：Ver1.51（2026/12/30。10章に、議事録のテンプレートの T-U73〜T-U76 を追加し、T-U05・T-U09 を変更（GitHub Issue #100））</li>
 <li>前の版：Ver1.50（2026/12/30。9章に、お知らせのメールの T-R31〜T-R33、10章に、画面のエラーのお知らせの T-U70・T-U71、通知先の画面の T-U72 を追加し、T-R20・T-U09・T-U18 を変更（GitHub Issue #96））</li>
 <li>前の版：Ver1.49（2026/12/30。10章に、議事録の確認の自動の下書きと前の版に戻す T-U67〜T-U69 を追加（GitHub Issue #98））</li>
 <li>前の版：Ver1.48（2026/12/30。6章に、処理時間の見込みからおかしい記録を除く T-V19・T-V20 を追加（GitHub Issue #21））</li>
@@ -9106,7 +9155,7 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 </tbody>
 </table>
 <h2>17. 会議のたびに確認して育てる仕組み（GitHub Issue #36・#34・#101・#125）</h2>
-<p>テストコード：<code>tests/test_ledgers.py</code>（T-G01〜T-G09・T-G12・T-G13）、<code>tests/test_glossary_revise.py</code>（T-G15〜T-G19）。用語集・人の台帳・声の候補は、一時フォルダに架空のものを作って確かめ、手元の用語集と声は使わない。</p>
+<p>テストコード：<code>tests/test_ledgers.py</code>（T-G01〜T-G09・T-G12・T-G13・T-G22〜T-G24）、<code>tests/test_glossary_revise.py</code>（T-G15〜T-G19）。用語集・人の台帳・声の候補は、一時フォルダに架空のものを作って確かめ、手元の用語集と声は使わない。</p>
 <table>
 <thead>
 <tr>
@@ -9264,6 +9313,41 @@ python tools\check_open_issues.py --repo 持ち主/名前  # リポジトリを�
 <td>人</td>
 <td>記録者が見直した議事録を1本アップロードし（または保管し）、出た候補を確定する</td>
 <td>直した語が候補に出て、合っているものは OK を押すだけで用語集に入る。言い回しの直しが多く混ざらない（多ければ <code>revise_min_similarity</code> を上げる）</td>
+</tr>
+<tr>
+<td>T-G22</td>
+<td>REQ-G18・G13・G05・G17</td>
+<td>自動</td>
+<td>見直しの直し以外の未確認の候補が区切りの件数より多い架空の用語集（見直しの候補も混ぜ、区切りの件数を設定で小さくする）で、用語集の画面と、件数の「未確認の候補」を押した画面を開き、次・前の区切りを開く。後ろの区切りを開いたまま、候補を確定し、見直しの候補を OK・不要にする。区切りの値に、数でない値・範囲の外の値・全角や丸の数字・とても長い数字を入れて開く</td>
+<td>1つの画面に出る追加の候補は区切りの件数まで。古い候補から順に出て、何件目から何件目かが文で出る。次・前のリンクで残りが出て、区切りを全部合わせた数と見直しの候補の数を足すと件数と同じ。見直しの候補は、どの区切りでも全部が自分の欄に出て、追加の候補の欄には出ない。確定・OK・不要の後も、同じ区切りで出る。どのフォームにも同じ名前の値が2つない（区切りの値が候補の ID とぶつからない）。おかしな値では最初の区切りが出る</td>
+</tr>
+<tr>
+<td>T-G23</td>
+<td>REQ-G18・G04・G13</td>
+<td>自動</td>
+<td>架空の用語集で、用語集の画面を開く。正式表記・意味・誤変換例・説明のそれぞれにある文字、全角・半角や大文字・小文字の違う文字、使わない語の文字、どの語にもない文字、空の文字、<code>&lt;b&gt;</code> を入れて探す。探した一覧から「直す」を押し、直す・使わないにする・戻すを書く。後ろの区切りを開いたまま語を直す</td>
+<td>最初の画面には一覧も使わない語も出ず、検索の欄が出る。探すと、文字を含む語だけが（使わない語も）出て、何件かが文で出る。ない文字は「ありません」、空なら一覧を出さない。<code>&lt;b&gt;</code> はタグとして動かない。直す・使わないにする・戻すの後も、同じ検索の一覧（区切りを開いていたときは同じ区切り）が出る。件数を押した画面（REQ-G13）は今までどおり</td>
+</tr>
+<tr>
+<td>T-G24</td>
+<td>REQ-G18・U37</td>
+<td>自動</td>
+<td>用語集の Excel を開いた回数を数えながら、用語集の画面を2回開く。画面から語を足した後と、Excel を別のプログラムで書き換えた後に開く</td>
+<td>同じ間は2回目に Excel を開かない。足した後と書き換えた後は読み直し、新しい語と候補が出る。返った一覧を書き換えても、次の画面は変わらない</td>
+</tr>
+<tr>
+<td>T-G25</td>
+<td>REQ-G18</td>
+<td>Agent</td>
+<td>記録者の PC の実際の用語集で、変更前と後のコードの用語集の画面（最初・件数の4つ・語を選ぶ）を、同じ測り方（HTTP で5回開く）で測る</td>
+<td>最初の画面の大きさと要素の数が変更前の 1/10 程度になり、2回目からは 0.3 秒以内に出る。測った値は PR に書く</td>
+</tr>
+<tr>
+<td>T-G26</td>
+<td>REQ-G18</td>
+<td>人</td>
+<td>記録者が、自分の PC で用語集の画面を開き、候補の区切りを移り、語を探して直す</td>
+<td>待たずに開き、候補と語を探すのに困らない</td>
 </tr>
 </tbody>
 </table>
