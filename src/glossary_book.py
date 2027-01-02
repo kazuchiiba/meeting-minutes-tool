@@ -16,6 +16,7 @@ import re
 import threading
 import unicodedata
 from datetime import date
+from functools import lru_cache
 from pathlib import Path
 
 from openpyxl import load_workbook
@@ -87,19 +88,35 @@ def open_book(path: Path, read_only: bool = False):
 
 def save_book(wb, path: Path, private: Path) -> Path:
     """今の用語集を private/old/ に写してから書く。返すのは写した前の用語集。Excel で開いていれば U305。"""
-    return save_workbook(wb, path, private / OLD)  # 設定の保存と同じ書き方（別名に書いて入れ替える）
+    try:
+        return save_workbook(wb, path, private / OLD)  # 設定の保存と同じ書き方（別名に書いて入れ替える）
+    finally:  # 同じ時刻の刻みで書き直しても古い行を出さないよう、この処理の中で書いたら覚えた値を捨てる（REQ-G18）
+        _read_entries.cache_clear()
+        _read_pending.cache_clear()
 
 
 def entries(path: Path = GLOSSARY) -> list[dict]:
-    """「用語」「人名」の行の一覧。行の番号（Excel の行）も持つ。"""
+    """「用語」「人名」の行の一覧。行の番号（Excel の行）も持つ。ファイルが変わらない間は読み直さない（REQ-G18）。"""
     if not path.exists():
         return []
+    return [dict(r) for r in _read_entries(path, *_stamp(path))]
+
+
+def _stamp(path: Path) -> tuple[int, int, int]:
+    """ファイルが変わったかを見分ける値（更新日時・大きさ・ファイルの番号。別名に書いて入れ替えると番号が変わる）。"""
+    stat = path.stat()
+    return stat.st_mtime_ns, stat.st_size, stat.st_ino
+
+
+@lru_cache(maxsize=4)
+def _read_entries(path: Path, *_stamp: int) -> tuple[dict, ...]:
     wb = open_book(path, read_only=True)
-    rows = [{"シート": sheet, "行": i, "No.": text(row[NO]), "正式表記": text(row[OFFICIAL]), "意味": text(row[MEANING]),
-             "誤変換例": text(row[MISREAD]), "説明": text(row[NOTE]), "状態": text(row[STATE])}
-            for sheet, i, row in _rows(wb) if row[OFFICIAL]]
-    wb.close()
-    return rows
+    try:
+        return tuple({"シート": sheet, "行": i, "No.": text(row[NO]), "正式表記": text(row[OFFICIAL]), "意味": text(row[MEANING]),
+                      "誤変換例": text(row[MISREAD]), "説明": text(row[NOTE]), "状態": text(row[STATE])}
+                     for sheet, i, row in _rows(wb) if row[OFFICIAL])
+    finally:
+        wb.close()
 
 
 def key_of(row: dict) -> str:
@@ -203,13 +220,19 @@ def pending(path: Path = GLOSSARY) -> list[dict]:
     """未確認の追加候補を、同じ文字起こしでの表記ごとにまとめて返す（REQ-G05）。
 
     同じ語が次の会議でも出ると「候補」シートに行が増えるので、1つにまとめ、出た会議の数を数える。古い候補から並べる。
+    ファイルが変わらない間は読み直さない（REQ-G18）。
     """
     if not path.exists():
         return []
+    return [{**g, "rows": list(g["rows"]), "meetings": list(g["meetings"])} for g in _read_pending(path, *_stamp(path))]
+
+
+@lru_cache(maxsize=4)
+def _read_pending(path: Path, *_stamp: int) -> tuple[dict, ...]:
     wb = open_book(path, read_only=True)
     if CANDIDATE_SHEET not in wb.sheetnames:
         wb.close()
-        return []
+        return ()
     rows = [(i, padded(row, 13)) for i, row in enumerate(wb[CANDIDATE_SHEET].iter_rows(min_row=2, values_only=True), start=2)]
     rows = [(i, row) for i, row in rows if row[C_HEARD] and text(row[C_CHECK]) != ACTIVE]
     fixed = {norm(row[C_HEARD]): norm(row[C_GUESS]) for _, row in rows if text(row[C_KIND]) == REVISED}  # 記録者の直し（最後のもの）
@@ -231,7 +254,7 @@ def pending(path: Path = GLOSSARY) -> list[dict]:
     for g in groups.values():
         g["出た会議の数"] = str(len(g["meetings"]) or len(g["rows"]))
         g["出た会議"] = "、".join(g["meetings"])
-    return list(groups.values())
+    return tuple(groups.values())
 
 
 def suggested_target(advice: str) -> str:
